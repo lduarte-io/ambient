@@ -1,0 +1,53 @@
+# Ambient's pre-push guard — the PRIVATE TOKEN LIST: its format, and a starter.
+#
+# The live list is ~/.variorum/private-tokens.txt (the folder's name is Ambient's heritage: AGENTS.md,
+# "The files"). It never enters a repo: the guard (bin/githooks/guard.py) reads it in place on every push.
+# Without it, gitleaks scans alone. To keep your own values from ever publishing, start one from this file:
+#
+#     mkdir -p ~/.variorum && cp bin/githooks/private-tokens.example ~/.variorum/private-tokens.txt
+#
+# then add your literals and delete the !starter line below.
+#
+# FORMAT — one entry per line; blank lines and lines starting with # are ignored.
+#
+#     <class>[@<scope>,…] lit:<text>      a literal, matched as a case-insensitive substring anywhere
+#     <class>[@<scope>,…] re:<regex>      a Python regular expression, case-insensitive
+#                                         (write (?-i:…) around a part that must match case)
+#     keep <class> <path-glob>            a value meant to publish: matches of <class> on lines ADDED to
+#                                         files matching the glob are not refused (fnmatch; * crosses /)
+#     !starter                            the list is still the starter: every push says so until removed
+#
+#   <class>  letters, digits, . _ - ; it is what a refusal prints. The matched value never is.
+#   <scope>  where the entry applies; by default everywhere. One or more of:
+#            content   lines the outgoing commits add (a merge: the lines new against every parent)
+#            message   commit messages and annotated tag messages
+#            identity  a commit's author and committer ("Name <email>") and a tag's tagger
+#            path      the paths of files the outgoing commits add, rename or copy
+#            ref       the names of the refs being pushed
+#   Text after lit: or re: is trimmed at both ends.
+#
+!starter
+
+# --- shapes: patterns that need no real value ---------------------------------------------------------
+
+# A Mac home folder, in path form and in the dashed form some tools use for project folders. Spared:
+# macOS's Shared folder and "someone", a placeholder home. "Users" keeps its case, so a lower-case
+# "-users-…-" never matches.
+home-path re:(?-i:/Users/)(?!Shared\b|someone\b)[A-Za-z0-9._-]{4,}
+home-path re:(?-i:-Users-)(?!someone-)[A-Za-z0-9._]+-
+# A Tailscale machine name.
+tailnet-host re:\b[a-z0-9-]+\.[a-z0-9-]+\.ts\.net\b
+# Publish only under a GitHub noreply address: an OUTGOING commit whose author or committer email is
+# anything else is refused (history the remote already holds is never judged). Delete this line if your
+# commits publish under another address on purpose.
+public-identity@identity re:<(?![^<>]*@users\.noreply\.github\.com>)(?!noreply@github\.com>)[^<>]*>
+
+# --- literals: your own values, one per line ----------------------------------------------------------
+#
+# my-email lit:…            (also catches it as a commit identity)
+# my-hostname lit:…
+# my-server lit:…
+# my-account-id lit:…
+
+# --- a fake entry showing the shape (written so its own text never matches, since this file is pushed) ---
+example-fake re:not-a-real-value-[0-9]{6}-x

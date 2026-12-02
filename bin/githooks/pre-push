@@ -1,0 +1,14 @@
+#!/bin/sh
+# pre-push — Ambient's pre-push guard. Git runs it before every push in a clone where
+# bin/install-githooks has turned it on (the clone's core.hooksPath is a shim in its git folder, which
+# execs this file). The scanner is guard.py beside it; it reads git's arguments and the push's ref lines
+# on stdin. `git push --no-verify` skips it — a call for the person who owns the clone, never for an agent.
+here="$(cd "$(dirname "$0")" && pwd)"
+for py in /usr/bin/python3 "$(command -v python3 2>/dev/null)"; do
+  if [ -n "$py" ] && [ -x "$py" ]; then
+    exec "$py" -I "$here/guard.py" "$@"
+  fi
+done
+echo "pre-push guard: REFUSED — no python3 on this Mac to run the guard (Xcode's command line tools bring one)." >&2
+echo "\`git push --no-verify\` skips this guard — a call for the person who owns this clone, never for an agent." >&2
+exit 1

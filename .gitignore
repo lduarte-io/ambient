@@ -1,0 +1,7 @@
+.build/
+*.gif
+/out/
+.DS_Store
+/Web/tools/node_modules/
+# walk captures (screenshots, stills) stay local: the pre-push guard reads no binary file
+notes/*-screens/

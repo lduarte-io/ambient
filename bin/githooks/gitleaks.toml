@@ -1,0 +1,8 @@
+# gitleaks config for Ambient's pre-push guard (bin/githooks/guard.py): gitleaks's own default rules,
+# nothing allowed beyond them. A value ruled public that gitleaks flags would get an [[allowlists]] entry
+# here, reviewed like any other change. The guard always passes this file with --config, so neither a
+# GITLEAKS_CONFIG in the environment nor a .gitleaks.toml in the clone can stand in for it.
+title = "ambient pre-push guard"
+
+[extend]
+useDefault = true

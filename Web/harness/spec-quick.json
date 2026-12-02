@@ -1,0 +1,104 @@
+{
+ "unix": 1795825800,
+ "utcOffset": -28800,
+ "twelveHour": true,
+ "dt": 0.08333333333333333,
+ "steps": 120,
+ "checkpoints": [
+  1,
+  120
+ ],
+ "pointer": true,
+ "cases": [
+  {
+   "scene": "koi-color",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "koi-ripple",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "jellyfish",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "reef",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "bonsai",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "valley",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "high-country",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "city",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "starlings",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "fireflies",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "night-sky",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "rain",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "sand-garden",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "koi",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  }
+ ]
+}

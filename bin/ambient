@@ -1,0 +1,583 @@
+#!/bin/bash
+# ambient — Ambient's command road (VX-997): living pixel scenes on the Mac's built-in screen. This is
+# the stage coordinator's road (Variorum's Tools/ambient execs it) and the build and install of the app
+# she opens from its icon. One binary, two doors: the icon starts the show at once; this road keeps the
+# idle gate. Source, rails, keys and settings: README.md.
+#
+# Usage:
+#   ambient on [--scene NAME] [--stay] [--seed N] [--min-idle S] [--allow-claimant WHO]
+#                                        start the show; idempotent. Returns once it is verified up.
+#                                        Refuses (exit 1, one line) while any stage claim exists whose
+#                                        reason doesn't start with exactly "HOLD:", or while someone is
+#                                        using the Mac (HID idle under --min-idle, default 120 s).
+#                                        Runs the installed /Applications/Ambient.app when it is there
+#                                        (PROVISIONAL P-997-4), else the repo's own bundle, built first.
+#   ambient off                          stop it, synchronously: exit 0 once gone (or if it wasn't
+#                                        running), nonzero only if it could not be stopped.
+#   ambient status                       RUNNING scene=… pid=… since=… bundle=installed|repo|PATH [speed=8x]
+#                                        | OFF (always exit 0; speed= only when the scenes run at
+#                                        another speed than 1x)
+#   ambient next                         dissolve to the next scene now: the queue's head, else the next
+#                                        in the play order (or, shuffled, a weighted pick)
+#   ambient prev                         dissolve to the scene before (in the play order; shuffled, the
+#                                        one shown before this one)
+#   ambient scene NAME                   dissolve to that scene now, on or off; the order goes on from it
+#   ambient queue NAME                   play that scene next, after any already queued
+#   ambient list                         the scenes in the play order: group, kind, weight, minutes, from
+#                                        the config on would run (named first: the installed app's or the
+#                                        repo's) with hers over it
+#   ambient log                          the last lines of ~/.variorum/ambient.log (why it came and went)
+#   ambient build                        (re)build the repo's own bundle (what on runs when nothing is
+#                                        installed); left as it is while a show runs from it
+#   ambient which                        the bundle on would run, "installed PATH" or "repo PATH";
+#                                        runs nothing
+#   ambient clip NAME [--seconds S] [--speed N] [--size small|medium|large|4k] [--fps 30|60]
+#                                        save a clip of one scene to ~/Movies/Ambient — no show needed:
+#                                        the scene's own simulation at that speed (default: her config's),
+#                                        crisp pixels, H.264, at a whole multiple of the picture the show
+#                                        draws on this screen at her pixel size (default large, x4); 15 s
+#                                        and 30 frames a second unless asked. Progress on stderr; the
+#                                        saved path on stdout. Ctrl-C cancels it and leaves nothing.
+#   ambient install                      build, sign and copy Ambient.app to /Applications, with a
+#                                        shortcut on the Desktop (refuses while Ambient is running)
+#
+# prev, scene and queue reach the show by one line in ~/.variorum/ambient.ask (written atomically; the
+# show reads and removes it within about a quarter of a second; an unknown scene is logged and dropped).
+#
+# Once up, only Esc ends the show (Space or → = the next scene, ← the one before, ↑ ↓ the speed, Tab or G
+# = the scenes, ⌘, or S = settings, R = the scene afresh; README has the whole table). It also quits ITSELF
+# within ~0.3 s of a non-HOLD stage claim, and Variorum's Tools/stage claim also stops it synchronously
+# for any non-HOLD reason (on a Mac without that tool, the poll is all that takes it down). Its process is
+# "Ambient" — never "Variorum", so the coordinator's instance checks never see it. It writes
+# ~/.variorum/ambient.log, ~/.variorum/ambient.state and, while it is refusing to start,
+# ~/.variorum/ambient.refusing; this script writes ~/.variorum/ambient.ask; never stage.log.
+
+set -uo pipefail
+
+# The repo this script lives in, through any symlink to it.
+SELF="$0"
+while [ -L "$SELF" ]; do
+  dir="$(cd "$(dirname "$SELF")" && pwd)"
+  SELF="$(readlink "$SELF")"
+  case "$SELF" in /*) ;; *) SELF="$dir/$SELF" ;; esac
+done
+REPO="$(cd "$(dirname "$SELF")/.." && pwd)"
+NAME=Ambient
+HELPER=AmbientRender # the clip helper, inside the bundle beside the app's executable (VX-1035, X2b)
+OLD_NAME=StageAmbient # Variorum's stage ambient, before the move (it shares the state file)
+BUNDLE_ID=io.lduarte.Ambient
+APP="$REPO/.build/$NAME.app"
+STAMP="$REPO/.build/$NAME.app.inputs"
+ICNS="$REPO/.build/AppIcon.icns"
+INSTALLED="/Applications/$NAME.app"
+# Two hooks set ONLY by this package's own tests (CommandRoadTests), never by hand: AMBIENT_TEST_BIN, the
+# build's products to assemble from instead of running swift build (the test run already holds the build);
+# AMBIENT_TEST_APPLICATIONS, the folder install puts Ambient.app in instead of /Applications — and then the
+# bundle is signed ad hoc (never her keychain) and not registered with LaunchServices.
+if [ -n "${AMBIENT_TEST_BIN:-}" ]; then ICNS="$HOME/AppIcon.icns"; fi
+if [ -n "${AMBIENT_TEST_APPLICATIONS:-}" ]; then INSTALLED="$AMBIENT_TEST_APPLICATIONS/$NAME.app"; fi
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+CONFIG="$REPO/ambient.json"
+STATE="$HOME/.variorum/ambient.state"
+ASK="$HOME/.variorum/ambient.ask"     # prev | scene NAME | queue NAME, one line, for the running show
+REFUSING="$HOME/.variorum/ambient.refusing" # PID= of an Ambient refusing to start (VX-1001)
+LOG="$HOME/.variorum/ambient.log"
+LOCK="$HOME/.variorum/stage.d"
+
+usage() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$SELF"; exit 2; }
+ms() { perl -MTime::HiRes=time -e 'printf "%d", time * 1000'; }
+hid_idle() { ioreg -c IOHIDSystem | awk '/HIDIdleTime/ { printf "%d", $NF / 1000000000; exit }'; }
+
+# True while pid $2 is a live process named $1 (pgrep's sense of the name; a zombie is not live).
+is_named() {
+  kill -0 "$2" 2>/dev/null || return 1
+  local p
+  for p in $(pgrep -x "$1" 2>/dev/null || true); do [ "$p" = "$2" ] && return 0; done
+  return 1
+}
+is_ambient() { is_named "$NAME" "$1"; }
+# The pid this home's state file names, printed only while the file COUNTS (L2-4): while that pid is a
+# live Ambient, or the old StageAmbient, which writes the same file. A file naming anything else — a pid
+# reused by another program after a crash, the hook's KILL or a reboot, or no pid at all — is stale: it is
+# as if there were no file, and on and off remove it (clear_stale_state).
+state_pid() {
+  local p
+  [ -f "$STATE" ] || return 1
+  p=$(sed -n 's/^PID=//p' "$STATE" 2>/dev/null)
+  case "$p" in (''|*[!0-9]*) return 1 ;; esac
+  if is_named "$NAME" "$p" || is_named "$OLD_NAME" "$p"; then echo "$p"; return 0; fi
+  return 1
+}
+# True when pid $1 runs from one of the two bundles this road itself launches (L2-3): the installed app or
+# the repo's own build — never any other folder shaped like an app, such as a test's sandbox, and never a
+# bare binary of the name (Ambient's own tests run such stand-ins for a few seconds). AMBIENT_TEST_BUNDLE,
+# set only by this package's CommandRoadTests, names one sandbox bundle to accept INSTEAD of both, so a
+# test's road can never take a real show for its own.
+road_bundle() {
+  local exe; exe=$(ps -ww -p "$1" -o comm= 2>/dev/null)
+  if [ -n "${AMBIENT_TEST_BUNDLE:-}" ]; then
+    [ "$exe" = "$AMBIENT_TEST_BUNDLE/Contents/MacOS/$NAME" ]; return
+  fi
+  [ "$exe" = "$INSTALLED/Contents/MacOS/$NAME" ] || [ "$exe" = "$APP/Contents/MacOS/$NAME" ]
+}
+# The pid ambient.refusing names (VX-1001): an Ambient that is refusing to start and is still here — the
+# icon door's one alert ("The stage is in use") waits for her OK, all the while an Ambient running from the
+# installed bundle with no state file. The app writes it as it begins to refuse and removes it as it goes.
+refusing_pid() {
+  local p
+  [ -f "$REFUSING" ] || return 1
+  p=$(sed -n 's/^PID=//p' "$REFUSING" 2>/dev/null | head -1)
+  case "$p" in (''|*[!0-9]*) return 1 ;; esac
+  echo "$p"
+}
+# The show (M1): the pid this home's state file names, while that pid is a live Ambient — the file is the
+# truth whenever it counts (state_pid), so a process named Ambient under another home is never taken for
+# this home's show (and a file naming the old StageAmbient means no show of ours). Only with no state file
+# that counts (a show still coming up, one whose file is gone, a stale file) does it fall back to the name,
+# and then only to an Ambient running from a bundle this road launches (road_bundle) that is not refusing
+# to start (refusing_pid, VX-1001).
+pid_of() {
+  local p skip
+  if p=$(state_pid); then
+    if is_ambient "$p"; then echo "$p"; fi
+    return 0
+  fi
+  skip=$(refusing_pid) || skip=""
+  for p in $(pgrep -x "$NAME" 2>/dev/null || true); do
+    [ -n "$skip" ] && [ "$p" = "$skip" ] && continue
+    if road_bundle "$p"; then echo "$p"; return 0; fi
+  done
+  return 0
+}
+
+# A state file that counts is never removed from here; a stale one is (state_pid). So with a refusal mark:
+# one whose pid is no live Ambient is stale (a refusal that died before tidying, a pid since reused).
+clear_stale_state() {
+  local r
+  if r=$(refusing_pid) && ! is_ambient "$r"; then rm -f "$REFUSING"; fi
+  [ -f "$STATE" ] || return 0
+  state_pid >/dev/null || rm -f "$STATE"
+}
+
+# P-997-4 (PROVISIONAL): which bundle `on` runs. The INSTALLED app when it is there and is ours (its bundle
+# id is io.lduarte.Ambient, its executable present) — the same bundle her icon opens: nothing to build, no
+# SwiftPM lock to wait behind, and what runs is what `install` last put there. The repo's own bundle,
+# built first, only when nothing of ours is installed. Prints "installed" or "repo".
+launch_choice() { # $1 = the installed app's path to judge
+  local id
+  if [ -d "$1" ] && [ -x "$1/Contents/MacOS/$NAME" ]; then
+    id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$1/Contents/Info.plist" 2>/dev/null)
+    if [ "$id" = "$BUNDLE_ID" ]; then echo installed; return 0; fi
+  fi
+  echo repo
+}
+
+# Which bundle pid $1 runs from: installed, repo, or its executable's own path.
+bundle_of() {
+  local exe; exe=$(ps -ww -p "$1" -o comm= 2>/dev/null)
+  case "$exe" in
+    "$INSTALLED/Contents/MacOS/$NAME") echo installed ;;
+    "$APP/Contents/MacOS/$NAME") echo repo ;;
+    *) echo "${exe:-?}" ;;
+  esac
+}
+
+# What `install` may put its Desktop shortcut over: nothing at all, a link to the installed app, or a
+# link to nothing. Anything else with the name — her own file, folder, or a link somewhere else — is hers.
+shortcut_is_ours() { # $1 = the shortcut's path
+  if [ -L "$1" ]; then
+    [ "$(readlink "$1")" = "$INSTALLED" ] || [ ! -e "$1" ]
+  else
+    [ ! -e "$1" ]
+  fi
+}
+
+# The claim exactly as Tools/stage reads it (it sources the same file). Prints why and returns 0 when
+# the show must stay off.
+claim_blocks() { # $1 = a claimant allowed for an evidence window (optional)
+  [ -d "$LOCK" ] || return 1
+  if [ ! -f "$LOCK/claim" ]; then echo "a claim is being written (lock without a claim file)"; return 0; fi
+  local who reason
+  who=$(WHO=""; . "$LOCK/claim" 2>/dev/null; printf %s "$WHO")
+  reason=$(REASON=""; . "$LOCK/claim" 2>/dev/null; printf %s "$REASON")
+  if [ -z "$who" ]; then echo "claim file unreadable (refusing to be sure)"; return 0; fi
+  case "$reason" in HOLD:*) return 1 ;; esac
+  if [ -n "${1:-}" ] && [ "$who" = "$1" ]; then return 1; fi
+  echo "held by '$who': $reason"
+  return 0
+}
+
+# MARK: Building
+
+BIN=""
+build_products() {
+  local out
+  if [ -n "${AMBIENT_TEST_BIN:-}" ]; then
+    BIN="$AMBIENT_TEST_BIN"
+  else
+    if ! out=$(swift build -c release --package-path "$REPO" 2>&1); then
+      echo "$out" | tail -20 >&2
+      return 1
+    fi
+    BIN="$(swift build -c release --package-path "$REPO" --show-bin-path 2>/dev/null)"
+  fi
+  [ -x "$BIN/$NAME" ] || { echo "no binary at $BIN/$NAME" >&2; return 1; }
+  [ -x "$BIN/$HELPER" ] || { echo "no binary at $BIN/$HELPER" >&2; return 1; }
+}
+
+# The icon, drawn from code (AmbientIcon) and packed by iconutil; redrawn when the drawing changed.
+make_icon() {
+  if [ -f "$ICNS" ] && [ "$ICNS" -nt "$BIN/AmbientIcon" ]; then return 0; fi
+  local tmp; tmp=$(mktemp -d -t ambient-icon) || return 1
+  if "$BIN/AmbientIcon" "$tmp/AppIcon.iconset" >/dev/null && iconutil -c icns "$tmp/AppIcon.iconset" -o "$ICNS"; then
+    rm -rf "$tmp"; return 0
+  fi
+  rm -rf "$tmp"; echo "the icon could not be made" >&2; return 1
+}
+
+build_number() { git -C "$REPO" rev-list --count HEAD 2>/dev/null || echo 1; }
+
+# A "Developer ID Application" identity in her keychain, by its SHA-1; empty for none (then ad-hoc).
+developer_id() {
+  security find-identity -v -p codesigning 2>/dev/null | awk '/"Developer ID Application/ { print $2; exit }'
+}
+
+info_plist() {
+  local build; build=$(build_number)
+  cat <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
+  <key>CFBundleName</key><string>$NAME</string>
+  <key>CFBundleDisplayName</key><string>$NAME</string>
+  <key>CFBundleExecutable</key><string>$NAME</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleVersion</key><string>$build</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
+  <key>LSMinimumSystemVersion</key><string>26.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PLIST
+}
+
+# Puts a fresh, signed Ambient.app at $1. $2 = a signing identity (a certificate's SHA-1), or empty
+# for ad-hoc. The default config rides in the bundle, so the icon door needs no repo; so does the clip
+# helper, beside the app's executable (Contents/MacOS/AmbientRender, ClipHelper.swift): signed first, with
+# the same identity, then the bundle over it — inside out, so `codesign --verify --deep --strict` holds.
+assemble() {
+  local dest="$1" identity="${2:-}" signed
+  rm -rf "$dest"
+  mkdir -p "$dest/Contents/MacOS" "$dest/Contents/Resources" || return 1
+  cp "$BIN/$NAME" "$dest/Contents/MacOS/$NAME" || return 1
+  cp "$BIN/$HELPER" "$dest/Contents/MacOS/$HELPER" || return 1
+  info_plist > "$dest/Contents/Info.plist"
+  cp "$CONFIG" "$dest/Contents/Resources/ambient.json" || return 1
+  cp "$ICNS" "$dest/Contents/Resources/AppIcon.icns" || return 1
+  sign_one() { # $1 = what to sign
+    if [ -n "$identity" ]; then
+      codesign --force --options runtime --timestamp=none --sign "$identity" "$1" 2>&1
+    else
+      codesign --force --sign - "$1" 2>&1
+    fi
+  }
+  signed=$(sign_one "$dest/Contents/MacOS/$HELPER") && signed=$(sign_one "$dest") \
+    || { echo "codesign failed for $dest: $signed" >&2; return 1; }
+}
+
+# The repo's own bundle — what on runs when nothing of ours is installed (P-997-4) — rebuilt only when what
+# goes into it changed. Ad-hoc signed. KEPT says it was left as it was because a show runs from it.
+KEPT=""
+build() {
+  build_products && make_icon || return 1
+  local inputs
+  inputs=$( { shasum -a 256 "$BIN/$NAME" "$BIN/$HELPER" "$CONFIG" "$ICNS"; info_plist | shasum -a 256; } | awk '{ print $1 }')
+  if [ -x "$APP/Contents/MacOS/$NAME" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$inputs" ] \
+     && codesign --verify --deep "$APP" 2>/dev/null; then return 0; fi
+  # In use only while the show runs FROM it (L2-5): a show from the installed app does not hold it.
+  local pid; pid=$(pid_of)
+  if [ -n "$pid" ] && [ "$(bundle_of "$pid")" = repo ]; then
+    echo "(the repo's bundle is in use by the running show, pid $pid, so it was left as it is; build again once the show is off)" >&2
+    KEPT=1
+    return 0
+  fi
+  assemble "$APP" "" || return 1
+  printf '%s\n' "$inputs" > "$STAMP"
+}
+
+status_line() {
+  local pid scene since
+  pid=$(pid_of)
+  if [ -z "$pid" ]; then echo "OFF"; return; fi
+  # The scene, since and speed only from a file that names this show; a stale file's are another show's.
+  # The SPEED line is there only while the scenes run at another speed than 1x.
+  local speed=""
+  if grep -q "^PID=$pid$" "$STATE" 2>/dev/null; then
+    scene=$(sed -n 's/^SCENE=//p' "$STATE" 2>/dev/null)
+    since=$(sed -n 's/^SINCE=//p' "$STATE" 2>/dev/null)
+    speed=$(sed -n 's/^SPEED=//p' "$STATE" 2>/dev/null | head -1)
+  fi
+  case "$speed" in (''|1) speed="" ;; (*) speed=" speed=${speed}x" ;; esac
+  echo "RUNNING scene=${scene:-?} pid=$pid since=${since:-?} bundle=$(bundle_of "$pid")$speed"
+}
+
+# One request to the running show (prev | scene NAME | queue NAME): one line in $ASK, written whole (a
+# temporary file moved into place) so the show never reads half of it. A request the show has not taken
+# yet is given about a second and a half to be taken first, so two asks in a row both land. With no show
+# up nothing is written: a request lying there would be no one's.
+ask() { # $1 = the verb's word for the output, $2 = the line
+  local pid tmp t0
+  pid=$(pid_of)
+  if [ -z "$pid" ]; then echo "AMBIENT OFF — nothing to ask"; exit 0; fi
+  mkdir -p "$(dirname "$ASK")" || exit 1
+  t0=$(ms); while [ -e "$ASK" ] && [ $(( $(ms) - t0 )) -lt 1500 ]; do sleep 0.05; done
+  tmp="$ASK.$$"
+  printf '%s\n' "$2" > "$tmp" && mv -f "$tmp" "$ASK" || { rm -f "$tmp"; echo "AMBIENT ASK FAILED — $ASK could not be written"; exit 1; }
+  echo "AMBIENT $1 — asked (pid $pid)"
+}
+
+# An option's value is the next argument, there and not empty (an unset variable passed by an agent arrives
+# empty). Without one: one line naming the option, exit 2, as for any usage error (never bash's own error
+# from ${2:?…}, which says nothing on stdout).
+wants() { # $1 = the verb, $2 = the option, $3 = what it needs, $4 = the next argument (if any)
+  [ -n "${4:-}" ] || { echo "ambient $1: $2 needs $3"; exit 2; }
+}
+
+# A scene's name, as the request line carries it: one word of letters, digits, hyphens, dots or underscores.
+scene_name() { # $1 = the verb, $2 = the name
+  case "${2:-}" in
+    '') echo "ambient $1: which scene? (ambient list names them)"; exit 2 ;;
+    *[!A-Za-z0-9._-]*) echo "ambient $1: '$2' is not a scene's name (ambient list names them)"; exit 2 ;;
+  esac
+}
+
+cmd="${1:-status}"; shift || true
+
+case "$cmd" in
+  on)
+    pass=(); allow=""; min_idle=120
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --scene) wants on --scene "a name" "${2:-}"; pass+=(--scene "$2"); shift 2 ;;
+        --stay) pass+=(--stay); shift ;;
+        --no-activate) pass+=(--no-activate); shift ;;
+        --regular) pass+=(--regular); shift ;;
+        --seed) wants on --seed "a number" "${2:-}"; pass+=(--seed "$2"); shift 2 ;;
+        --allow-claimant) wants on --allow-claimant "a name" "${2:-}"; allow="$2"; pass+=(--allow-claimant "$allow"); shift 2 ;;
+        --min-idle) wants on --min-idle "seconds" "${2:-}"; min_idle="$2"; shift 2 ;;
+        *) echo "ambient on: unknown argument '$1'"; usage ;;
+      esac
+    done
+    case "$min_idle" in (''|*[!0-9]*) echo "ambient on: --min-idle wants whole seconds"; exit 2 ;; esac
+    pid=$(pid_of)
+    if [ -n "$pid" ]; then echo "AMBIENT ALREADY ON — $(status_line)"; exit 0; fi
+    old=$(pgrep -x "$OLD_NAME" 2>/dev/null | head -1)
+    if [ -n "$old" ]; then echo "AMBIENT REFUSED — the old $OLD_NAME is up (pid $old); turn it off first"; exit 1; fi
+    gate() { # the stage and the idle gate; prints why and returns 0 when it must stay off
+      local why idle
+      if why=$(claim_blocks "$allow"); then echo "stage $why"; return 0; fi
+      idle=$(hid_idle)
+      case "$idle" in (''|*[!0-9]*) echo "the HID idle time could not be read (refusing to be sure)"; return 0 ;; esac
+      if [ "$idle" -lt "$min_idle" ]; then
+        echo "someone is using the Mac (HID idle ${idle} s < ${min_idle} s)"; return 0
+      fi
+      return 1
+    }
+    if why=$(gate); then echo "AMBIENT REFUSED — $why"; exit 1; fi
+    # P-997-4: the installed app, as it stands, with its own bundled config; the repo's bundle only when
+    # nothing of ours is installed, built first and given the repo's config.
+    if [ "$(launch_choice "$INSTALLED")" = installed ]; then
+      run_app="$INSTALLED"; run_config=()
+    else
+      build || { echo "AMBIENT REFUSED — the build failed (above)"; exit 1; }
+      run_app="$APP"; run_config=(--config "$CONFIG")
+    fi
+    # Again after the build (it takes a moment): a claim may have landed, or she may have sat down.
+    if why=$(gate); then echo "AMBIENT REFUSED — $why"; exit 1; fi
+    front=$(lsappinfo info -only pid "$(lsappinfo front)" 2>/dev/null | grep -oE '(pid = |"pid"=)[0-9]+' | grep -oE '[0-9]+' | head -1)
+    clear_stale_state
+    logsize=$(stat -f %z "$LOG" 2>/dev/null || echo 0)
+    # LaunchServices, so the show outlives the calling shell. --command says which door it came by.
+    open "$run_app" --args --command ${run_config[@]+"${run_config[@]}"} ${front:+--return-pid "$front"} ${pass[@]+"${pass[@]}"}
+    t0=$(ms)
+    while [ $(( $(ms) - t0 )) -lt 10000 ]; do
+      pid=$(pid_of)
+      if [ -n "$pid" ] && [ -f "$STATE" ] && grep -q "^PID=$pid$" "$STATE" 2>/dev/null \
+         && ! grep -q '^WINDOW=0$' "$STATE"; then
+        echo "AMBIENT ON — $(status_line)"
+        exit 0
+      fi
+      if [ $(( $(ms) - t0 )) -gt 2000 ] && [ -z "$pid" ]; then break; fi
+      sleep 0.1
+    done
+    pid=$(pid_of)
+    # Only what this launch wrote.
+    last=$(tail -c +"$(( logsize + 1 ))" "$LOG" 2>/dev/null | tail -1)
+    if [ -n "$pid" ]; then
+      # Never leave an unverified show behind: exit 1 must mean "not up".
+      kill -TERM "$pid" 2>/dev/null
+      t1=$(ms); while is_ambient "$pid" && [ $(( $(ms) - t1 )) -lt 3000 ]; do sleep 0.05; done
+      is_ambient "$pid" && kill -KILL "$pid" 2>/dev/null
+      echo "AMBIENT REFUSED — pid $pid never reported its window, so it was taken down${last:+; its log: $last}"
+    else
+      echo "AMBIENT REFUSED — it did not stay up${last:+: $last}"
+    fi
+    exit 1
+    ;;
+
+  off)
+    pid=$(pid_of)
+    if [ -z "$pid" ]; then clear_stale_state; echo "AMBIENT OFF (wasn't running)"; exit 0; fi
+    t0=$(ms); forced=""
+    # This one pid, never every process of the name (a test's stand-in, another home's show).
+    kill -TERM "$pid" 2>/dev/null
+    while is_ambient "$pid" && [ $(( $(ms) - t0 )) -lt 3000 ]; do sleep 0.05; done
+    if is_ambient "$pid"; then
+      forced=", needed SIGKILL"
+      kill -KILL "$pid" 2>/dev/null
+      while is_ambient "$pid" && [ $(( $(ms) - t0 )) -lt 5000 ]; do sleep 0.05; done
+    fi
+    if is_ambient "$pid"; then echo "AMBIENT STILL RUNNING (pid $pid) — could not stop it"; exit 1; fi
+    clear_stale_state
+    echo "AMBIENT OFF (stopped pid $pid in $(( $(ms) - t0 )) ms$forced)"
+    ;;
+
+  status)
+    status_line
+    exit 0
+    ;;
+
+  next)
+    pid=$(pid_of)
+    if [ -z "$pid" ]; then echo "AMBIENT OFF — nothing to advance"; exit 0; fi
+    kill -USR1 "$pid" && echo "AMBIENT NEXT — dissolving (pid $pid)"
+    ;;
+
+  prev)
+    [ $# -eq 0 ] || { echo "ambient prev: takes no arguments"; usage; }
+    ask PREV "prev"
+    ;;
+
+  scene|queue)
+    [ $# -le 1 ] || { echo "ambient $cmd: one scene's name"; usage; }
+    scene_name "$cmd" "${1:-}"
+    word=$(printf '%s' "$cmd" | tr '[:lower:]' '[:upper:]')
+    ask "$word $1" "$cmd $1"
+    ;;
+
+  list)
+    # The config on would run (P-997-4, L2-5), named first: the installed app's own bundled copy when on
+    # runs the installed app, else the repo's ambient.json — hers over it either way. The scenes in the
+    # play order the show runs (AmbientRender --order), each with its group and what --list says of it:
+    # position, name, group, kind, weight (or off), minutes, summary. (The roster is this repo's build.)
+    list_from=$(launch_choice "$INSTALLED")
+    if [ "$list_from" = installed ]; then list_config="$INSTALLED/Contents/Resources/ambient.json"; else list_config="$CONFIG"; fi
+    build_products >/dev/null || exit 1
+    echo "config: $list_from $list_config (hers over it)"
+    listed=$("$BIN/AmbientRender" --list --config "$list_config" --user-config) || exit 1
+    ordered=$("$BIN/AmbientRender" --order --config "$list_config" --user-config) || exit 1
+    awk -F'\t' -v OFS='\t' 'NR == FNR { about[$1] = $2 OFS $3 OFS $4 OFS $5; next } { print $1, $2, $3, about[$2] }' \
+      <(printf '%s\n' "$listed") <(printf '%s\n' "$ordered")
+    ;;
+
+  log)
+    tail -20 "$LOG" 2>/dev/null || echo "(no ambient log yet)"
+    ;;
+
+  build)
+    build && { [ -n "$KEPT" ] || echo "built $APP"; }
+    ;;
+
+  which)
+    # The bundle `on` would run (P-997-4), without running anything. $1 judges another app path (tests).
+    judged="${1:-$INSTALLED}"
+    if [ "$(launch_choice "$judged")" = installed ]; then echo "installed $judged"; else echo "repo $APP"; fi
+    ;;
+
+  clip)
+    # A clip of one scene (VX-1035, X2b), with no show needed: the clip helper (AmbientRender --render-movie)
+    # run directly — the one inside the bundle `on` would run when it carries one (P-997-4), with that
+    # bundle's config, else this repo's own build, with the repo's; her config over it for the pixel size
+    # (the picture the show draws on this screen) and the speed unless --speed names one. A fresh seed each
+    # time, as the show takes. The movie goes to ~/Movies/Ambient under a free name (ClipName); the
+    # helper's FRAME lines go to stderr as it writes, and the saved path is the one line on stdout.
+    name="${1:-}"
+    case "$name" in -*|'') echo "ambient clip: which scene? (ambient list names them)"; exit 2 ;; esac
+    scene_name clip "$name"
+    shift
+    clip_args=(); size=large; fps=30
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --seconds) clip_args+=(--seconds "${2:?--seconds needs a number}"); shift 2 ;;
+        --speed) clip_args+=(--speed "${2:?--speed needs a number}"); shift 2 ;;
+        --size) size="${2:?--size needs small, medium, large or 4k}"; shift 2 ;;
+        --fps) fps="${2:?--fps needs 30 or 60}"; shift 2 ;;
+        *) echo "ambient clip: unknown argument '$1'"; usage ;;
+      esac
+    done
+    # The size words are the panel's; the helper reads them itself (ClipTarget), so they mean the same.
+    case "$size" in small|medium|large|4k|4K) ;; *) echo "ambient clip: --size wants small, medium, large or 4k"; exit 2 ;; esac
+    case "$fps" in 30|60) ;; *) echo "ambient clip: --fps wants 30 or 60"; exit 2 ;; esac
+    if [ "$(launch_choice "$INSTALLED")" = installed ] && [ -x "$INSTALLED/Contents/MacOS/$HELPER" ]; then
+      helper="$INSTALLED/Contents/MacOS/$HELPER"; clip_config="$INSTALLED/Contents/Resources/ambient.json"
+    else
+      build_products >/dev/null || exit 1
+      helper="$BIN/$HELPER"; clip_config="$CONFIG"
+    fi
+    "$helper" --render-movie "$HOME/Movies/Ambient/" --scene "$name" --target "$size" --movie-fps "$fps" \
+      --config "$clip_config" --user-config "$HOME/Library/Application Support/Ambient/config.json" \
+      --seed "$(( RANDOM * 32768 + RANDOM + 1 ))" ${clip_args[@]+"${clip_args[@]}"} \
+      | while IFS= read -r line; do
+          case "$line" in
+            "SAVED "*) printf '%s\n' "${line#SAVED }" ;;
+            *) printf '%s\n' "$line" >&2 ;;
+          esac
+        done
+    exit "${PIPESTATUS[0]}"
+    ;;
+
+  install)
+    # Her own act (or the orchestrator's), never a session's: it replaces /Applications/Ambient.app.
+    pid=$(pid_of)
+    if [ -n "$pid" ]; then echo "AMBIENT INSTALL REFUSED — Ambient is running (pid $pid); Esc or ambient off first"; exit 1; fi
+    if [ -e "$INSTALLED" ]; then
+      there=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INSTALLED/Contents/Info.plist" 2>/dev/null)
+      if [ "$there" != "$BUNDLE_ID" ]; then
+        echo "AMBIENT INSTALL REFUSED — $INSTALLED is another app (${there:-no bundle id}); it was left alone"; exit 1
+      fi
+    fi
+    { build_products && make_icon; } || { echo "AMBIENT INSTALL REFUSED — the build failed (above)"; exit 1; }
+    identity=""
+    [ -n "${AMBIENT_TEST_APPLICATIONS:-}" ] || identity=$(developer_id)
+    tmp=$(mktemp -d -t ambient-install) || exit 1
+    # --deep: the clip helper inside the bundle is signed and sealed too.
+    if ! assemble "$tmp/$NAME.app" "$identity" || ! codesign --verify --deep --strict "$tmp/$NAME.app" 2>/dev/null; then
+      rm -rf "$tmp"; echo "AMBIENT INSTALL REFUSED — the bundle could not be made and signed (above)"; exit 1
+    fi
+    rm -rf "$INSTALLED" && ditto "$tmp/$NAME.app" "$INSTALLED"
+    ok=$?; rm -rf "$tmp"
+    if [ $ok -ne 0 ] || ! codesign --verify --deep --strict "$INSTALLED" 2>/dev/null; then
+      echo "AMBIENT INSTALL FAILED — $INSTALLED could not be written or does not verify"; exit 1
+    fi
+    touch "$INSTALLED"                        # Finder and the Dock pick up the new icon
+    [ -n "${AMBIENT_TEST_APPLICATIONS:-}" ] || "$LSREGISTER" -f "$INSTALLED" >/dev/null 2>&1 || true
+    # The Desktop shortcut: a link to the app, made or refreshed only where shortcut_is_ours says so;
+    # anything else there is left alone.
+    link="$HOME/Desktop/$NAME"
+    if shortcut_is_ours "$link"; then
+      ln -sfn "$INSTALLED" "$link" && note="; shortcut on the Desktop"
+    else
+      note="; ~/Desktop/$NAME is something else, so no shortcut was made"
+    fi
+    echo "AMBIENT INSTALLED — $INSTALLED, build $(build_number), $([ -n "$identity" ] && echo "signed with Developer ID" || echo "ad-hoc signed")${note:-}"
+    ;;
+
+  -h|--help|help) usage ;;
+  *) echo "ambient: unknown command '$cmd'"; usage ;;
+esac

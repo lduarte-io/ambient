@@ -1,0 +1,43 @@
+{
+  "title": "ambient",
+  "subtitle": "",
+  "start": "planets",
+  "fps": 30,
+  "pixelPoints": 3,
+  "scenes": [
+    "planets",
+    "koi-color",
+    "koi-ripple",
+    "jellyfish",
+    "reef",
+    "tea-garden",
+    "bonsai",
+    "valley",
+    "high-country",
+    "city",
+    "starlings",
+    "fireflies",
+    "night-sky",
+    "rain",
+    "sand-garden"
+  ],
+  "titles": {
+    "planets": "planets",
+    "koi-color": "colorful koi pond",
+    "koi-ripple": "black and white koi pond",
+    "jellyfish": "jellyfish",
+    "reef": "reef",
+    "tea-garden": "japanese garden",
+    "bonsai": "bonsai tree",
+    "valley": "valley",
+    "high-country": "seasons in the high mountain",
+    "city": "city",
+    "starlings": "birds at sunset",
+    "fireflies": "fireflies",
+    "night-sky": "night sky",
+    "rain": "rain",
+    "sand-garden": "zen garden"
+  },
+  "links": [],
+  "repo": "https://github.com/lduarte-io/ambient"
+}

@@ -1,0 +1,155 @@
+{
+ "unix": 1795825800,
+ "utcOffset": -28800,
+ "twelveHour": true,
+ "dt": 0.08333333333333333,
+ "steps": 1450,
+ "checkpoints": [
+  152,
+  164,
+  173,
+  179,
+  185,
+  191,
+  218,
+  224,
+  230,
+  236,
+  252,
+  264,
+  265,
+  277,
+  282,
+  294,
+  322,
+  334,
+  750,
+  762,
+  1169,
+  1181,
+  1184,
+  1196,
+  1256,
+  1268,
+  1280,
+  1311,
+  1323,
+  1335,
+  1347,
+  1375,
+  1387,
+  1438,
+  1450
+ ],
+ "pointer": true,
+ "cases": [
+  {
+   "scene": "koi",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "koi-color",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "koi-color",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "koi-color",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "koi-color",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "koi-color",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "koi-color",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "koi-color",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "koi-ripple",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "starlings",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "starlings",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "starlings",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "starlings",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "starlings",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "starlings",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "starlings",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "starlings",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "starlings",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  }
+ ]
+}

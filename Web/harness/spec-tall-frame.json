@@ -1,0 +1,159 @@
+{
+ "unix": 1795825800,
+ "utcOffset": -28800,
+ "twelveHour": true,
+ "dt": 0.08333333333333333,
+ "steps": 1440,
+ "checkpoints": [
+  1,
+  120,
+  1440
+ ],
+ "pointer": true,
+ "cases": [
+  {
+   "scene": "tea-garden",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 1,
+   "width": 293,
+   "height": 633
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 2,
+   "width": 293,
+   "height": 633
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 3,
+   "width": 293,
+   "height": 633
+  },
+  {
+   "scene": "high-country",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "high-country",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "high-country",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "high-country",
+   "seed": 1,
+   "width": 293,
+   "height": 633
+  },
+  {
+   "scene": "high-country",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "high-country",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "high-country",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "high-country",
+   "seed": 2,
+   "width": 293,
+   "height": 633
+  },
+  {
+   "scene": "high-country",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "high-country",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "high-country",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "high-country",
+   "seed": 3,
+   "width": 293,
+   "height": 633
+  }
+ ]
+}

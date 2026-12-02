@@ -1,0 +1,825 @@
+{
+ "unix": 1795825800,
+ "utcOffset": -28800,
+ "twelveHour": true,
+ "dt": 0.08333333333333333,
+ "steps": 1440,
+ "checkpoints": [
+  1,
+  120,
+  1440
+ ],
+ "pointer": true,
+ "cases": [
+  {
+   "scene": "koi-color",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "koi-color",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "koi-color",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "koi-color",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "koi-color",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "koi-color",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "koi-color",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "koi-color",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "koi-color",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "koi-ripple",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "koi-ripple",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "koi-ripple",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "koi-ripple",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "koi-ripple",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "koi-ripple",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "koi-ripple",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "koi-ripple",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "koi-ripple",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "jellyfish",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "jellyfish",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "jellyfish",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "jellyfish",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "jellyfish",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "jellyfish",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "jellyfish",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "jellyfish",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "jellyfish",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "reef",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "reef",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "reef",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "reef",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "reef",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "reef",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "reef",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "reef",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "reef",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "tea-garden",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "bonsai",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "bonsai",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "bonsai",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "bonsai",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "bonsai",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "bonsai",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "bonsai",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "bonsai",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "bonsai",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "valley",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "valley",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "valley",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "valley",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "valley",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "valley",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "valley",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "valley",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "valley",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "high-country",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "high-country",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "high-country",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "high-country",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "high-country",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "high-country",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "high-country",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "high-country",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "high-country",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "city",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "city",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "city",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "city",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "city",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "city",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "city",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "city",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "city",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "starlings",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "starlings",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "starlings",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "starlings",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "starlings",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "starlings",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "starlings",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "starlings",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "starlings",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "fireflies",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "fireflies",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "fireflies",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "fireflies",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "fireflies",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "fireflies",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "fireflies",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "fireflies",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "fireflies",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "night-sky",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "night-sky",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "night-sky",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "night-sky",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "night-sky",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "night-sky",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "night-sky",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "night-sky",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "night-sky",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "rain",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "rain",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "rain",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "rain",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "rain",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "rain",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "rain",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "rain",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "rain",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "sand-garden",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "sand-garden",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "sand-garden",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "sand-garden",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "sand-garden",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "sand-garden",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "sand-garden",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "sand-garden",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "sand-garden",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "koi",
+   "seed": 1,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "koi",
+   "seed": 1,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "koi",
+   "seed": 1,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "koi",
+   "seed": 2,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "koi",
+   "seed": 2,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "koi",
+   "seed": 2,
+   "width": 195,
+   "height": 422
+  },
+  {
+   "scene": "koi",
+   "seed": 3,
+   "width": 576,
+   "height": 373
+  },
+  {
+   "scene": "koi",
+   "seed": 3,
+   "width": 288,
+   "height": 187
+  },
+  {
+   "scene": "koi",
+   "seed": 3,
+   "width": 195,
+   "height": 422
+  }
+ ]
+}

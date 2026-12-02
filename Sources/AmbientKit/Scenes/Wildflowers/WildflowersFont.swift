@@ -1,0 +1,235 @@
+import Foundation
+
+// The wildflowers' type: the bonsai's 5×7 pixel font (plus one descender row, so a glyph lives in a 6×8
+// cell), copied here so the two scenes stay independent. Printable ASCII 32…126; each glyph is five column
+// bytes, bit 0 the top row, unpacked once into row masks for the blitter. Stems are cut to join from cell
+// to cell: / and \ run the full seven rows, | is unbroken — so a stalk reads as one line.
+
+
+enum WildflowersFont {
+    static let cellW = 6
+    static let cellH = 8
+    static let first: UInt8 = 32
+    static let count = 95
+
+    /// Five column bytes per glyph, left to right; bit 0 is the top row, bit 7 the descender row.
+    static let columns: [UInt8] = [
+        0x00, 0x00, 0x00, 0x00, 0x00, // space
+        0x00, 0x00, 0x5F, 0x00, 0x00, // !
+        0x00, 0x07, 0x00, 0x07, 0x00, // "
+        0x14, 0x7F, 0x14, 0x7F, 0x14, // #
+        0x24, 0x2A, 0x7F, 0x2A, 0x12, // $
+        0x23, 0x13, 0x08, 0x64, 0x62, // %
+        0x36, 0x49, 0x56, 0x20, 0x50, // &
+        0x00, 0x00, 0x07, 0x00, 0x00, // '
+        0x00, 0x1C, 0x22, 0x41, 0x00, // (
+        0x00, 0x41, 0x22, 0x1C, 0x00, // )
+        0x2A, 0x1C, 0x7F, 0x1C, 0x2A, // *
+        0x08, 0x08, 0x3E, 0x08, 0x08, // +
+        0x00, 0x80, 0x70, 0x30, 0x00, // ,
+        0x08, 0x08, 0x08, 0x08, 0x08, // -
+        0x00, 0x00, 0x60, 0x60, 0x00, // .
+        0x60, 0x10, 0x08, 0x04, 0x03, // /
+        0x3E, 0x51, 0x49, 0x45, 0x3E, // 0
+        0x00, 0x42, 0x7F, 0x40, 0x00, // 1
+        0x72, 0x49, 0x49, 0x49, 0x46, // 2
+        0x21, 0x41, 0x49, 0x4D, 0x33, // 3
+        0x18, 0x14, 0x12, 0x7F, 0x10, // 4
+        0x27, 0x45, 0x45, 0x45, 0x39, // 5
+        0x3C, 0x4A, 0x49, 0x49, 0x31, // 6
+        0x41, 0x21, 0x11, 0x09, 0x07, // 7
+        0x36, 0x49, 0x49, 0x49, 0x36, // 8
+        0x46, 0x49, 0x49, 0x29, 0x1E, // 9
+        0x00, 0x00, 0x14, 0x00, 0x00, // :
+        0x00, 0x40, 0x34, 0x00, 0x00, // ;
+        0x00, 0x08, 0x14, 0x22, 0x41, // <
+        0x14, 0x14, 0x14, 0x14, 0x14, // =
+        0x00, 0x41, 0x22, 0x14, 0x08, // >
+        0x02, 0x01, 0x59, 0x09, 0x06, // ?
+        0x3E, 0x41, 0x5D, 0x59, 0x4E, // @
+        0x7C, 0x12, 0x11, 0x12, 0x7C, // A
+        0x7F, 0x49, 0x49, 0x49, 0x36, // B
+        0x3E, 0x41, 0x41, 0x41, 0x22, // C
+        0x7F, 0x41, 0x41, 0x41, 0x3E, // D
+        0x7F, 0x49, 0x49, 0x49, 0x41, // E
+        0x7F, 0x09, 0x09, 0x09, 0x01, // F
+        0x3E, 0x41, 0x41, 0x51, 0x73, // G
+        0x7F, 0x08, 0x08, 0x08, 0x7F, // H
+        0x00, 0x41, 0x7F, 0x41, 0x00, // I
+        0x20, 0x40, 0x41, 0x3F, 0x01, // J
+        0x7F, 0x08, 0x14, 0x22, 0x41, // K
+        0x7F, 0x40, 0x40, 0x40, 0x40, // L
+        0x7F, 0x02, 0x1C, 0x02, 0x7F, // M
+        0x7F, 0x04, 0x08, 0x10, 0x7F, // N
+        0x3E, 0x41, 0x41, 0x41, 0x3E, // O
+        0x7F, 0x09, 0x09, 0x09, 0x06, // P
+        0x3E, 0x41, 0x51, 0x21, 0x5E, // Q
+        0x7F, 0x09, 0x19, 0x29, 0x46, // R
+        0x26, 0x49, 0x49, 0x49, 0x32, // S
+        0x03, 0x01, 0x7F, 0x01, 0x03, // T
+        0x3F, 0x40, 0x40, 0x40, 0x3F, // U
+        0x1F, 0x20, 0x40, 0x20, 0x1F, // V
+        0x3F, 0x40, 0x38, 0x40, 0x3F, // W
+        0x63, 0x14, 0x08, 0x14, 0x63, // X
+        0x03, 0x04, 0x78, 0x04, 0x03, // Y
+        0x61, 0x59, 0x49, 0x4D, 0x43, // Z
+        0x00, 0x7F, 0x41, 0x41, 0x41, // [
+        0x03, 0x04, 0x08, 0x10, 0x60, // backslash
+        0x00, 0x41, 0x41, 0x41, 0x7F, // ]
+        0x04, 0x02, 0x01, 0x02, 0x04, // ^
+        0x40, 0x40, 0x40, 0x40, 0x40, // _
+        0x00, 0x03, 0x07, 0x08, 0x00, // `
+        0x20, 0x54, 0x54, 0x78, 0x40, // a
+        0x7F, 0x28, 0x44, 0x44, 0x38, // b
+        0x38, 0x44, 0x44, 0x44, 0x28, // c
+        0x38, 0x44, 0x44, 0x28, 0x7F, // d
+        0x38, 0x54, 0x54, 0x54, 0x18, // e
+        0x00, 0x08, 0x7E, 0x09, 0x02, // f
+        0x18, 0xA4, 0xA4, 0x9C, 0x78, // g
+        0x7F, 0x08, 0x04, 0x04, 0x78, // h
+        0x00, 0x44, 0x7D, 0x40, 0x00, // i
+        0x20, 0x40, 0x40, 0x3D, 0x00, // j
+        0x7F, 0x10, 0x28, 0x44, 0x00, // k
+        0x00, 0x41, 0x7F, 0x40, 0x00, // l
+        0x7C, 0x04, 0x78, 0x04, 0x78, // m
+        0x7C, 0x08, 0x04, 0x04, 0x78, // n
+        0x38, 0x44, 0x44, 0x44, 0x38, // o
+        0xFC, 0x18, 0x24, 0x24, 0x18, // p
+        0x18, 0x24, 0x24, 0x18, 0xFC, // q
+        0x7C, 0x08, 0x04, 0x04, 0x08, // r
+        0x48, 0x54, 0x54, 0x54, 0x24, // s
+        0x04, 0x04, 0x3F, 0x44, 0x24, // t
+        0x3C, 0x40, 0x40, 0x20, 0x7C, // u
+        0x1C, 0x20, 0x40, 0x20, 0x1C, // v
+        0x3C, 0x40, 0x30, 0x40, 0x3C, // w
+        0x44, 0x28, 0x10, 0x28, 0x44, // x
+        0x4C, 0x90, 0x90, 0x90, 0x7C, // y
+        0x44, 0x64, 0x54, 0x4C, 0x44, // z
+        0x00, 0x08, 0x36, 0x41, 0x00, // {
+        0x00, 0x00, 0x7F, 0x00, 0x00, // |
+        0x00, 0x41, 0x36, 0x08, 0x00, // }
+        0x02, 0x01, 0x02, 0x04, 0x02, // ~
+    ]
+
+    /// The glyphs as rows: eight masks per glyph, bit 4 the leftmost of the five columns.
+    static func makeRows() -> UnsafeMutablePointer<UInt8> {
+        let rows = UnsafeMutablePointer<UInt8>.allocate(capacity: count * cellH)
+        rows.initialize(repeating: 0, count: count * cellH)
+        for g in 0..<count {
+            for col in 0..<5 {
+                let bits = columns[g * 5 + col]
+                for row in 0..<cellH where bits & (1 << UInt8(row)) != 0 {
+                    rows[g * cellH + row] |= UInt8(1 << (4 - col))
+                }
+            }
+        }
+        return rows
+    }
+
+    /// A glyph as text art (tests and tuning).
+    static func art(_ ch: Character) -> [String] {
+        guard let a = ch.asciiValue, a >= first, Int(a - first) < count else { return [] }
+        let g = Int(a - first)
+        return (0..<cellH).map { row in
+            String((0..<5).map { col in columns[g * 5 + col] & (1 << UInt8(row)) != 0 ? "#" : "." })
+        }
+    }
+}
+
+/// A draw call's view of the canvas: raw pixels, the font, and clipped blits. Built once per frame; holds
+/// no storage of its own.
+struct WildflowersPen {
+    let px: UnsafeMutablePointer<UInt32>
+    let w: Int
+    let h: Int
+    let font: UnsafeMutablePointer<UInt8>
+
+    /// One glyph with its top-left at (x, y), in one colour; unlit pixels are left alone.
+    @inline(__always)
+    func glyph(_ ch: UInt8, _ x: Int, _ y: Int, _ c: UInt32) {
+        guard ch > 32, ch < 127, x > -5, y > -8, x < w, y < h else { return }
+        let rows = font + Int(ch - 32) * 8
+        if x >= 0, y >= 0, x + 5 <= w, y + 8 <= h {
+            var p = px + (y * w + x)
+            for r in 0..<8 {
+                let m = rows[r]
+                if m != 0 {
+                    if m & 16 != 0 { p[0] = c }
+                    if m & 8 != 0 { p[1] = c }
+                    if m & 4 != 0 { p[2] = c }
+                    if m & 2 != 0 { p[3] = c }
+                    if m & 1 != 0 { p[4] = c }
+                }
+                p += w
+            }
+        } else {
+            for r in 0..<8 {
+                let yy = y + r
+                guard yy >= 0, yy < h else { continue }
+                let m = rows[r]
+                for col in 0..<5 where m & UInt8(16 >> col) != 0 {
+                    let xx = x + col
+                    if xx >= 0, xx < w { px[yy * w + xx] = c }
+                }
+            }
+        }
+    }
+
+    /// Rows `from ..< to` of a glyph whose top-left is at (x, y) — a glyph partly scrolled out of its cell.
+    @inline(__always)
+    func glyphRows(_ ch: UInt8, _ x: Int, _ y: Int, from: Int, to: Int, _ c: UInt32) {
+        guard ch > 32, ch < 127, from < to else { return }
+        let rows = font + Int(ch - 32) * 8
+        for r in max(0, from)..<min(8, to) {
+            let yy = y + r
+            guard yy >= 0, yy < h else { continue }
+            let m = rows[r]
+            guard m != 0 else { continue }
+            for col in 0..<5 where m & UInt8(16 >> col) != 0 {
+                let xx = x + col
+                if xx >= 0, xx < w { px[yy * w + xx] = c }
+            }
+        }
+    }
+
+    @inline(__always)
+    func plot(_ x: Int, _ y: Int, _ c: UInt32) {
+        guard x >= 0, y >= 0, x < w, y < h else { return }
+        px[y * w + x] = c
+    }
+
+    /// The rectangle x ..< x + rw, y ..< y + rh, clipped.
+    @inline(__always)
+    func fill(_ x: Int, _ y: Int, _ rw: Int, _ rh: Int, _ c: UInt32) {
+        let x0 = max(0, x), y0 = max(0, y), x1 = min(w, x + rw), y1 = min(h, y + rh)
+        guard x0 < x1, y0 < y1 else { return }
+        for yy in y0..<y1 {
+            var p = px + (yy * w + x0)
+            for _ in x0..<x1 {
+                p.pointee = c
+                p += 1
+            }
+        }
+    }
+
+    /// A filled disc (pixel centres within r of the centre).
+    @inline(__always)
+    func disc(_ cx: Double, _ cy: Double, _ r: Double, _ c: UInt32) {
+        let ya = max(0, Int((cy - r).rounded(.down))), yb = min(h - 1, Int((cy + r).rounded(.down)))
+        guard ya <= yb else { return }
+        let r2 = r * r
+        for y in ya...yb {
+            let dy = Double(y) + 0.5 - cy
+            let span = r2 - dy * dy
+            guard span >= 0 else { continue }
+            let half = span.squareRoot()
+            let xa = max(0, Int((cx - half - 0.5).rounded(.up))), xb = min(w - 1, Int((cx + half - 0.5).rounded(.down)))
+            guard xa <= xb else { continue }
+            var p = px + (y * w + xa)
+            for _ in xa...xb {
+                p.pointee = c
+                p += 1
+            }
+        }
+    }
+}

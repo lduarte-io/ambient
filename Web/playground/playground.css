@@ -1,0 +1,295 @@
+/* The playground page's styles (Web/playground/index.html). Carried from the site this page came from:
+   first its bare layout's (always dark; the two type families with their fallbacks), then the page's own.
+   The one change: the corner (below). */
+
+:root {
+  color-scheme: dark;
+  --pg-ink: #f4efe1;
+  --pg-mono: "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
+  --pg-serif: "Instrument Serif", "Times New Roman", Times, serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: var(--pg-ink);
+  font-family: var(--pg-mono);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+img, svg, canvas { display: block; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ---- the page ---------------------------------------------------------------------------------- */
+
+/* the art: the whole (largest) viewport, so a phone's collapsing toolbar never resizes the scene */
+.pg-stage {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  background: #000;
+}
+.pg-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  z-index: 0;
+}
+.pg-stage .pg-canvas {
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.pg-stage[data-live] .pg-canvas { opacity: 1; }
+/* once the show is live, the still (the scene arrived on) is not left under it: whatever the canvas
+   might ever leave uncovered is the stage's black, never another scene's art (VX-1100, note 3) */
+.pg-stage[data-live] .pg-still { visibility: hidden; transition: visibility 0s linear 0.35s; }
+.pg-canvas[data-cursor='none'] { cursor: none; }
+.pg-canvas[data-cursor='quiet'] {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Crect x='2.5' y='2.5' width='7' height='7' fill='none' stroke='%23000' stroke-opacity='.45' stroke-width='3'/%3E%3Crect x='3.5' y='3.5' width='5' height='5' fill='none' stroke='%23f4efe1'/%3E%3C/svg%3E") 6 6, crosshair;
+}
+
+.pg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* the title: drawn on its pixel grid by src/scripts/playground/title.ts, which places it */
+.pg-title {
+  position: absolute;
+  z-index: 2;
+  image-rendering: pixelated;
+  pointer-events: none;
+  visibility: hidden;
+}
+.pg-title[data-drawn] { visibility: visible; }
+.pg-subtitle {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: var(--pg-title-bottom, 52%);
+  margin: 0.6rem 0 0;
+  text-align: center;
+  font: 400 0.78rem/1.4 var(--pg-mono);
+  letter-spacing: 0.06em;
+  color: var(--pg-ink);
+  text-shadow: 1px 1px 0 rgba(6, 8, 16, 0.6);
+  pointer-events: none;
+  transition: opacity 0.6s steps(4);
+}
+.pg-subtitle.is-gone { opacity: 0; }
+
+/* chrome: quiet, small, fades when nothing moves */
+[data-chrome] { transition: opacity 0.6s ease; }
+body.pg-idle [data-chrome] { opacity: 0; pointer-events: none; }
+
+.pg-corner {
+  position: fixed;
+  z-index: 5;
+  top: max(14px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.2rem 0.45rem 0.25rem 0.35rem;
+  border-radius: 6px;
+  color: var(--pg-ink);
+  text-decoration: none;
+  font-family: var(--pg-serif);
+  font-size: 1.15rem;
+  line-height: 1;
+  text-shadow: 1px 1px 0 rgba(6, 8, 16, 0.7);
+}
+/* The corner carries the title's name once the title has left (page.ts adds .has-name), and is not there
+   before. On the site this page came from it was the link home, a star the name stood beside; this page has
+   no home, so the corner is the name alone, a quiet link to the repo (playground.json's `repo`), the hover the
+   site's. */
+.pg-corner:not(.has-name) { display: none; }
+.pg-corner:hover { background: rgba(8, 10, 18, 0.45); }
+
+.pg-controls {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgba(6, 8, 16, 0.5);
+  border: 1px solid rgba(244, 239, 225, 0.14);
+  max-width: calc(100vw - 24px);
+}
+.pg-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: rgba(244, 239, 225, 0.82);
+  font: 500 11px/1 var(--pg-mono);
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+.pg-btn:hover { background: rgba(244, 239, 225, 0.1); color: var(--pg-ink); }
+.pg-btn:focus-visible { outline-offset: 0; }
+.pg-name { min-width: 9.5rem; white-space: nowrap; }
+.pg-name [data-pg-scene-title] { overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+.pg-speed {
+  font-size: 10px;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: rgba(244, 239, 225, 0.14);
+}
+.pg-kbd {
+  display: none;
+  margin: 0 4px 0 0;
+  padding: 2px 5px 3px;
+  border: 1px solid rgba(244, 239, 225, 0.22);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font: 400 9.5px/1 var(--pg-mono);
+  letter-spacing: 0.06em;
+  color: rgba(244, 239, 225, 0.42);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pg-kbd { display: inline-block; }
+}
+.pg-seasons {
+  display: flex;
+  gap: 2px;
+  padding-left: 6px;
+  margin-left: 2px;
+  border-left: 1px solid rgba(244, 239, 225, 0.14);
+}
+.pg-seasons[hidden] { display: none; }
+.pg-season { min-width: 28px; padding: 0 5px; color: rgba(244, 239, 225, 0.34); }
+.pg-season[aria-pressed='true'] { color: var(--pg-ink); }
+.pg-season.is-seeking { animation: pg-pulse 0.7s steps(3) infinite alternate; color: var(--pg-ink); }
+@keyframes pg-pulse { from { opacity: 1; } to { opacity: 0.3; } }
+
+.pg-strip {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 48px);
+  display: flex;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(6, 8, 16, 0.82);
+  border: 1px solid rgba(244, 239, 225, 0.16);
+  scrollbar-width: thin;
+}
+.pg-strip[hidden] { display: none; }
+.pg-goto {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 92px;
+  padding: 0 0 5px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(244, 239, 225, 0.75);
+  font: 400 10px/1.25 var(--pg-mono);
+  letter-spacing: 0.03em;
+  text-align: center;
+  cursor: pointer;
+}
+.pg-goto img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 288 / 187;
+  border-radius: 5px 5px 2px 2px;
+  margin-bottom: 5px;
+  background: #111;
+}
+.pg-goto span { display: block; padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-goto:hover { color: var(--pg-ink); border-color: rgba(244, 239, 225, 0.28); }
+.pg-goto[aria-current='true'] { color: var(--pg-ink); border-color: rgba(244, 239, 225, 0.6); }
+
+.pg-play {
+  position: fixed;
+  z-index: 4;
+  left: 50%;
+  top: 62%;
+  transform: translate(-50%, -50%);
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 239, 225, 0.4);
+  background: rgba(6, 8, 16, 0.6);
+  color: var(--pg-ink);
+  cursor: pointer;
+  padding: 0 0 0 4px;
+}
+.pg-play[hidden] { display: none; }
+.pg-play:hover { background: rgba(6, 8, 16, 0.85); }
+
+@media (max-width: 520px) {
+  .pg-name { min-width: 0; }
+  .pg-btn { height: 32px; min-width: 32px; }
+  .pg-season { min-width: 30px; }
+}
+/* a finger, not a cursor (VX-1100): wherever the pointer is coarse, upright or held sideways, the
+   controls are a finger's height; the glyphs keep their size, and the widths grow only as far as a
+   360-wide phone still holds the bar with the scene's name */
+@media (pointer: coarse) {
+  .pg-btn { height: 44px; min-width: 36px; }
+  .pg-season { min-width: 34px; }
+  .pg-strip { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px); }
+}
+/* a phone held upright (VX-1100, R-U3-5): the scene's name whole. The season glyphs take a row of their
+   own above the name's row, every control still a finger's height; the name is no longer capped, and its
+   row is the bar's whole width ("seasons in the high mountain" fits from 360 wide). The strip opens above
+   the taller bar. A laptop, and a phone held sideways, keep the one row. */
+@media (pointer: coarse) and (max-width: 600px) {
+  .pg-controls { flex-wrap: wrap; justify-content: center; width: max-content; row-gap: 2px; }
+  .pg-seasons {
+    order: -1;
+    flex: 0 0 100%;
+    justify-content: center;
+    padding: 0 0 2px;
+    margin: 0;
+    border-left: 0;
+    border-bottom: 1px solid rgba(244, 239, 225, 0.14);
+  }
+  .pg-name { flex: 1 1 auto; min-width: 0; }
+  .pg-name [data-pg-scene-title] { max-width: none; }
+  body:has(.pg-seasons:not([hidden])) .pg-strip { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 111px); }
+}

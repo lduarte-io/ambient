@@ -1,0 +1,17 @@
+{
+  "fps": 12,
+  "pixelScale": 3,
+  "rotateMinutes": 10,
+  "dissolveSeconds": 3,
+  "order": [
+    "valley", "high-country", "bonsai", "tea-garden", "wildflowers", "city",
+    "koi-color", "jellyfish", "reef", "shore", "big-sur", "lighthouse",
+    "planets", "fireflies", "starlings", "rome", "life-clear",
+    "koi", "koi-ripple", "rain", "snow-pines", "night-sky", "murmuration", "sand-garden", "life"
+  ],
+  "shuffle": false,
+  "speed": 1,
+  "scenes": [
+    { "name": "koi", "weight": 1 }
+  ]
+}

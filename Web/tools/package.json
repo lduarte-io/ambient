@@ -1,0 +1,9 @@
+{
+  "name": "ambient-web-tools",
+  "private": true,
+  "description": "Dev-only tools: binaryen for Web/build.sh --opt (VX-1099), esbuild for Web/playground/build.sh (VX-1140). Nothing here ships: the engine has no runtime dependency, and the page's script is built from its own sources.",
+  "devDependencies": {
+    "binaryen": "132.0.0",
+    "esbuild": "0.27.7"
+  }
+}

@@ -1,0 +1,143 @@
+#!/bin/bash
+# install-githooks — turn on Ambient's pre-push guard for this clone, every worktree included.
+#
+#   bin/install-githooks           write the guard's shim and point core.hooksPath at it (idempotent)
+#   bin/install-githooks --check   say whether the guard is on and ready; exit 1 when it is not
+#
+# The guard (bin/githooks/guard.py) scans what each push would publish with gitleaks, and with your
+# private token list when ~/.variorum/private-tokens.txt exists, and refuses a push that would publish a
+# match. The clone's core.hooksPath points at a folder this installer owns inside the clone's git folder
+# (<git-common-dir>/ambient-hooks), holding one fixed pre-push shim. The shim runs bin/githooks/pre-push
+# from the clone's MAIN worktree — or, while that checkout has none, from the worktree being pushed — and
+# REFUSES when neither has it, so the guard never silently vanishes. Run it once per clone. It never
+# touches your global git config, your commit identity or another clone. Needs gitleaks
+# (brew install gitleaks) and python3 (Xcode's command line tools bring one).
+set -euo pipefail
+
+say() { printf 'install-githooks: %s\n' "$*"; }
+die() { say "$*" >&2; exit 1; }
+
+mode=install
+case "${1:-}" in
+  "") ;;
+  --check) mode=check ;;
+  *) die "usage: bin/install-githooks [--check]" ;;
+esac
+
+git rev-parse --git-dir >/dev/null 2>&1 || die "not inside a git clone."
+main_wt="$(git worktree list --porcelain | awk '/^worktree /{ print substr($0, 10); exit }')"
+[ -n "$main_wt" ] || die "could not find this clone's main worktree."
+this_wt="$(git rev-parse --show-toplevel)"
+common="$(git rev-parse --path-format=absolute --git-common-dir)"
+shim_dir="$common/ambient-hooks"
+shim="$shim_dir/pre-push"
+current="$(git config --local --get core.hooksPath || true)"
+list="$HOME/.variorum/private-tokens.txt"
+
+# The shim, byte for byte. It must stay free of anything the installing checkout could vary.
+shim_text() {
+  cat <<'SHIM'
+#!/bin/sh
+# Ambient's pre-push guard shim, written by bin/install-githooks. It runs bin/githooks/pre-push from the
+# clone's MAIN worktree — or, while that checkout has none, from the worktree being pushed — and REFUSES
+# when neither has it, so the guard never silently vanishes. Do not edit: re-run bin/install-githooks.
+main="$(git worktree list --porcelain 2>/dev/null | awk '/^worktree /{ print substr($0, 10); exit }')"
+here="$(git rev-parse --show-toplevel 2>/dev/null)"
+for root in "$main" "$here"; do
+  if [ -n "$root" ] && [ -x "$root/bin/githooks/pre-push" ]; then
+    exec "$root/bin/githooks/pre-push" "$@"
+  fi
+done
+echo "pre-push guard: REFUSED — the guard is missing: neither this clone's main worktree (${main:-not found}) nor this one (${here:-not found}) has bin/githooks/pre-push. Check out a branch that carries it, then push again." >&2
+echo "\`git push --no-verify\` skips this guard — a call for the person who owns this clone, never for an agent." >&2
+exit 1
+SHIM
+}
+
+have_gitleaks() {
+  command -v gitleaks >/dev/null 2>&1 || [ -x /opt/homebrew/bin/gitleaks ] || [ -x /usr/local/bin/gitleaks ]
+}
+
+# Where the shim will find the guard now, or nothing.
+guard_root() {
+  local root
+  for root in "$main_wt" "$this_wt"; do
+    if [ -x "$root/bin/githooks/pre-push" ]; then printf '%s\n' "$root"; return 0; fi
+  done
+  return 1
+}
+
+# The readiness lines, shared by both modes; returns 1 when a push would refuse for want of a tool.
+readiness() {
+  local ready=0 root email
+  if root="$(guard_root)"; then
+    if [ "$root" = "$main_wt" ]; then
+      say "the guard runs from the main worktree ($main_wt)."
+    else
+      say "the main worktree ($main_wt) has no guard checked out yet, so the shim runs the one in the worktree being pushed; a worktree without it refuses its pushes until main carries the guard."
+    fi
+  else
+    say "MISSING: neither the main worktree nor this one has bin/githooks/pre-push — every push refuses until one does."
+    ready=1
+  fi
+  if have_gitleaks; then
+    say "gitleaks is installed."
+  else
+    say "MISSING: gitleaks — every push refuses until it is installed (brew install gitleaks)."
+    ready=1
+  fi
+  if [ -f "$list" ]; then
+    if grep -qE '^[[:space:]]*!starter[[:space:]]*$' "$list"; then
+      say "the private list is present ($list) but still the starter: add your values, then delete its !starter line."
+    else
+      say "the private list is present ($list): pushes are scanned by gitleaks and the list."
+    fi
+    email="$(git config --get user.email || true)"
+    case "$email" in
+      *@users.noreply.github.com) ;;
+      *) say "NOTE: this clone's user.email is not a GitHub noreply address; if your list holds an identity entry (the example's public-identity line), commits made under it are refused — git config user.email <your noreply address> sets this clone's." ;;
+    esac
+  else
+    say "no private list at $list: pushes are scanned by gitleaks alone (bin/githooks/private-tokens.example shows how to start one)."
+  fi
+  return "$ready"
+}
+
+shim_is_current() {
+  [ -x "$shim" ] && [ "$(cat "$shim")" = "$(shim_text)" ]
+}
+
+if [ "$mode" = check ]; then
+  if [ "$current" != "$shim_dir" ]; then
+    die "the guard is OFF in this clone (core.hooksPath is '${current:-unset}', want '$shim_dir') — run bin/install-githooks."
+  fi
+  shim_is_current || die "the guard's shim at $shim is missing or not the installer's — run bin/install-githooks."
+  if readiness; then say "the guard is ON for every worktree of this clone ($shim)."; exit 0; fi
+  exit 1
+fi
+
+guard_root >/dev/null || die "neither the main worktree ($main_wt) nor this one ($this_wt) has an executable bin/githooks/pre-push — check out a branch that carries the guard first."
+
+# A hooks path silently retires every hook in .git/hooks: refuse rather than switch someone's off.
+others=""
+for h in "$common/hooks"/*; do
+  [ -f "$h" ] || continue
+  case "$h" in *.sample) continue ;; esac
+  others="$others $(basename "$h")"
+done
+[ -z "$others" ] || die "this clone already has hooks in $common/hooks ($others ) — a hooks path would switch them off; move them first."
+
+case "$current" in
+  "" | "$shim_dir") ;;
+  *) die "core.hooksPath is already set to '$current' — unset it first if the guard should replace it (git config --local --unset core.hooksPath)." ;;
+esac
+
+if [ "$current" = "$shim_dir" ] && shim_is_current; then
+  say "already on: core.hooksPath = $shim_dir"
+else
+  mkdir -p "$shim_dir"
+  shim_text >"$shim.tmp" && chmod 755 "$shim.tmp" && mv "$shim.tmp" "$shim"
+  git config --local core.hooksPath "$shim_dir"
+  say "on: core.hooksPath = $shim_dir (every worktree of this clone)"
+fi
+readiness || true

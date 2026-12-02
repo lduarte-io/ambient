@@ -1,0 +1,152 @@
+[
+  {
+    "name": "koi-color",
+    "title": "Koi color",
+    "group": "water",
+    "color": true,
+    "seasonal": false,
+    "drawsPointer": true
+  },
+  {
+    "name": "planets",
+    "title": "Planets",
+    "group": "places",
+    "color": true,
+    "seasonal": false,
+    "drawsPointer": true
+  },
+  {
+    "name": "koi-ripple",
+    "title": "Koi ripple",
+    "group": "blackAndWhite",
+    "color": false,
+    "seasonal": false,
+    "drawsPointer": true
+  },
+  {
+    "name": "jellyfish",
+    "title": "Jellyfish",
+    "group": "water",
+    "color": true,
+    "seasonal": false,
+    "drawsPointer": true
+  },
+  {
+    "name": "reef",
+    "title": "Reef",
+    "group": "water",
+    "color": true,
+    "seasonal": false,
+    "drawsPointer": true
+  },
+  {
+    "name": "tea-garden",
+    "title": "Tea garden",
+    "group": "seasons",
+    "color": true,
+    "seasonal": true,
+    "drawsPointer": true,
+    "seasons": [
+      0.12,
+      0.3,
+      0.58,
+      0.82
+    ]
+  },
+  {
+    "name": "bonsai",
+    "title": "Bonsai",
+    "group": "seasons",
+    "color": true,
+    "seasonal": true,
+    "drawsPointer": true,
+    "seasons": [
+      0.06,
+      0.3,
+      0.6,
+      0.8
+    ]
+  },
+  {
+    "name": "valley",
+    "title": "Valley",
+    "group": "seasons",
+    "color": true,
+    "seasonal": true,
+    "drawsPointer": true,
+    "seasons": [
+      0.12,
+      0.3,
+      0.6,
+      0.8
+    ]
+  },
+  {
+    "name": "high-country",
+    "title": "Seasons in the high country",
+    "group": "seasons",
+    "color": true,
+    "seasonal": true,
+    "drawsPointer": true,
+    "seasons": [
+      0.19,
+      0.3,
+      0.6,
+      0.85
+    ]
+  },
+  {
+    "name": "city",
+    "title": "City",
+    "group": "seasons",
+    "color": true,
+    "seasonal": true,
+    "drawsPointer": true,
+    "seasons": [
+      0.09,
+      0.3,
+      0.6,
+      0.82
+    ]
+  },
+  {
+    "name": "starlings",
+    "title": "Starlings at dusk",
+    "group": "places",
+    "color": true,
+    "seasonal": false,
+    "drawsPointer": true
+  },
+  {
+    "name": "fireflies",
+    "title": "Fireflies",
+    "group": "places",
+    "color": true,
+    "seasonal": false,
+    "drawsPointer": true
+  },
+  {
+    "name": "night-sky",
+    "title": "Night sky",
+    "group": "blackAndWhite",
+    "color": false,
+    "seasonal": false,
+    "drawsPointer": true
+  },
+  {
+    "name": "rain",
+    "title": "Rain",
+    "group": "blackAndWhite",
+    "color": false,
+    "seasonal": false,
+    "drawsPointer": true
+  },
+  {
+    "name": "sand-garden",
+    "title": "Sand garden",
+    "group": "blackAndWhite",
+    "color": false,
+    "seasonal": false,
+    "drawsPointer": true
+  }
+]

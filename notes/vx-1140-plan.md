@@ -858,3 +858,16 @@ No round 3 was earned (round 2 found no BLOCKER or MAJOR), so the final fixes go
 **The implementer's four flags, dispositioned:** the push-by-URL remedy line not being paste-ready (masked credentials, default-branch-only fetch) — RECORD-ONLY, honest as written; a lightweight tag on a blob or tree miscounted in the fetch COUNT — wording-only, RECORD-ONLY; `GIT_NO_LAZY_FETCH` needing git 2.44+ (an older git ignores it; only the test's first check would notice) — RECORD-ONLY; the two deviations — accepted above.
 
 **The ladder's totals:** two rounds (cap five). Round 1: 1 BLOCKER · 2 MINOR · 6 NIT, all fixed with revert-verified pins where bug-class. Round 2: all nine verdicts FIXED; 1 MINOR · 4 NIT new, all fixed and architect-verified. **Closing suites, re-run by the architect at the branch head:** guard 48/48 (plain AND under `GIT_SSH_COMMAND=false`), page 82/82, engine 26/26. `swift test -c release` 834 tests in 77 suites at `fdb5fba` covers every changed Swift and `bin/ambient` line (nothing Swift changed after it; round 2's fixes live in `bin/githooks/` and docs, covered by the guard suite).
+
+## THE FLIP — EXECUTED 2026-12-02, at her word
+
+Her word came 2026-12-02 ("ok nice. i'm ready to flip it"), with her welcome note for the README's top (committed first, typos straightened, her words kept). The amended checklist ran in order:
+
+1. The welcome-note commit was the last commit into the private repo's main.
+2. BOTH existing clones repointed at the archive address BEFORE the rename — the Pro's (now `~/dev/ambient-private-archive`; hooks path made relative, the `ants` worktree link repaired) and the Air's, over ssh.
+3. `lduarte-io/ambient` renamed to `lduarte-io/ambient-private` (frozen; never pushed again).
+4. Fresh PUBLIC `lduarte-io/ambient` created and seeded with ONE commit of the merged tree (`bbff068`), author and committer both the noreply address.
+5. `~/dev/ambient` is now a fresh clone of the public repo, with `bin/install-githooks` run and the noreply identity set. The Air's fresh clone waits for its next bout (its old clone is safely repointed at the archive meanwhile).
+6. Verification, all on the fresh public clone: `bin/ambient build` exit 0 and `codesign --verify --deep --strict` passes; page tests 0 failures (the 82 TAP test names byte-identical to the reviewed tree's — the summary's 81-vs-82 is the reporter's leaf arithmetic, identical on both sides of the flip); engine tests 26 of 26; gitleaks clean over the seed's history and the tree; the private list through the guard's own parser, scopes and keeps: 0 unkept matches; the playground serves (index 200, the module 200 `application/wasm`). **The round-1 BLOCKER's simulation in the real repointed shape:** the archive clone pushed a private-history branch at a local bare stand-in holding only the public seed — REFUSED on identities, the stand-in received nothing.
+
+Still hers: the two one-line public-address pointers (the site repo's copy-in script comment, Variorum's `Tools/ambient` comment), each at her word.

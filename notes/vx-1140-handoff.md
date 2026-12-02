@@ -1,6 +1,6 @@
 # VX-1140 — handoff: Ambient is ready for open source; the flip waits for your word
 
-Written 2026-12-02 at the closeout. The record is `notes/vx-1140-plan.md` (its FOR A LATER READER section first); this page is what needs you. The repo is STILL PRIVATE: nothing published.
+Written 2026-12-02 at the closeout; **amended the same day: THE FLIP RAN at her word — this repo is PUBLIC at github.com/lduarte-io/ambient** (the execution record is the plan file's last section). The record is `notes/vx-1140-plan.md` (its FOR A LATER READER section first); this page is what still needs you.
 
 ## Your checklist
 
@@ -8,7 +8,7 @@ Written 2026-12-02 at the closeout. The record is `notes/vx-1140-plan.md` (its F
 - [ ] **Read `AGENTS.md` and the README's "New here?" paragraph** — both are new public copy in your repo's voice; reword anything that doesn't sound like you.
 - [ ] **Four privacy calls you already made, standing unless you reverse one:** the Colorado/Rome lines KEPT, the usage-budget lines KEPT, the planets' secret PUBLISHED with its code, the legacy Variorum script DELETED. Plus one optional: `Tests/Fixtures/README.md` now notes the stage fixture is copied from Variorum's AGPL `Tools/stage` (you own both); overrule the wording if you want it said differently.
 - [ ] **The riders question (still open):** VX-531 · VX-1042 · VX-1043 · VX-1044 (all Low, app-code fixes) were offered as riders and not seated. They can also seat under the new residual umbrella VX-1143 — your word either way.
-- [ ] **THE FLIP — only at your explicit word.** The amended checklist is the plan's "The flip" section. In one breath: repoint every existing clone (Pro + Air) at the archive address FIRST; rename the private repo to `ambient-private`; create fresh public `ambient` seeded with one noreply-authored commit of the merged tree; fresh clones thereafter, each with `bin/install-githooks` + the noreply identity; verify (fresh public clone builds, the page serves, gitleaks clean, the guard's simulation re-run in the repointed shape). I run it when you say go; the Air's steps can wait for its next bout.
+- [x] **THE FLIP — ran 2026-12-02 at your word.** The amended checklist is the plan's "The flip" section. In one breath: repoint every existing clone (Pro + Air) at the archive address FIRST; rename the private repo to `ambient-private`; create fresh public `ambient` seeded with one noreply-authored commit of the merged tree; fresh clones thereafter, each with `bin/install-githooks` + the noreply identity; verify (fresh public clone builds, the page serves, gitleaks clean, the guard's simulation re-run in the repointed shape). I run it when you say go; the Air's steps can wait for its next bout.
 - [ ] **After the flip, two one-line pointers, each at your word:** the site repo's `scripts/playground-engine.mjs` comment and Variorum's `Tools/ambient` comment may name the public address.
 
 ## What shipped (the branch, 40+ commits, two-round ladder clean)

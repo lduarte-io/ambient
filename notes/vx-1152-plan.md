@@ -330,7 +330,22 @@ This session runs the brief's steps 1 and 2 only and then stops for the architec
 | A3 — the engine-level pin (`Web/test/engine.test.mjs`, against the proposed contract) | DONE — red on today's module (below); reshaped if the ruling picks another contract |
 | A4 — the measured costs (the Mac's placements; the module's builds) | DONE — in the proposal, P2 and P3 (scratch instruments, not committed; their method is stated there) |
 | A5 — the proposal (`UNIT A — THE PROPOSAL`, below) | DONE — returned to the architect; this session stops here |
-| Step 3 (the fix) | NOT-STARTED — waits for the architect's ruling, to land in this file |
+| Step 3 (the fix) | RULED (R-A1 … R-A8, below); built by a fresh implementer session, pieces S0–S9 in the table that follows |
+
+**Step 3 — the fix, to the ruling (a fresh implementer session, from `1ceb1e1`).** Every claim not yet re-run in this session is PENDING.
+
+| Piece | Status |
+|---|---|
+| S0 — the "before" baselines for the byte-identity proof (R-A1b, P6), taken on `1ceb1e1` before any source change: `AmbientRender --frames` of the six (three sizes × three seeds, and seed 7 under the wandering pointer; 1200 PNGs) and the native harness dumps (`spec-full`, `spec-tall-frame`, `spec-city-keepclear`, and two scratch specs that turn the year by both roads) | DONE — on `1ceb1e1`: 1200 PNGs (the six × 576 × 373, 195 × 422, 864 × 559 × seeds 1, 2, 7, 20 s, `--clock 16:30`, and seed 7 at 576 × 373 under `--pointer wander`) and 235 harness cases (`spec-full` 135, `spec-tall-frame` 24, `spec-city-keepclear` 36, the two scratch seek specs 20 + 20: the five web year scenes × seeds 1, 2 × 576 × 373, 293 × 633, the year turned at step 120 to 0.6 and to 0.85). Scratch, never committed |
+| S1 — `SeasonalScene` in the core and the six conformances; the plain initialiser IS the placing one asked for nothing (R-A1a); `WebYear` keeps only what faces the page | NOT-STARTED |
+| S2 — the Director's rebuild carries the year and the hour of the scene it lands on (R-A3, R-A4); the Swift pins added (the hour, P4's rows) | NOT-STARTED |
+| S3 — `remake` in the glue, the export, the loader and the `.d.ts` (R-A2, R-A6); the engine-level pin reshaped to `remake`; the glue's own pins | NOT-STARTED |
+| S4 — `Web/dist` rebuilt the shipping way (`Web/build.sh --opt --thumbs`) | NOT-STARTED |
+| S5 — the page's `build()` asks the live show to `remake`; the stand-in keeps the contract (`remake`, and `yearPhase()` mid-turn — R-A8); the page's pins; the committed page rebuilt | NOT-STARTED |
+| S6 — README, `Web/README.md`, `Web/playground/README.md` and the doc comments made true in place (R-A5's limits kept) | NOT-STARTED |
+| S7 — red-on-old for every pin by behavioural revert | NOT-STARTED |
+| S8 — the evidence: the suites' count lines; P6's byte-identity proof; R-A7's re-measure; the headless-Chrome walk (R-A8's additions); the Mac's stills | NOT-STARTED |
+| S9 — the closing record (`UNIT A — CLOSING RECORD`, below) | NOT-STARTED |
 
 **A1, red on old.** `swift test -c release --filter SeasonRebuildTests` on `2e4bd8c` (the tree before any fix): `theOracleReadsEverySeasonalScenesYear` passes (the six Seasons scenes are exactly the six the oracle reads); `aNewPixelSizeKeepsTheScenesPlaceInItsYear` fails with 36 issues of 36 cases (6 scenes × 2 size pairs × 3 seeds), each `SeasonRebuildTests.swift:94: Expectation failed: Self.apart(before, after) <= Self.tolerance`. The lines name where the scene stood and where the rebuild put it, e.g. `valley 576x373 → 864x559 seed 3: stood at 0.06270370190646957, rebuilt at 0.9167321585736047`; `tea-garden 576x373 → 864x559 seed 1: stood at 0.6704117378738788, rebuilt at 0.2559523287965165`; `bonsai 576x373 → 288x187 seed 1: stood at 0.3189329878629607, rebuilt at 0.9885581616013163`. The tolerance is 1e-6 of a year (the test's header says why).
 

@@ -41,7 +41,7 @@ Riders check (2026-12-03): no other open ticket carries the Ambient label. Nothi
 ## The survey (2026-12-03, the orchestrator's own reading — the facts the decisions rest on)
 
 1. **The season bug's mechanism on the web, read from the code (the pin comes before the fix).** `Web/playground/src/stage.ts` `refit` → `build(scene, box)` makes a new show with `engine.createShow({ scene, width, height, fps, keepClear })` and carries over one thing, the speed. The old show's year is never read and the new show's year is never placed, so the new show starts wherever a fresh one starts. The engine already has both halves of a carry (`yearPhase()`, `seekYear(phase)`), but `seekYear` is a visible turn: the scene runs on unseen and the turned year dissolves in. A resize wants the new show BUILT at the phase, not turned to it afterwards. The site's `stage.ts` is byte-identical to this repo's, so one fix serves both pages; the site also carries its own copy of `Web/dist`.
-2. **The same class on the Mac, found by reading — she has not reported it there.** "Here" in her report was most likely this repo's `Web/playground/` page, which she was looking at that day. The Mac app has one act that rebuilds the picture: a new pixel size in Settings ▸ Picture (`Host.rebuildPicture` → `Director.rebuilt(size:config:seed:)`), which by design starts the scene on screen afresh from a new seed (R-997-9) — and so from the start of its year. The architect's reading: it is the same bug, and it is fixed the same way. A pixel-size change keeps the season; the fresh seed otherwise stands; **R** ("the scene afresh … a seasonal scene from the start of its year") is unchanged, because R is the act that asks for a new beginning.
+2. **The same class on the Mac, found by reading — she has not reported it there.** "Here" in her report was most likely this repo's `Web/playground/` page, which she was looking at that day. The Mac app has one act that rebuilds the picture: a new pixel size in Settings ▸ Picture (`Host.rebuildPicture` → `Director.rebuilt(size:config:seed:)`), which by design starts the scene on screen afresh from a new seed (R-997-9) — and so at whatever point of its year that seed draws (corrected by Unit A's reading: a fresh seed opens a seasonal scene anywhere in its year, never "from the start"; the README's sentence about R says otherwise and is untrue today). The architect's reading: it is the same bug, and it is fixed the same way. A pixel-size change keeps the season; the fresh seed otherwise stands; **R** is not touched by this effort, and what R should mean for a seasonal scene is a question for her (the ruling on Unit A's proposal, R-A5).
 3. **Which scenes keep a year.** On the web: tea-garden, bonsai, valley, high-country, city (`WebScenes`, each with a `WebYear` that knows how to read the scene's year and how to place it — the city is built at a phase, the other four run on to it). On the Mac the Seasons group also holds wildflowers, which is not on the web; whether it keeps a year of its own is Unit A's first read.
 4. **The signed download: what exists.** `bin/ambient install` already assembles `Ambient.app` (the icon, the Info.plist, the default config, the clip helper inside), signs it inside-out with a "Developer ID Application" identity when the keychain has one, with the hardened runtime, and verifies it. A Developer ID identity is in the Pro's keychain, and the installed app (build 627) carries it. What a download still needs: a secure timestamp on the signature (the install road signs with `--timestamp=none`), notarization and stapling, a disk image, and a script that does all of it in one attended command. Variorum's release road (`Tools/Release/release.sh` in that repo) is the worked precedent for the notary step and the image.
 5. **The version and the build number.** The Info.plist says `1.0`. The build number is the commit count, and the public repo began from one seed commit: a build from `main` today would call itself build 2, while her installed app is build 627. No tag exists in the public repo (the old `v1.0` tag, the return point to the seventeen-scene show, lives in the private archive).
@@ -119,13 +119,13 @@ Run in a stage window on the coordinator's GO, under the claim it names, from th
 
 **What reading has established (verify it; say so if it is wrong):**
 - The page: `stage.ts` `refit` → `build(scene, box)` → `engine.createShow({ scene, width, height, fps, keepClear })`, carrying the speed and nothing else. The new show's year is never placed.
-- The Mac: `Host.rebuildPicture` → `Director.rebuilt(size:config:seed:)` → the scene on screen built afresh from a new seed, and so from the start of its year. She has not reported the Mac; it is the same class and is fixed here by the architect's ruling.
+- The Mac: `Host.rebuildPicture` → `Director.rebuilt(size:config:seed:)` → the scene on screen built afresh from a new seed, and so at the point of its year that seed draws (the first reading said "from the start of its year"; Unit A corrected it). She has not reported the Mac; it is the same class and is fixed here by the architect's ruling.
 - Six scenes keep a year on the Mac (valley, high-country, bonsai, tea-garden, wildflowers, city); five of them are on the web. What knows how to read and place each one's year today lives web-side, in `WebYear`.
 
 **The rules the fix must meet (the architect's; these are not the implementer's to trade away):**
 1. **The year's phase is the contract.** After a rebuild the scene stands at the phase it stood at before, for every scene that keeps a year, at every size the scene supports. While a turn of the year is under way (`seekYear`), the phase carried is the one being turned to.
 2. **No picture of another season is ever shown.** Building the new show at the start of its year and then turning it to the phase in sight is still the bug, smaller. The new picture first appears at the carried phase; until it can, the old picture stays (the page already stretches the old picture to cover the box; the Mac swaps in one transaction).
-3. **Everything else about a rebuild stays as it is.** The Mac still builds from a fresh seed and still carries the cursor, the queue and the history; a scene she has just turned off is still not brought back. **R** still begins the scene afresh from the start of its year: R asks for a new beginning, a new size does not. `go`, `next`, `prev`, a dissolve between scenes: unchanged.
+3. **Everything else about a rebuild stays as it is.** The Mac still builds from a fresh seed and still carries the cursor, the queue and the history; a scene she has just turned off is still not brought back. **R** is unchanged: R asks for a new beginning, a new size does not. (The words "from the start of its year" stood here and were wrong — R-A5 below.) `go`, `next`, `prev`, a dissolve between scenes: unchanged.
 4. **One home for what a scene's year is.** How to read a scene's year and how to place it is known in exactly one place, which both the Director's rebuild and the web's seek and build use. The page-facing mapping (quarters from spring, the phases where each season reads as itself) stays the web's. No second per-scene table.
 5. **The hour of a scene's own day** (the garden, the high country, the valley, wildflowers keep a day of their own): carried where the scene has a road that places it; where it has none, the rebuild lands by the rule the turn already uses (the middle of a day) and the record says so, scene by scene. PROVISIONAL — her report names the season; the hour riding along is the architect's call and is listed for her.
 6. **The cost is measured before the road is chosen.** A run-on placement is simulation spent before the first frame. On the web no single step may exceed what a step may take today; on the Mac the swap happens on the main thread.
@@ -146,6 +146,148 @@ Run in a stage window on the coordinator's GO, under the claim it names, from th
 
 **Record.** A `UNIT A — LIVE STATUS` section appended to this file at the FIRST commit and flipped with every piece (`DONE (hash)` · `IN-PROGRESS — exactly what remains` · `NOT-STARTED`; every unverified claim marked PENDING), then a closing record: the mechanism as traced, the ruling built to, the evidence lines, what is PROVISIONAL, and flags for the architect. Commit per piece and push after every commit; commits say `Part of VX-1155`; no attribution trailer; never `git add -A`. Waits are foreground only: an implementer that ends its turn "waiting on a run" has ended. The traps in "Cast and environment" bind.
 
+## UNIT B BRIEF — the command road and the files' home (one implementer session; VX-1144 · VX-1145 · D4)
+
+**Goal.** The command road's refusals are one line each; a lock directory of one's own works end to end; and on a Mac that has no `~/.variorum`, Ambient keeps its own files in its own folder.
+
+**Read first, whole:** this plan through this brief; `README.md` ("The two doors", "The rails", "Dev aids"); `AGENTS.md`; `bin/ambient`; `Sources/Ambient/main.swift`; `Sources/AmbientKit/StageClaim.swift`; `Tests/AmbientKitTests/CommandRoadTests.swift` and `StageClaimTests.swift`; `notes/vx-1140-plan.md`'s "ROUND 1 FIX FLAGS" and Unit B's flag F-B1.
+
+### Piece 1 — VX-1144: the usage errors
+
+- `clip`'s `--seconds`, `--speed`, `--size` and `--fps` with a missing value give the one-line usage refusal and exit 2, through the `wants` helper `on` already uses.
+- An unknown argument to any verb prints ONE line on stdout that names the verb and the argument, and exits 2. The whole header is printed only when it is asked for (`ambient help`, `-h`, `--help`) — exit 0 — or when the verb itself is unknown. Propose the line's words in the record; they are public copy in the road's own plain voice.
+- Pins in `CommandRoadTests`, red on old: each of the four options without a value; an unknown argument to `on` and to `clip` (exactly one line on stdout, exit 2).
+
+### Piece 2 — VX-1145: `--stage-dir` on the command road
+
+- `bin/ambient on --stage-dir DIR` passes it to the app AND makes the road's own claim gate read `DIR` in place of the default lock. With it, the documented claim convention works end to end for someone whose lock lives elsewhere.
+- Nothing else reads it: `off`, `status` and the asks find the show by its state file, as now.
+- Pins, red on old: with a non-`HOLD:` claim in a scratch `DIR`, `on --stage-dir DIR` refuses and names the holder while the default lock is free; with a `HOLD:` claim there it does not refuse for the claim; an `on` without the option is unchanged by a claim in `DIR`.
+- AGENTS.md and the README's "Dev aids" paragraph say what is now true (the option is no longer the window app's test aid only).
+
+### Piece 3 — D4: the files' home (her ruling, sitting 1)
+
+Her ruling, as she chose it: "A Mac that already has ~/.variorum (yours, or anyone who set up the stage-claim convention) keeps everything exactly where it is. A Mac without it uses ~/Library/Application Support/Ambient instead. No change to Variorum."
+
+The architect's rules for the edges (decided here, on paper, before the build — if the code shows one of them cannot hold, STOP and return with what you found):
+
+1. **What moves.** Exactly Ambient's own four files: `ambient.log`, `ambient.state`, `ambient.ask`, `ambient.refusing`. On a Mac with no `~/.variorum` they live in `~/Library/Application Support/Ambient/`, beside the config files already there.
+2. **What never moves.** The default lock stays `~/.variorum/stage.d` on every Mac (or what `--stage-dir` names): on a Mac without the folder that path does not exist and the stage is simply free, exactly as today. So someone who adopts the claim convention creates `~/.variorum`, and from the next launch Ambient's files join it — the ruling's own words. Variorum's stage hook keeps reading `~/.variorum/ambient.state` and is right on every Mac that has a stage. The pre-push guard's private list (`~/.variorum/private-tokens.txt`) is a pusher's own file and is not part of this.
+3. **One rule, one home.** "Which folder is Ambient's home" is decided in exactly one place for the app (a pure function of the home directory and whether `.variorum` is a directory there, pinned) and one for the road (the same rule in bash, pinned against the same cases). The show decides once, at launch; the road decides at each invocation.
+4. **Read both, write one.** The folder can appear between a launch and a later command (someone sets up a claim while a show is up). So the road, finding no live show's state in the home it chose, looks in the other before it concludes none is up; a request to the show is written beside the state file of the show it found; `log` reads the chosen home's log and, where that has none, the other's. The show itself writes only where it decided at launch. `off`, `status`, `next`, `prev`, `scene`, `queue` must all work across that flip; pin it.
+5. **`--user-config`** keeps meaning what it means (the config, the weather files and `last.json`); it does not move the four files.
+6. **Her Macs are byte-for-byte unchanged.** With `~/.variorum` present every path, every log line and every refusal is what it is today. The existing suites run under a sandbox home that has `.variorum`; they must pass UNMODIFIED — zero edits to an existing test is the parity proof. The new cases are new tests under a sandbox home without it.
+
+Docs: the README and AGENTS.md state the rule once, name the folder as "Ambient's home" there, and every other mention points at it rather than repeating two paths. AGENTS.md's heritage paragraph is rewritten to the truth: the name is Variorum's because the show began there; a Mac that never had it never gets it.
+
+### Piece 4 — housekeeping
+
+`__pycache__/` ignored (the guard's Python leaves one in `bin/githooks/`).
+
+### VX-531
+
+Nothing. The first live look (its dated record is in this file) found no failing case, so there is nothing to pin and nothing is built. The host's `DECLINE` line stays as it is.
+
+**Evidence (the unit closes on this):** `swift test -c release` — the count line, 0 failed, and the statement that no existing test was edited (`git diff --stat` over `Tests/` showing only added files or added cases); each new pin's redness proved by behavioural revert (commit first; the record names the revert before it starts; the restore verified by `git diff`); a scripted run of the road under two scratch homes (one with `.variorum`, one without) using the test suite's stand-in show — never a real show — with the transcript in the record: where each of the four files landed, and the flip of rule 4. No stage, no window, no `bin/ambient on` against the real home, no `bin/ambient install`.
+
+**Record.** A `UNIT B — LIVE STATUS` section appended to this file at the FIRST commit and flipped with every piece, then a closing record. Commit per piece, push after each; commits say `Part of VX-1144`, `Part of VX-1145` or `Part of VX-1152` (the home rule and the housekeeping) as fits; no attribution trailer; never `git add -A`. Foreground waits only. The traps in "Cast and environment" bind.
+
+## UNIT C BRIEF — the panel (one implementer session; VX-1042 · VX-1043)
+
+**Goal.** Esc really puts a lifted row back, and nothing in the panel promises a tooltip that can never show.
+
+**Read first, whole:** this plan through this brief; `README.md` ("The panel"); `notes/vx-1035-plan.md` §12 (D), §14 and §15; `notes/vx-1035/fix-1-handoff.md` ("VX-1042 — Esc during a lift"); `Sources/Ambient/Panel.swift`, `PanelReorder.swift`, `SceneRow.swift`, `ScenesTab.swift`, `SettingsTab.swift`, `ClipsTab.swift`; `Sources/AmbientKit/Host/RowLift.swift`; `Tests/AmbientKitTests/BrowserRuleTests.swift`.
+
+### Piece 1 — VX-1042: Esc while a row is lifted
+
+What is established: the pure rule is right and pinned (`HandlePress`: Esc puts the row back and holds the rest of that press). On the real screen, twice, the Esc never reached the panel while the mouse button was held, so the rule never heard it (`notes/vx-1035-plan.md` §15). The handle today is a SwiftUI drag gesture.
+
+The architect's rules:
+1. **The handle's press is handled by AppKit, and the key is read where the drag is read.** The handle becomes a view that takes its own mouse-down and follows the press itself, reading the drag, the release AND key-downs from the application's own event queue for as long as the button is down — the classic tracking shape. The same pure rules decide everything (`HandlePress`, `RowLift`, `BrowserRules`); no rule is rewritten and no existing pin is edited.
+2. **Nothing about input is added to the rails.** No event tap, no global monitor, no reading of key state from the system: rail 4 stands as written. If, built this way, a key-down still does not arrive during the press, that is the finding — the log must be able to say so (rule 3) — and the next road goes to her, because it would touch a rail.
+3. **The log can tell the look what happened.** Besides `LIFT    NAME put back (esc)`: one line when a lift begins and one when a key-down is seen during a press that has lifted (its key code), so a walk can tell "the key never came" from "the key came and the row moved anyway".
+4. **Everything else about the handle is unchanged:** the lift, the gap, the landing, the scroll near the edges, letting go outside the list, the menu and the option-arrow keys, only under All.
+
+Pins: `BrowserRuleTests` unmodified and green. What can be pinned headlessly about the new handle (the sequence of calls a press, moves, an Esc, more moves and a release make into the model) is pinned through whatever seam the build exposes; say plainly in the record what only the screen can prove. The screen's proof is the six-step walk of the handoff named above, run by the orchestrator in a stage window after this unit's build; this unit closes only on it.
+
+### Piece 2 — VX-1043: the hover hints
+
+There are 26 `.help(…)` sites in `Sources/Ambient/`. None is ever seen: a system tooltip is drawn beneath the show.
+
+The architect's rules:
+1. **No `.help` remains.** A hint that can never show is not kept as a hint.
+2. **What a hint told VoiceOver is not lost.** Where the words still help someone who cannot see the face, they become an accessibility hint or label on the same control. Nothing visible changes for these.
+3. **A hint that says something the face does not becomes visible text** — a quiet caption or a word on the control, in the panel's own type — only where the panel has the room and only for something a person needs. Candidates by the architect's reading, to confirm or refute against the faces: the scene's one-line summary on its row; that a double-click on the picture plays and closes; why there is no handle under a group chip; that one scene always stays on; where a clip is saved; what leaving the minutes field empty means.
+4. **The words are hers.** Build each visible line with a proposed wording, mark every one PROVISIONAL in the record, and list them in ONE table: the control, the old hint, the disposition (dropped · accessibility only · visible), the proposed visible words, and a still of the panel region where it shows. She approves or rewrites them before the merge; nothing else in the unit waits for that.
+5. **The panel does not grow or reflow** beyond what a caption needs; every fixed-size text keeps a line limit. Stills of all three tabs before and after, at the panel's own size, made without a window if the build has a headless way to render the panel's views — and if it has none, say so and leave the stills to the orchestrator's look.
+
+**Evidence (the unit closes on this):** `swift test -c release` — the count line, 0 failed, no existing test edited; the hint table complete (26 rows, every site accounted for); a grep showing no `.help(` left in `Sources/Ambient/`; README corrected in place where it speaks of tooltips or of the handle's mechanics; then the orchestrator's walk and look on the real screen. No stage, no window, no `bin/ambient on`, no `bin/ambient install` by the implementer.
+
+**Record.** A `UNIT C — LIVE STATUS` section appended at the FIRST commit and flipped with every piece, then a closing record. Commit per piece, push after each; commits say `Part of VX-1042` or `Part of VX-1043`; no attribution trailer; never `git add -A`. Foreground waits only. The traps in "Cast and environment" bind.
+
+## UNIT D BRIEF — the heavy scenes (one implementer session; VX-1044)
+
+**Goal.** The flock (starlings and murmuration share one update), the sand garden and the shore cost less at 16× and 32×, and not one pixel of any scene changes.
+
+**Read first, whole:** this plan through this brief; `notes/vx-1035/soak.md` (the method, the table, the MINOR items); `README.md` ("The scene system", "Dev aids", "Tests"); `Web/README.md` ("32-bit rules for scene authors"); the three scenes' sources and their test files.
+
+**The numbers to beat (the soak's, offscreen, ms a frame at 16× / 32×, 576 × 373, 12 fps):** starlings 5.4 / 9.7; murmuration 4.5 / 9.3 (0.23 ms an update call); sand garden 4.0 / 8.4; shore 2.0 / 3.5. The sand garden is also just over 1 ms a frame at 1× after two simulated hours, and its footprint creeps about 0.16 MB an hour with no leak found.
+
+The architect's rules:
+1. **Pure speed. The picture is byte-identical.** For the same seed, size, clock and pointer script, every frame a touched scene renders after the change equals the frame it rendered before — at 1×, 16× and 32×, early and two hours in. This is stronger than the existing motion pin and it is the bar: her favourite scene is the starlings, and the black-and-white murmuration's birds are liked exactly as they are. Prove it with frame hashes from the offscreen aid, before and after, across several seeds and both screen sizes, and keep the comparison script's output in the record. If a byte-identical change cannot move a number meaningfully, return with the profile and the numbers; do not trade the look for speed.
+2. **Measure first, on a quiet machine.** Before any change: the soak's own bench commands for the four scenes at 1×, 16× and 32×, one run at a time, load noted at start and end, re-run if the machine was busy. Then find where the time goes (a profile, or timed sections), and write the finding into the record before the first optimisation. After: the same commands, the same hour.
+3. **The frozen and the pinned stay as they are.** `koi` renders as it did at the seed commit; the murmuration's motion pin, every burn-in bar, the year-long and hour-long runs, the click storms — all green, none edited.
+4. **The web's rules bind shared code.** A touched scene that is one of the web's fifteen still obeys the 32-bit rules and traps at no size. If any touched scene is on the web, rebuild `Web/dist` the shipping way (`Web/build.sh --opt --thumbs`) as this unit's LAST piece and re-run both node suites; this is the one unit besides A that may rebuild it.
+5. **The sand garden's creep:** find its cause if an hour of looking finds it, fix it only under rule 1, and otherwise record what was ruled out.
+
+**Evidence (the unit closes on this):** the before and after table (scene × speed → ms a frame and ms an update, with the load at each run); the byte-identity proof of rule 1; `swift test -c release` — the count line, 0 failed, no existing test edited; the node suites if `Web/dist` was rebuilt. No stage, no window.
+
+**Record.** A `UNIT D — LIVE STATUS` section appended at the FIRST commit and flipped with every piece, then a closing record. Commit per piece, push after each; commits say `Part of VX-1044`; no attribution trailer; never `git add -A`. Foreground waits only. The traps in "Cast and environment" bind.
+
+## UNIT E BRIEF — the download (one implementer session; VX-1153, with D1, D2 and D3 as ruled)
+
+**Goal.** One attended command turns merged `main` into `Ambient-1.0.dmg`: a Developer ID signed, notarized, stapled disk image that a stranger's Mac opens without a warning — and the app inside says, once, how to leave.
+
+**Read first, whole:** this plan through this brief (D1–D3's rulings above all); `README.md` ("The two doors", "Installing", "The rails"); `bin/ambient` (`info_plist`, `assemble`, `install`, `build_number`, `developer_id`); `Sources/Ambient/main.swift`, `Host.swift`, `ShowWindow.swift`; Unit B's closing record (the files' home — the first-open rule reads it). For the shape of a notary run and a disk image, Variorum's public release road is the precedent to learn from, not to copy: `~/dev/variorum/Tools/Release/release.sh` and `make-dmg.sh` (read-only; another project).
+
+### Piece 1 — the version and the build number
+
+- The version word lives in ONE place the Info.plist reads (today `1.0` is typed inside `info_plist`). D2: it is `1.0`.
+- The build number never goes backwards: a fixed base, above every build the private history ever made (the installed app is build 627; take 1000), plus the public commit count. Pinned where the road's tests can reach it.
+- `bin/ambient install` and `build` use the same two facts; nothing else about them changes.
+
+### Piece 2 — `bin/ambient release`
+
+One verb on the road, attended by design. In order, each step refusing in one line with its own exit code and leaving nothing half-made:
+
+1. **Preflight.** On `main`, the tree clean, `HEAD` equal to `origin/main` (asked of the remote, not of a tracking ref); a "Developer ID Application" identity in the keychain; the notary credential answers (`xcrun notarytool history` with the keychain profile named by `AMBIENT_NOTARY_PROFILE` — the name is hers and is never written into the repo; with none set the road says what to set and stops); no file for this version already in the output folder (a published name is never rebuilt over).
+2. **Build and test.** `swift build -c release`, then `swift test -c release` — a release is cut from a green tree (`--skip-tests` exists and says in the result line that it was used).
+3. **Assemble and sign for distribution.** The one `assemble` gains the distribution mode: the same inside-out order, the hardened runtime, and a SECURE timestamp (the install road's `--timestamp=none` is what notarization refuses). No entitlements unless a refusal from Apple proves one is needed — and then it is named in the record with the refusal's text.
+4. **Notarize the app** (a zip made with `ditto`), wait, staple, validate. On a refusal, fetch Apple's log into the output folder and print its issues.
+5. **The disk image.** Plain and headless: a read-only compressed image named `Ambient-<version>.dmg`, its volume named Ambient, holding the app and a link to `/Applications`. No Finder scripting, no background picture, no window that needs the screen. Sign the image, notarize it, staple it, validate.
+6. **Verify as a stranger's Mac would.** Gatekeeper's verdict on the image and on the app inside the mounted image (read-only, not browsed), both reading notarized Developer ID; `codesign --verify --deep --strict`; the image detached. Then a copy of the image given a quarantine mark, assessed again.
+7. **Result.** The artifacts and every tool's output land in `~/Library/Developer/Ambient/Releases/<version>/` (outside the repo). One result line: the version, the build, the image's path, its size and its SHA-256. Then the next step in words: the upload is the site's own runbook and is not this command's.
+
+`--dry-run` runs everything but Apple: it signs, builds the image and verifies signatures, skips steps 4's and 5's submissions and staples, writes into a scratch output folder, and says `DRY RUN` in its result line. The implementer proves the road with `--dry-run` only. **No session submits anything to Apple, and none uploads anything: the real run is hers, attended, after the merge.** A keychain prompt for the signing key, if one appears, is hers to answer — stop and report rather than retry.
+
+Tests: the preflight refusals and the option grammar under the road's existing stand-in pattern (a scratch home, a stand-in for the tools that would reach Apple or the keychain), each one line and its exit code; the version and build facts.
+
+### Piece 3 — D3: the first-open line
+
+Her ruling, as she chose it: "One quiet line (something like "Esc ends the show · Tab for scenes") fades in for a few seconds the first time Ambient ever runs on a Mac, then never again. Your Macs have already run it, so you never see it."
+
+The architect's rules for the edges:
+1. **Which opens.** The icon door only. The command road never shows it and never spends it: an agent's first `on` while its person is away must not use up the one showing.
+2. **"Ever run on this Mac"** is a pure rule over what is on disk at launch, pinned: any of Ambient's own files in either home Unit B's rule can choose, or any of its files in `~/Library/Application Support/Ambient/`, means it has run. A Mac with none of them has not. The showing is spent only once the line has actually been on screen: a refusal, or a show that ends before the line appeared, spends nothing.
+3. **How it looks** is the implementer's proposal, returned with stills BEFORE it is built in (the implementer proposes, the architect rules, and the words go to her): one line, small, in the picture's own idiom rather than system chrome; it fades in after the show is up, stays a few seconds, fades out; it never takes a click or a key and nothing waits on it; it sits clear of the orbit's travel and is gone long before burn-in is a question; it does not appear in a clip or a thumbnail.
+4. **The words are hers.** Build with the ruling's own example, "Esc ends the show · Tab for scenes", marked PROVISIONAL, and list it for her.
+5. **Rail 5 is amended in the README in place:** it still says only Esc ends the show; the sentence that no on-screen hint says how to close it becomes what is now true — one line, once, on the first open from the icon.
+6. `--user-config` probes and every test run under a scratch home; nothing here ever writes into her real folders.
+
+**Evidence (the unit closes on this):** `swift test -c release` — the count line, 0 failed, no existing test edited; a `--dry-run` end to end with its transcript and the verification lines in the record; the first-open rule's pins both ways; stills of the line (headless if the build can render the host's layers without a window; if it cannot, say so and the orchestrator's second live look takes them under a scratch home). README's "Installing" gains the download as the first way to get the app, with building from source after it; `AGENTS.md` unchanged unless a sentence in it is now untrue. No stage, no window, no `bin/ambient install`, nothing sent to Apple, nothing uploaded.
+
+**Record.** A `UNIT E — LIVE STATUS` section appended at the FIRST commit and flipped with every piece, then a closing record that ends with the attended run's checklist for her: the one command, what it will ask of her, what it prints when it has worked. Commit per piece, push after each; commits say `Part of VX-1153`; no attribution trailer; never `git add -A`. Foreground waits only. The traps in "Cast and environment" bind.
+
 ## The ledger
 
 | # | Item | Status |
@@ -153,16 +295,17 @@ Run in a stage window on the coordinator's GO, under the claim it names, from th
 | 1 | Preflight, the survey, the worktree and branch, this plan | DONE 2026-12-03 |
 | 2 | Sitting 1: D1–D4 asked and RULED (all recommended options) | DONE 2026-12-03 |
 | 3 | The stage coordinator (dec3) told of the effort and its forecast | DONE 2026-12-03 — acknowledged; both live looks logged as early requests, the post-merge install logged as hers to call. Claims are made with Variorum's `Tools/stage` by its absolute path, only on dec3's GO |
-| 4 | Unit 0 — the first live look (VX-531) | NOT STARTED |
-| 5 | Unit A — the season survives a rebuild | BRIEFED 2026-12-03 — the implementer's first session runs steps 1 and 2 and returns with its proposal |
-| 6 | Unit B — the command road | NOT STARTED |
-| 7 | Unit C — the panel | NOT STARTED |
-| 8 | Unit D — the heavy scenes | NOT STARTED |
-| 9 | Unit E — the download | NOT STARTED |
+| 4 | Unit 0 — the first live look (VX-531) | DONE 2026-12-03 — did not reproduce on the present app, five arms; the record is its own section below; its disposition is hers |
+| 5 | Unit A — the season survives a rebuild | STEPS 1–2 DONE 2026-12-03 (`4ea29ff` · `1a48f54` · `c44d495` · `8616ceb`): three pins red on old, the two node ones re-run red by the architect; the proposal RULED (R-A1 … R-A8, below). Step 3, the fix, goes to a fresh implementer |
+| 6 | Unit B — the command road and the files' home | BRIEFED 2026-12-03 |
+| 7 | Unit C — the panel | BRIEFED 2026-12-03 |
+| 8 | Unit D — the heavy scenes | BRIEFED 2026-12-03 |
+| 9 | Unit E — the download | BRIEFED 2026-12-03 |
 | 10 | Unit F — the site | NOT STARTED |
 | 11 | The second live look (the season at a new pixel size, VX-1042's walk, the panel's visible text, the first open, the image's window) | NOT STARTED |
 | 12 | The ladder | NOT STARTED |
 | 13 | The attended tail: the release run, the upload, the installs, the site deploy | HELD for her word |
+| 14 | Held for her next sitting: VX-531's disposition · what R means for a seasonal scene, and where a clip of one begins (R-A5) · the hour riding along with the season (R-A3, PROVISIONAL) | HELD |
 
 ## Appendix — the binding principles (the 13b constitution, carried per the /architect-phase skill; its worked examples are Variorum's — the rules bind here where they apply, and P-5 and P-7 are the live ones for this effort)
 
@@ -329,4 +472,49 @@ With the doors above, every scene with a day has a road that places it. The turn
 4. **During a dissolve:** P4's rule (recommended), in particular that R's fresh copy, caught mid-dissolve, keeps R's point rather than the old scene's.
 5. **R (reading 1):** (a) leave R as it behaves, a new seed anywhere in its year, and correct the README's R line in step 3; or (b) make R begin at the top of its year, as §4.3 first offered (one line through the one home, but R is its own act, so it is her word and its own ticket). Recommended: (a) in this unit, with (b) offered to her as a ticket. The clips' "top of its year" sentence goes the same way.
 6. **The scenes' clock on a web refit at speed (reading 3):** left as it is under W1 and W1′ (a new show runs on the true hour, as a new page does), listed for her; carried only under W1c.
+
+## UNIT 0 — THE FIRST LIVE LOOK (2026-12-03 11:18–11:20, the Pro, the coordinator's GO, claim `vx-1152`; the installed app, build 627, macOS 27.0.1)
+
+**VX-531 did not reproduce.** Every arm that could be run brought the show up. Each was launched with `--allow-claimant vx-1152 --min-idle 0`, ended with `off`, and read `OFF` afterwards; the screen had been idle 47 minutes.
+
+| # | In front before | Launched from | Result | The log's line |
+|---|---|---|---|---|
+| 1 | the terminal app | the orchestrator's shell (a tmux pane; the tmux server was started from the terminal app) | `AMBIENT ON`, exit 0, Ambient in front | `ON … door=command stage=allowed who=vx-1152 return-to=Ghostty` |
+| 2 | Finder | the same shell | `AMBIENT ON`, exit 0, Ambient in front | `ON … door=command … return-to=Finder` |
+| 3 | Finder | a new detached tmux session | `AMBIENT ON`, exit 0 (inner exit 0), Ambient in front | `ON … door=command … return-to=Finder` |
+| 4 | Finder | a shell with no GUI lineage | **NOT RUN** — `ssh localhost` has no key on the Pro, and a job in the user's background launchd domain could not be started from this session (`Bootstrap failed: 5`) | — |
+| 5 | Finder | the icon door (`open` with no `--command`) | up, Ambient in front | `ON … door=icon stage=allowed who=vx-1152 return-to=Finder` |
+| 6 | Finder | the same shell, `--regular` | `AMBIENT ON`, exit 0, Ambient in front | `ON … door=command … return-to=Finder` |
+
+No `DECLINE` line was written by any arm, so the Apple Event arm (an `activate` sent within two seconds of a decline) had nothing to follow and was not run. `off` took 165–175 ms each time. Her remembered scene is unchanged (the shows opened on it and ended on it). Nothing was built or installed.
+
+**What this establishes.** The road the ticket is about — a coding session's shell raising the show while another app is in front — works on the present app, three ways. The failure was seen once, on 2026-10-23, on the old stage ambient that Variorum carried, before this repo's host and its LaunchServices launch existed; it has not been seen since.
+
+**What it does not establish.** A shell with no GUI lineage at all (an ssh login outside tmux). Her own sessions never run that way: the tmux server on the Pro is started from the terminal app by convention. Running that arm takes one command from her other Mac.
+
+**Disposition (the architect's, for her word):** no fix is built — there is no failing case to pin, and a fix without a traced, reproduced mechanism is not a fix. The host's `DECLINE` line stays, so a recurrence names the system's own verdict. Recommended to her: close VX-531 as not reproducing on the present app, with this table as the reason; or, if she wants the last road seen first, the one command from her other Mac. Unit B carries nothing for VX-531.
+
+One side effect of the look, for the record: the failed `ssh localhost` attempt added `localhost` to the Pro's `~/.ssh/known_hosts`.
+
+## UNIT A — THE ARCHITECT'S RULING ON THE PROPOSAL (2026-12-03)
+
+The proposal is accepted in its substance; one choice goes the other way (R-A2). Step 3 builds to this section. Where it and the proposal differ, this section wins; where it is silent, the proposal stands as written.
+
+**First, the correction the proposal earned.** The architect's reading that a rebuild and R start a seasonal scene "from the start of its year" was wrong: it repeated the README's sentence instead of reading the scenes. A fresh seed opens each of the six anywhere in its year. The survey and the brief are corrected in place above.
+
+- **R-A1 — the one home is P1's protocol.** `SeasonalScene` in the core, each of the six scenes conforming in its own folder; the Director's rebuild and the web both read and place a year only through it; `WebYear` keeps what faces the page. Two conditions. (a) For each of the six, the plain initialiser and the placing one are ONE road — the plain one is the placing one asked for nothing — so the two cannot drift apart. (b) With no placement asked, every one of the six renders byte-for-byte what it rendered before this unit, at every seed and size tried: P6's proof is required evidence, not an extra.
+- **R-A2 — the web's contract is W1c: `show.remake`, not options on `createShow`.** The reason is the bug's own class. Today the page's rebuild carries the speed, the Mac's carries the cursor, the queue and the history, and neither carried the year: each host kept its own list of what survives a rebuild, and each list forgot something. Two options on `createShow` would add the year and the hour to the page's list and leave the next thing — the proposal's own third reading, the scenes' clock at a speed — to be forgotten the same way. So what survives a rebuild is decided in ONE place, `Director.rebuilt`, and both hosts go through it. The contract:
+  - `remake({ width, height, keepClear?, seed? })` on a show returns a NEW show at the new size. The show it was asked of is untouched and stays alive until its page destroys it, so a refusal (a size the engine will not take) leaves the old show standing, as today.
+  - What carries, said once in `ambient-engine.d.ts`: the scene the rebuild lands on (R-A4), its place in its year, its hour where it keeps a day, the speed, the frame rate, and the scenes' clock. A turn of the year under way is finished by the remake: the new show stands at the phase being turned to, at the middle of a day, with nothing left turning. The seed is fresh unless one is given (tests give one).
+  - `createShow` gains nothing and loses nothing; a show made by it is byte-for-byte what it is today (the harness dump proves it). No `dayPhase()` reader joins the public contract: the hour is the engine's own business.
+  - The page's `build()` asks the live show to `remake` when it is replacing one, and calls `createShow` only when there is none. The page learns nothing about years.
+  - The engine-level pin (A3) is reshaped to `remake`, red on the old module for the same reason; its guards stay guards.
+- **R-A3 — the hour rides along, on both hosts.** PROVISIONAL, for her: her report names the season, and the hour is the architect's call (it is free on the Mac and comes with `remake` on the web). Pinned like the year.
+- **R-A4 — P4's table is the rule for a rebuild during a dissolve and during a turn,** row for row, each row pinned on the host it applies to. In particular R's fresh copy caught mid-dissolve keeps R's own new point.
+- **R-A5 — R, and where a clip begins, are held for her.** The README says R starts a seasonal scene from the start of its year, and the clips' note says a clip of one starts at the top of its year; neither has ever been true, and which should be true is hers to say. This unit changes neither R's behaviour nor those two sentences. The README's passage on a new pixel size is rewritten to what is now true — the scene keeps its place in its year and its hour; the seed is otherwise fresh — without leaning on what R does.
+- **R-A6 — the scenes' clock at a speed survives a web resize.** It comes with R-A2. Pinned at the engine (a remade show's clock reads what the old one's read, at 8×) and looked at in the walk (the city's sky does not jump).
+- **R-A7 — the costs.** The Mac places the year inside the rebuild's one transaction: it costs what a rebuild costs today (the worst measured, 34 ms, the high country at 2 points a pixel). On the web, `remake`'s one task is measured again on the rebuilt module against the proposal's build column; if it stands above that column by more than the runs' own noise, stop and return with the numbers before anything ships.
+- **R-A8 — step 3's evidence** is the brief's, P6's, and three additions: the hour read before and after in the walk's table; one resize at 8× on the city; and the stand-in engine keeping the contract it broke (`yearPhase()` mid-turn), with the mid-turn case green for that reason and no other.
+
+**Verified by the architect before ruling:** the four commits are on the branch and the tree was clean; `node --test Web/playground/test/playground-stage.test.mjs` re-run — 15 of 16, the new one red with a "stood at … remade at …" line; `node --test Web/test/engine.test.mjs` re-run — 16 of 17, the new one red ("built at 0.125: stands at 0.72…"); the Swift pin's oracle read — it reads each scene's own fields and never the code under test. The Swift pin's red line and the measured tables are the implementer's, not re-run.
 

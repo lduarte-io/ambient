@@ -1025,3 +1025,14 @@ could part.
 
 The tree clean and pushed at `a3d950a`. `git diff bd04e7c -- Sources/` is empty. Over `Tests/`, beside the two new files (the trait and the pin), every change is one word added to an attribute (`.sharedEnvironment`) on seven places — no assertion and no test body changed, read line by line. `swift test -c release` re-run by the orchestrator: **873 tests in 82 suites passed**, 0 issues, load 10.4. The fix session's two corrections to the finding's text (`SceneTests` writes only a private environment; the valley reads none of it) are accepted; the finding's text above is left as written and this section corrects it. Its two recorded-not-fixed items (wildflowers' `defer` leaves `now` pinned until the next writer; the placing-initialiser test could see a minute turn between two city builds) are accepted as recorded: neither fails, neither has a red pin, both are named for the ladder.
 
+## UNIT C — LIVE STATUS (the implementer's record; kept current in every commit)
+
+**Not done by this session, and not to be:** no window, no stage claim, no `bin/ambient on` or `install`, no Web build. The six-step walk on the real screen is the orchestrator's, after this build.
+
+| Piece | Status |
+|---|---|
+| C1 — VX-1042: the handle's press followed by AppKit (a tracking loop reading the drag, the release and key-downs from the app's own queue), behind the same rules; the two new log lines; the headless pins | IN-PROGRESS — the build, the pins, the README's handle paragraph |
+| C2 — C1's pins red on old by behavioural revert | NOT-STARTED |
+| C3 — VX-1043: every hover hint dispositioned (dropped · accessibility only · visible), no `.help` left; the hint table | NOT-STARTED |
+| C4 — the full `swift test -c release`, the grep, the closing record | NOT-STARTED |
+

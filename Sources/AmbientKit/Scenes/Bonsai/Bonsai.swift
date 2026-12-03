@@ -218,12 +218,19 @@ public final class Bonsai: AmbientScene {
     var aim: (limb: Int, node: Int)?
 
     public convenience init(size: PixelSize, seed: UInt64) {
-        self.init(size: size, seed: seed, growAhead: nil)
+        self.init(size: size, seed: seed, year: nil, day: nil)
+    }
+
+    /// `SeasonalScene`'s door: the tree its seed grows, opening at `year` of its own year (0 late winter; nil:
+    /// the seed's own). The bonsai keeps no day, so `day` is not read.
+    convenience init(size: PixelSize, seed: UInt64, year: Double?, day: Double?) {
+        self.init(size: size, seed: seed, growAhead: nil, year: year)
     }
 
     /// `growAhead`: how many seconds of growth the tree has behind it when it opens (nil: a few minutes,
-    /// the scene's own choice; 0: a bare young trunk, for the tests that watch it grow).
-    init(size: PixelSize, seed: UInt64, growAhead: Double?) {
+    /// the scene's own choice; 0: a bare young trunk, for the tests that watch it grow). `year`: where in its
+    /// year it opens (nil: the seed's own), placed before the tree is grown, since its leaves follow the year.
+    init(size: PixelSize, seed: UInt64, growAhead: Double?, year placed: Double? = nil) {
         self.size = size
         W = Double(size.width)
         H = Double(size.height)
@@ -258,7 +265,8 @@ public final class Bonsai: AmbientScene {
         wantLimbs = rng.int(38, 52)
         rootL = rng.int(2, 5)
         rootR = rng.int(2, 5)
-        year = rng.unit()
+        let drawn = rng.unit() // the seed's own point, drawn whether or not one is placed
+        year = placed.map { $0 - $0.rounded(.down) } ?? drawn
         autumnRed = rng.range(0.2, 0.85)
         nextPrune = rng.range(55, 95)
         nextHardPrune = rng.range(14, 22) * 60
@@ -426,4 +434,10 @@ func bonsaiHash(_ a: Int, _ b: Int) -> UInt32 {
     h = h &* 0x2C1B_3C6D
     h ^= h >> 13
     return h
+}
+
+/// Its year, as the rebuild and the web read it (SceneYear.swift); it keeps no day.
+extension Bonsai: SeasonalScene {
+    var sceneYear: Double { year }
+    var sceneDay: Double? { nil }
 }

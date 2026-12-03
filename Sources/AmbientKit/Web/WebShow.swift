@@ -239,7 +239,7 @@ public final class WebShow {
         if let s = seek { return s.target }
         if let p = pendingSeek { return p }
         guard let year = webYear else { return nil }
-        return year.read(director.incomingScene ?? director.currentScene)
+        return year.pagePhase(of: director.incomingScene ?? director.currentScene)
     }
 
     /// Turn the year to this phase: the scene runs on unseen (or the same place is built at it) and the
@@ -262,7 +262,7 @@ public final class WebShow {
         switch year.road {
         case .fresh:
             seek = .building(target: target)
-        case let .runOn(r):
+        case let .runOn(landing, landingCap):
             let scene: any AmbientScene
             let seed: UInt64, isColor: Bool
             if case let .running(_, s, sd, c, _, _) = seek {
@@ -272,13 +272,13 @@ public final class WebShow {
                 seed = director.currentSeed
                 isColor = type(of: scene).isColor
             }
-            guard let now = r.sceneYear(scene) else { seek = nil; return }
-            var ahead = r.toScene(target) - now
+            guard let seasonal = scene as? any SeasonalScene else { seek = nil; return }
+            var ahead = year.toScene(target) - seasonal.sceneYear
             if ahead < 0 { ahead += 1 }
             if ahead >= 1 { ahead -= 1 }
             if case .running = seek {} else { director.holdPicture() }
             seek = .running(target: target, scene: scene, seed: seed, isColor: isColor,
-                            remaining: ahead * r.yearSeconds, landingLeft: r.landing == nil ? 0 : r.landingCap)
+                            remaining: ahead * type(of: seasonal).yearSeconds, landingLeft: landing == nil ? 0 : landingCap)
         }
     }
 
@@ -288,12 +288,14 @@ public final class WebShow {
         guard let s = seek else { return }
         switch s {
         case let .building(target):
-            guard let year = webYear, case let .fresh(build) = year.road else { seek = nil; return }
-            let scene = build(size, director.currentSeed, target)
-            director.dissolve(into: scene, isColor: type(of: scene).isColor, seed: director.currentSeed)
+            guard let year = webYear, case .fresh = year.road,
+                  let type = WebScenes.scene(named: sceneName)?.type as? any SeasonalScene.Type else { seek = nil; return }
+            // The same place (this size and seed) standing at the phase: SeasonalScene's placing initialiser.
+            let scene = type.init(size: size, seed: director.currentSeed, year: year.toScene(target), day: nil)
+            director.dissolve(into: scene, isColor: type.isColor, seed: director.currentSeed)
             seek = .landing(target: target)
         case .running(let target, let scene, let seed, let isColor, var remaining, var landingLeft):
-            guard let year = webYear, case let .runOn(r) = year.road else { seek = nil; return }
+            guard let year = webYear, case let .runOn(landing, _) = year.road else { seek = nil; return }
             let clock = ContinuousClock()
             let start = clock.now
             let budget = Duration.nanoseconds(Int64(max(0, engine.seekBudgetMilliseconds) * 1_000_000))
@@ -305,7 +307,8 @@ public final class WebShow {
                     let h = min(slice, remaining)
                     scene.update(dt: h)
                     remaining -= h
-                } else if landingLeft > 1e-9, let landing = r.landing, !landing(scene) {
+                } else if landingLeft > 1e-9, let window = landing,
+                          let day = (scene as? any SeasonalScene)?.sceneDay, !window.contains(day) {
                     let h = min(slice, landingLeft)
                     scene.update(dt: h)
                     landingLeft -= h

@@ -71,7 +71,14 @@ public final class Valley: AmbientScene {
 
     var handNearTree = false
 
-    public init(size: PixelSize, seed: UInt64) {
+    public convenience init(size: PixelSize, seed: UInt64) {
+        self.init(size: size, seed: seed, year: nil, day: nil)
+    }
+
+    /// `year` and `day` place the opening (0 = the first day of spring; 0.5 = noon; nil = the seed's own):
+    /// `SeasonalScene`'s door. Every draw is made whether or not it is placed, so the rest of the valley is
+    /// the seed's own either way.
+    init(size: PixelSize, seed: UInt64, year: Double?, day: Double?) {
         self.size = size
         rng = SplitMix64(seed: seed)
         geo = ValleyGeometry(size: size, seed: rng.next())
@@ -84,8 +91,9 @@ public final class Valley: AmbientScene {
         frame = ValleyFrame(width: geo.width, height: geo.height)
         mistTexture = TileNoise(size: 64, period: 4, seed: rng.next())
         windSeed = rng.next()
-        yearStart = rng.unit()
-        dayStart = rng.range(0.3, 0.62) // it opens by day
+        let y0 = rng.unit(), d0 = rng.range(0.3, 0.62) // the seed's own: it opens by day
+        yearStart = year ?? y0
+        dayStart = day ?? d0
         moonStart = rng.unit()
         lutDay = .allocate(capacity: 256); lutDay.initialize(repeating: 0xFF00_0000, count: 256)
         lutDusk = .allocate(capacity: 256); lutDusk.initialize(repeating: 0xFF00_0000, count: 256)
@@ -651,4 +659,11 @@ public final class Valley: AmbientScene {
             }
         }
     }
+}
+
+/// Its year and its day, as the rebuild and the web read them (SceneYear.swift).
+extension Valley: SeasonalScene {
+    static var yearSeconds: Double { yearLength }
+    var sceneYear: Double { yearPhase }
+    var sceneDay: Double? { dayPhase }
 }

@@ -112,12 +112,13 @@ public final class Wildflowers: AmbientScene {
     var pointerSpeed = 0.0, pointerDir = 1.0
 
     public convenience init(size: PixelSize, seed: UInt64) {
-        self.init(size: size, seed: seed, year: nil)
+        self.init(size: size, seed: seed, year: nil, day: nil)
     }
 
-    /// `year`: where in the year the scene opens (nil: the seed's own choice). The bed is grown up to
-    /// that moment by the same rules it lives by afterwards.
-    init(size: PixelSize, seed: UInt64, year startYear: Double?) {
+    /// `year`: where in the year the scene opens, and `day` where in its day (0.5 noon); nil: the seed's own
+    /// choice. The bed is grown up to that moment by the same rules it lives by afterwards. `SeasonalScene`'s
+    /// door.
+    init(size: PixelSize, seed: UInt64, year startYear: Double?, day startDay: Double? = nil) {
         self.size = size
         W = Double(size.width)
         H = Double(size.height)
@@ -141,7 +142,8 @@ public final class Wildflowers: AmbientScene {
 
         let chosen = rng.unit()
         yearStart = startYear.map { $0 - $0.rounded(.down) } ?? chosen
-        dayStart = rng.unit()
+        let drawnDay = rng.unit() // the seed's own, drawn whether or not a day is placed
+        dayStart = startDay.map { $0 - $0.rounded(.down) } ?? drawnDay
         plants = [Plant](repeating: Plant(), count: capPlants)
         motes = [Mote](repeating: Mote(), count: Wildflowers.maxMotes)
         favour = Wildflowers.species.map { $0.share }
@@ -287,4 +289,10 @@ func wildflowersHash(_ a: Int, _ b: Int) -> UInt32 {
 func wildflowersMod(_ a: Int, _ n: Int) -> Int {
     let r = a % n
     return r < 0 ? r + n : r
+}
+
+/// Its year and its day, as the rebuild reads them (SceneYear.swift).
+extension Wildflowers: SeasonalScene {
+    var sceneYear: Double { year }
+    var sceneDay: Double? { day }
 }

@@ -68,8 +68,9 @@ public final class HighCountry: AmbientScene {
         self.init(size: size, seed: seed, year: nil, day: nil)
     }
 
-    /// `year` and `day` place the opening moment (0 = the first day of spring; 0.5 = noon): the tests'
-    /// and the renders' way to stand in any season at any hour.
+    /// `year` and `day` place the opening moment (0 = the first day of spring; 0.5 = noon; nil = the seed's
+    /// own): `SeasonalScene`'s door, which the rebuild, the tests and the renders use to stand in any season
+    /// at any hour.
     init(size: PixelSize, seed: UInt64, year: Double?, day: Double?) {
         self.size = size
         rng = SplitMix64(seed: seed)
@@ -368,4 +369,11 @@ public final class HighCountry: AmbientScene {
             }
         }
     }
+}
+
+/// Its year and its day, as the rebuild and the web read them (SceneYear.swift).
+extension HighCountry: SeasonalScene {
+    static var yearSeconds: Double { yearLength }
+    var sceneYear: Double { yearPhase }
+    var sceneDay: Double? { dayPhase }
 }

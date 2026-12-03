@@ -833,3 +833,77 @@ The author's word, verbatim: "I've changed your model to opus because we hit the
 
 **The fix goes to a small, separate implementer session** (one piece, not a unit), briefed by this section: first the class sweep (every test that reads or writes `AmbientEnvironment.shared`, directly or through a show or a Director, × whether it can lose to a parallel writer — a table, FIXED-with-pin or SAFE-with-mechanism); then a deterministic reproduction that is red on today's code (a test that writes the shared environment from another task while twins step, so the race is forced rather than waited for); then the fix, test-side unless the sweep shows a product path where two threads can step shows at once (none is known: the Mac host steps one Director on the main thread, the clip helper is its own process). The likely shape is one cross-suite serialization for every suite that touches the shared environment — the implementer proposes, and returns before building if the fix would touch `Sources/`. Evidence: the reproduction red on old and green after; then three full `swift test -c release` runs in a row, 0 issues, with the load named.
 
+
+## F-A1 — LIVE STATUS (the fix session's record; kept current in every commit)
+
+**Not done by this session, and not to be:** nothing under `Sources/`; no window, no stage claim; no Web build.
+
+| piece | state |
+|---|---|
+| 1. the class sweep (below) | written by reading; the LOSES rows' forced-writer pins PENDING (piece 2) |
+| 2. the forced-writer reproduction | PENDING |
+| 3. the fix (test-side) | PENDING |
+| evidence: red on old by behavioural revert, green after | PENDING |
+| evidence: three full `swift test -c release` runs, 0 issues, load named | PENDING |
+
+### The mechanism, re-read
+
+Confirmed by reading, as the section above traced it, with two corrections:
+
+- **The writers in the test process** are: every `WebShow` call (`WebShow.pinned` pins `realNow`, `now`, the zone, the
+  clock style and `keepClear` for the call and lets all five go after it) — `WebGlueTests`, `WebRemakeTests`, and the
+  gated `WebHarnessTests.webHarnessDump` and `WebSanitizerSweep`; `BigSurTests.theClockIsAPureFunctionOfAccumulatedTime`
+  (pins `now` twice, then `followWallClock()`); `WildflowersTests.theYearIsAPureFunctionOfAccumulatedTime` (pins `now`
+  twice; its `defer` re-pins the value it read first rather than letting go). `SceneTests` does NOT write the shared
+  environment: its `EnvironmentTests` works on a private `AmbientEnvironment()` and only compares
+  `AmbientEnvironment.shared` with itself. The Ambient host (`Sources/Ambient`) and the clip helper
+  (`Sources/AmbientRender`) also write it, but neither is in the test process (the test target depends on
+  `AmbientKit` only; the render and clip suites run `AmbientRender` as a child process).
+- **The readers** are four scenes, only when built on the shared road (their public or seasonal initialisers):
+  `CityScene` (the zone, the clock style and `keepClear` at build; `now`, `realNow`, the temperature every update),
+  `ReefScene` (the zone at build; `now` every two seconds), `ShoreScene` (`now` every update) and `KoiColorPond` (`now`
+  and the zone at build and once a second, always the shared one, unless `hourOverride` is set). The valley reads
+  none of it (the section above named "the valley's day"; the valley's day is its own), so in
+  `theShowARemakeIsAskedOfIsUntouched` the valley's twins cannot part; koi-color's and the city's can.
+- **A write lands inside another test's step** whenever a writer runs on another thread between a `WebShow`'s pin and
+  a scene's read in that call, or between two Mac-road builds a test compares. Swift Testing runs suites in
+  parallel; `.serialized` orders only the tests of one suite.
+
+**Product path (the brief's gate for a `Sources/` fix):** none where two threads step shows at once. The Mac host
+steps one Director on the main thread and advances the show clock beside it (`Sources/Ambient/HostFrames.swift`);
+its thumbnails are rendered one at a time on a serial utility queue, which READS the environment but nothing on the
+Mac pins or lets go per call (the Mac never makes a `WebShow`); the web module is one thread; the clip helper is its
+own process with one Director. So the fix is test-side.
+
+### The class sweep (piece 1)
+
+Every test that reads or writes `AmbientEnvironment.shared`, directly, through a `WebShow`, or through a Director or
+initialiser that builds one of the four reading scenes on the shared road. "Loses" = its assertion can fail when
+another suite writes the environment during it; "makes others lose" = it writes.
+
+| test (suite) | reads / writes | can it lose? | disposition |
+|---|---|---|---|
+| every test of `WebRemakeTests` | writes (every show call) | makes others lose | FIXED — PENDING (the trait) |
+| `WebRemakeTests.theShowARemakeIsAskedOfIsUntouched` | twin koi-color and city shows, frames compared | LOSES (the recorded failure) | FIXED — pin PENDING |
+| every test of `WebGlueTests` | writes (every show call) | makes others lose | FIXED — PENDING (the trait) |
+| `WebGlueTests.aFixedSeedIsDeterministicAndTwoShowsDoNotDisturbEachOther` | koi-color stepped alone, then again beside a city; frames compared | LOSES (by reading) | FIXED — pin PENDING |
+| `WebGlueTests.theCityBillboardTellsTheVisitorsLocalTime` | the board's hour from `realNow` and the zone; `shared.timeZone == .current` after | LOSES (by reading) | FIXED — pin PENDING |
+| `WebGlueTests.aBoxToKeepClearReachesTheCityWheneverItIsBuilt` | `keepClear` read as each city is built; `shared.keepClear == nil` after | LOSES (by reading) | FIXED — pin PENDING |
+| `SeasonRebuildTests.thePlacingInitialiserAtTheSeedsOwnPointBuildsThePlainScene` | the city built twice on the shared road (box, zone, clock style, clock), pixels compared | LOSES (by reading) | FIXED — pin PENDING |
+| `BigSurTests.theClockIsAPureFunctionOfAccumulatedTime` | writes `now`, then lets go | its own oracle cannot lose (big-sur reads no environment); makes others lose | FIXED — PENDING (the trait) |
+| `WildflowersTests.theYearIsAPureFunctionOfAccumulatedTime` | writes `now`; re-pins on the way out | its own oracle cannot lose (wildflowers reads none); makes others lose | FIXED — PENDING (the trait) |
+| the other `WebGlueTests` / `WebRemakeTests` tests | shows of scenes whose oracle is the scene's own year, day, seek state, pointer, catalog or config | SAFE as readers: the oracle is a field no environment value moves (a year or day advanced by `dt`, a show's own clock and config), or an inequality the pointer makes (`movesAndLeavingReachTheScene`), or twins of the valley or koi-ripple, which read nothing | under the trait as writers (row 1, row 3) |
+| `CityTests`, `KoiColorTests`, `ReefTests`, `ShoreTests` `…ThroughTheDirector…` | a Director on the shared road | SAFE: the oracle is a colour count (or the name on screen) that holds for every clock, zone, clock style and box a writer can leave — the same values the Mac's wall clock at any hour, or the page, hands it | no change |
+| `KoiColorTests.itIsRegisteredAsAColourScene` | builds koi-color on the shared road | SAFE: compares koi and pads, which the seed alone makes; the hour moves only the light | no change |
+| `KoiColorTests` (the `pond` helper), `ClickStormRegistryTests` | koi-color with `hourOverride`; city, reef, shore on private environments | SAFE: koi-color's build reads the shared clock, then the override replaces the hour before any update or draw (nothing in the build reads the hour); the others never see the shared one | no change |
+| `SceneSizeTests.everySceneBuildsAndRunsAtEverySizeThePaneReaches` (city, reef, shore, koi-color) | the shared road | SAFE: asserts only that nothing traps; the one web-only value a writer can leave is a box to keep clear, read by the city's layout — PENDING a throwaway probe of the tests' two boxes at every pane size | no change |
+| the other `SeasonRebuildTests` tests | Directors on the shared road, the city among them | SAFE: the oracle is each scene's own year and day; the city's year advances by `dt` alone | no change |
+| `CityTests` (the `CityRig`), `ReefTests` / `ShoreTests` (`make`), `ShowClockTests.theEnvironmentsTwoClocks`, `EnvironmentTests` | private `AmbientEnvironment()`s (and `shared === shared`) | SAFE: never read the shared one's values | no change |
+| `WebHarnessTests.webHarnessDump`, `WebSanitizerSweep.webScenesUnderTheSanitizer`, `RebuildStills` | gated by `AMBIENT_WEB_DUMP` / `AMBIENT_ASAN_SWEEP` / `AMBIENT_REBUILD_*`; the first two write (show calls) | SAFE today: off in a full run, and their documented roads run them alone (`--filter`, `Web/README.md`) | PENDING: the trait on the two writers so the rule has no exception |
+| `ClipTests`, `ClipChoiceTests`, `RenderMovieTests`, `ThumbnailTests`, `DirectorOrderTests` and every other scene suite | scenes that read no environment (valley, koi, test scenes …), or `AmbientRender` as a child process | not readers | no change |
+
+Noted, not in this class (no parallel writer involved), for the architect: `WildflowersTests`' `defer` leaves `now`
+pinned at the instant it read first, until the next show call or big-sur lets go — nothing reads `now` expecting the
+wall clock, so it changes no oracle (recorded, not fixed). And `SeasonRebuildTests`' placing-initialiser test reads
+the LIVE wall clock on both sides (plain, then placed, a few milliseconds apart): a minute turning between the two
+would part the billboards. Never seen; not this race; not fixed here.

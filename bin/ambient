@@ -5,11 +5,13 @@
 # idle gate. Source, rails, keys and settings: README.md.
 #
 # Usage:
-#   ambient on [--scene NAME] [--stay] [--seed N] [--min-idle S] [--allow-claimant WHO]
+#   ambient on [--scene NAME] [--stay] [--seed N] [--min-idle S] [--allow-claimant WHO] [--stage-dir DIR]
 #                                        start the show; idempotent. Returns once it is verified up.
 #                                        Refuses (exit 1, one line) while any stage claim exists whose
 #                                        reason doesn't start with exactly "HOLD:", or while someone is
-#                                        using the Mac (HID idle under --min-idle, default 120 s).
+#                                        using the Mac (HID idle under --min-idle, default 120 s). The
+#                                        lock is ~/.variorum/stage.d, or DIR: read here, and watched by
+#                                        the show it starts.
 #                                        Runs the installed /Applications/Ambient.app when it is there
 #                                        (PROVISIONAL P-997-4), else the repo's own bundle, built first.
 #   ambient off                          stop it, synchronously: exit 0 once gone (or if it wasn't
@@ -369,7 +371,7 @@ cmd="${1:-status}"; shift || true
 
 case "$cmd" in
   on)
-    pass=(); allow=""; min_idle=120
+    pass=(); allow=""; min_idle=120; stage_dir=""
     while [ $# -gt 0 ]; do
       case "$1" in
         --scene) wants on --scene "a name" "${2:-}"; pass+=(--scene "$2"); shift 2 ;;
@@ -379,10 +381,19 @@ case "$cmd" in
         --seed) wants on --seed "a number" "${2:-}"; pass+=(--seed "$2"); shift 2 ;;
         --allow-claimant) wants on --allow-claimant "a name" "${2:-}"; allow="$2"; pass+=(--allow-claimant "$allow"); shift 2 ;;
         --min-idle) wants on --min-idle "seconds" "${2:-}"; min_idle="$2"; shift 2 ;;
+        --stage-dir) wants on --stage-dir "a directory" "${2:-}"; stage_dir="$2"; shift 2 ;;
         *) unknown on "$1" "ambient help lists its options" ;;
       esac
     done
     case "$min_idle" in (''|*[!0-9]*) echo "ambient on: --min-idle wants whole seconds"; exit 2 ;; esac
+    # VX-1145: a lock of one's own. This road's gate reads it in place of the default, and the show is told
+    # to watch the same one — made absolute here, since the show, launched by LaunchServices, does not
+    # start in this shell's folder. Nothing else reads it: off, status and the asks find the show by its
+    # state file.
+    if [ -n "$stage_dir" ]; then
+      case "$stage_dir" in /*) ;; *) stage_dir="$PWD/$stage_dir" ;; esac
+      LOCK="$stage_dir"; pass+=(--stage-dir "$stage_dir")
+    fi
     pid=$(pid_of)
     if [ -n "$pid" ]; then echo "AMBIENT ALREADY ON — $(status_line)"; exit 0; fi
     old=$(pgrep -x "$OLD_NAME" 2>/dev/null | head -1)

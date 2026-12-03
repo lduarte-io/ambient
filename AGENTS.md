@@ -37,8 +37,8 @@ error (exit 2), which names the command and what was wrong. `bin/ambient help` p
 
 `next`, `prev`, `scene` and `queue` with no show up change nothing and say so (`AMBIENT OFF — …`), exit 0.
 
-`on` takes `--scene NAME` (open on that scene), `--stay` (keep every scene until asked to move on) and
-`--min-idle S`, the idle gate: `on` refuses while the Mac's input has been idle for less than `S` seconds
+`on` takes `--scene NAME` (open on that scene), `--stay` (keep every scene until asked to move on),
+`--stage-dir DIR` (a lock of your own, under "Claims" below) and `--min-idle S`, the idle gate: `on` refuses while the Mac's input has been idle for less than `S` seconds
 (default 120), checked before the launch and again just before it. The idle time is the system's own
 count of seconds since the last keystroke, click or pointer move, read and nothing more. A refusal is one
 line naming why (`AMBIENT REFUSED — someone is using the Mac (HID idle 31 s < 120 s)`); it is the normal
@@ -59,8 +59,8 @@ reproduced: `notes/vx-531-activation.md`.
 If more than one agent, or a test runner, works on the Mac, the screen needs an owner. Ambient reads one
 convention for that, the stage claim:
 
-- The lock is the directory `~/.variorum/stage.d`; a claim is the file `claim` inside it, with a line
-  `WHO=…` and a line `REASON=…`.
+- The lock is the directory `~/.variorum/stage.d` (or the one `on --stage-dir DIR` names, below); a claim is
+  the file `claim` inside it, with a line `WHO=…` and a line `REASON=…`.
 - **Any claim whose reason does not start with exactly `HOLD:` ends the show** within about 0.3 seconds (the
   show reads the lock four times a second) and makes `on` refuse. A claim that starts with `HOLD:` is the
   idle hold of whoever runs the show: the show may play under it.
@@ -79,9 +79,12 @@ rm -rf ~/.variorum/stage.d
 ```
 
 The show quits on its own within the second; run `bin/ambient off` right after claiming if the work must
-not start until the screen is clear. The window app itself also takes `--stage-dir DIR` to watch another
-directory, but that is a test aid: `bin/ambient on` does not pass it, and the command road always reads
-`~/.variorum/stage.d`.
+not start until the screen is clear.
+
+A lock that lives elsewhere: `bin/ambient on --stage-dir DIR` reads the claim in `DIR` (the lock directory
+itself, the one that holds `claim`) in place of `~/.variorum/stage.d`, and the show it starts watches the
+same `DIR`. Nothing else takes it: `off`, `status` and the rest find the show by its state file, wherever
+its lock is.
 
 ## Why it is safe to hand to an agent
 

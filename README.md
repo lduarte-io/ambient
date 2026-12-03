@@ -219,7 +219,7 @@ when a stage claim ends it, or another app takes the keyboard, focus stays where
 **The command road**, `bin/ambient` (Variorum's `Tools/ambient` is a thin exec of it):
 
 ```
-bin/ambient on [--scene NAME] [--stay] [--seed N] [--min-idle S] [--allow-claimant WHO]
+bin/ambient on [--scene NAME] [--stay] [--seed N] [--min-idle S] [--allow-claimant WHO] [--stage-dir DIR]
                           # idempotent; returns once the window is verified up
 bin/ambient off           # synchronous; exit 0 once gone (or if it wasn't running)
 bin/ambient status        # RUNNING scene=… pid=… since=… bundle=installed|repo|PATH [speed=8x]  |  OFF   (always exit 0)
@@ -245,7 +245,9 @@ asked, from a fresh seed each time. The helper's `FRAME n/N` lines go to stderr 
 on stdout is the saved path. Ctrl-C cancels it and leaves nothing. A refusal is one line and exit 2.
 
 `on` refuses (exit 1, one line) while a non-`HOLD:` stage claim exists or while someone is using the Mac
-(HID idle under `--min-idle`, default 120 s) — checked before the launch and again just before it. Which
+(HID idle under `--min-idle`, default 120 s) — checked before the launch and again just before it. The
+claim is read in `~/.variorum/stage.d`, or in the lock `--stage-dir DIR` names, which `on` also hands to
+the show it starts, made absolute, so the show watches the same lock (VX-1145); nothing else takes it. Which
 bundle it runs is PROVISIONAL P-997-4 (`notes/plan.md` §11.4): the INSTALLED app, `/Applications/Ambient.app`,
 whenever it is there and is ours (bundle id `io.lduarte.Ambient`) — the same bundle her icon opens, with
 its own bundled config, so there is nothing to build and no SwiftPM lock to wait behind, and what runs
@@ -519,10 +521,12 @@ $B/AmbientIcon --png icon.png [SIZE]                        # the app icon, to l
 
 Self-test options on the window app, never on the coordinator's road: `--allow-claimant WHO` lets exactly
 one named claimant's claim stand, for a session proving the show in its own stage window (any other claim
-still ends it); `--stage-dir DIR` watches a different lock; `--user-config FILE` reads and writes a
-different config, and keeps its weather files and `last.json` in that file's folder, so a probe never
-touches hers; `--regular` comes up as a regular app with a Dock icon (VX-531's probe).
-`bin/ambient on --allow-claimant WHO` passes the first one through.
+still ends it); `--user-config FILE` reads and writes a different config, and keeps its weather files and
+`last.json` in that file's folder, so a probe never touches hers; `--regular` comes up as a regular app
+with a Dock icon (VX-531's probe). `bin/ambient on --allow-claimant WHO` passes the first one through.
+`--stage-dir DIR` watches a different lock; it is no longer the window app's test aid only:
+`bin/ambient on --stage-dir DIR` reads that lock in its own gate and passes it through (above, "The two
+doors"; AGENTS.md, "Claims").
 
 Tests: `swift test -c release` is the loop — the one every closeout runs, and the only run that proves
 the bars: the twenty-minute burn-in, the seasons' whole years, the hour-long runs, every seed and size,

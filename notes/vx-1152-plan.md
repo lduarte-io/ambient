@@ -183,10 +183,12 @@ This session runs the brief's steps 1 and 2 only and then stops for the architec
 | Piece | Status |
 |---|---|
 | A1 — the Director-level pin (`Tests/AmbientKitTests/SeasonRebuildTests.swift`) | DONE — red on today's code (below) |
-| A2 — the page-level pin (`Web/playground/test/playground-stage.test.mjs`, the stand-in engine) | NOT-STARTED |
+| A2 — the page-level pin (`Web/playground/test/playground-stage.test.mjs`, the stand-in engine) | DONE — red on today's page (below) |
 | A3 — the engine-level pin (`Web/test/engine.test.mjs`, against the proposed contract) | NOT-STARTED |
 | A4 — the measured costs (the Mac's placements; the module's builds) | NOT-STARTED |
 | A5 — the proposal (`UNIT A — THE PROPOSAL`, below) | NOT-STARTED |
 | Step 3 (the fix) | NOT-STARTED — waits for the architect's ruling |
 
 **A1, red on old.** `swift test -c release --filter SeasonRebuildTests` on `2e4bd8c` (the tree before any fix): `theOracleReadsEverySeasonalScenesYear` passes (the six Seasons scenes are exactly the six the oracle reads); `aNewPixelSizeKeepsTheScenesPlaceInItsYear` fails with 36 issues of 36 cases (6 scenes × 2 size pairs × 3 seeds), each `SeasonRebuildTests.swift:94: Expectation failed: Self.apart(before, after) <= Self.tolerance`. The lines name where the scene stood and where the rebuild put it, e.g. `valley 576x373 → 864x559 seed 3: stood at 0.06270370190646957, rebuilt at 0.9167321585736047`; `tea-garden 576x373 → 864x559 seed 1: stood at 0.6704117378738788, rebuilt at 0.2559523287965165`; `bonsai 576x373 → 288x187 seed 1: stood at 0.3189329878629607, rebuilt at 0.9885581616013163`. The tolerance is 1e-6 of a year (the test's header says why).
+
+**A2, red on old.** `node --test Web/playground/test/playground-stage.test.mjs` on today's page: 15 of 16 pass, the new one fails — `not ok 16 - a refit that remakes the show keeps its place in its year, in every season and mid-turn (VX-1155)`, at `playground-stage.test.mjs:514`, `'tea-garden, season 0, resize 1: stood at 0.14284328263889187, remade at 0.1318397511428015'` (the stand-in seeds every show at random, so the numbers change from run to run; three more runs: `stood at 0.143… remade at 0.367…`, `… 0.949…`, `… 0.925…`). It covers the five web year scenes, every season, three boxes (a wide short window, a phone upright, a laptop) and a resize mid-turn, where the year carried must be the one being turned to. Note for step 3: the stand-in's `yearPhase()` returns the year it stands at even while a turn runs; the contract (`ambient-engine.d.ts`) says the phase being turned to. The mid-turn case goes green only once the stand-in keeps that part of the contract.

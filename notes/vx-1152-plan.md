@@ -175,3 +175,18 @@ Run in a stage window on the coordinator's GO, under the claim it names, from th
 - **P-7 — Find bugs before she does.** Every layer keeps a proactive harness: the ops-layer soaks (exist), the board/view-model invariant soak (Stage 1), the registry walk (P-1), the per-batch scripted screenshot walkthrough. Red-on-old stays absolute: no bug-class fix without a pin that fails on the pre-fix code.
 - **P-8 — Standing law, consolidated.** P1–P3 performance invariants bind the rebuilt layer exactly as they bind the substrate (invalidation ∝ realized rows; one live editor; virtualized long views). Overlays, never rendering attributes. Chrome `fixedSize` texts always carry a `lineLimit` (the b6dae25 class). `Theme/VoiceControls.swift` is THE chrome vocabulary. Complexity lives in the store; restraint lives in the UI.
 - **P-9 — No god objects in the frontend either.** A view model mixing board layout, text authority, and gesture routing splits by concern (`TakesViewModel` at 890 lines is the standing counterexample). Same hygiene rule as the substrate, applied where it was being waived.
+
+## UNIT A — LIVE STATUS (the implementer's record; kept current in every commit)
+
+This session runs the brief's steps 1 and 2 only and then stops for the architect's ruling. Nothing of the fix is built in it.
+
+| Piece | Status |
+|---|---|
+| A1 — the Director-level pin (`Tests/AmbientKitTests/SeasonRebuildTests.swift`) | DONE — red on today's code (below) |
+| A2 — the page-level pin (`Web/playground/test/playground-stage.test.mjs`, the stand-in engine) | NOT-STARTED |
+| A3 — the engine-level pin (`Web/test/engine.test.mjs`, against the proposed contract) | NOT-STARTED |
+| A4 — the measured costs (the Mac's placements; the module's builds) | NOT-STARTED |
+| A5 — the proposal (`UNIT A — THE PROPOSAL`, below) | NOT-STARTED |
+| Step 3 (the fix) | NOT-STARTED — waits for the architect's ruling |
+
+**A1, red on old.** `swift test -c release --filter SeasonRebuildTests` on `2e4bd8c` (the tree before any fix): `theOracleReadsEverySeasonalScenesYear` passes (the six Seasons scenes are exactly the six the oracle reads); `aNewPixelSizeKeepsTheScenesPlaceInItsYear` fails with 36 issues of 36 cases (6 scenes × 2 size pairs × 3 seeds), each `SeasonRebuildTests.swift:94: Expectation failed: Self.apart(before, after) <= Self.tolerance`. The lines name where the scene stood and where the rebuild put it, e.g. `valley 576x373 → 864x559 seed 3: stood at 0.06270370190646957, rebuilt at 0.9167321585736047`; `tea-garden 576x373 → 864x559 seed 1: stood at 0.6704117378738788, rebuilt at 0.2559523287965165`; `bonsai 576x373 → 288x187 seed 1: stood at 0.3189329878629607, rebuilt at 0.9885581616013163`. The tolerance is 1e-6 of a year (the test's header says why).

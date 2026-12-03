@@ -844,7 +844,7 @@ The author's word, verbatim: "I've changed your model to opus because we hit the
 | 2. the forced-writer reproduction | built: `SharedEnvironmentRaceTests` — green with the door, 1.27 s for its five cases (`--filter`, load 4.6); red on old (R1) |
 | 3. the fix (test-side) | built: the `.sharedEnvironment` trait and its door (`SharedEnvironmentTrait.swift`), on the seven sites the sweep names |
 | evidence: red on old by behavioural revert, green after | DONE (below): R1 red three runs of three, every case red in each; restored, `git diff` empty, green three of three |
-| evidence: three full `swift test -c release` runs, 0 issues, load named | PENDING |
+| evidence: three full `swift test -c release` runs, 0 issues, load named | DONE: 873 tests in 82 suites, passed, three of three (the closing record) |
 
 **The behavioural revert, named before it starts (R1, on `83d5d2f`):** `SharedEnvironmentDoor.hold` runs its body
 without entering or leaving the door, so the door excludes nothing — today's behaviour, for every test the trait is on
@@ -951,3 +951,72 @@ pinned at the instant it read first, until the next show call or big-sur lets go
 wall clock, so it changes no oracle (recorded, not fixed). And `SeasonRebuildTests`' placing-initialiser test reads
 the LIVE wall clock on both sides (plain, then placed, a few milliseconds apart): a minute turning between the two
 would part the billboards. Never seen; not this race; not fixed here.
+
+## F-A1 — CLOSING RECORD (2026-12-03)
+
+**Not done, first:** nothing under `Sources/` (none was needed: no product path steps two shows on two threads);
+`WildflowersTests`' `defer` that re-pins `now` on the way out is left as it is (it changes no oracle, below); the
+placing-initialiser test's own read of the live wall clock is left as it is (not this race, below). No window, no
+stage claim, no Web build.
+
+**The mechanism, as confirmed.** `AmbientEnvironment.shared` is one per process. `WebShow.pinned` pins `realNow`,
+`now`, the zone, the clock style and `keepClear` for each show call and lets all five go after it; big-sur's and
+wildflowers' clock tests pin `now` themselves. City, reef, shore and koi-color, built on the shared road, read it while
+they are built and stepped. Swift Testing runs suites in parallel and `.serialized` orders one suite's tests only, so
+another suite's write lands between a show's pin and a scene's read (or between two builds a test compares), and twins
+that read different moments part. Forced, it is red at every reader the sweep named, every time (R1); it needs no
+product change, since only the test process has two threads writing it. Two corrections to the section that briefed
+this: `SceneTests` does not write the shared environment (its `EnvironmentTests` uses a private one), and the valley
+reads none of it (its day is its own), so of the recorded test's three scenes only koi-color's and the city's twins
+could part.
+
+**The sweep, final** (the full table, with each row's mechanism, is in the LIVE STATUS above):
+
+| row | disposition |
+|---|---|
+| `WebRemakeTests` (all; writes) · `theShowARemakeIsAskedOfIsUntouched` (loses) | FIXED — the trait on the suite; pin `remakeTwins` |
+| `WebGlueTests` (all; writes) · `aFixedSeedIsDeterministicAndTwoShowsDoNotDisturbEachOther` · `theCityBillboardTellsTheVisitorsLocalTime` · `aBoxToKeepClearReachesTheCityWheneverItIsBuilt` (lose) | FIXED — the trait on the suite; pins `fixedSeedTwins`, `cityBillboard`, `boxToKeepClear` |
+| `SeasonRebuildTests.thePlacingInitialiserAtTheSeedsOwnPointBuildsThePlainScene` (loses) | FIXED — the trait on the test; pin `placingInitialiser` |
+| `BigSurTests.theClockIsAPureFunctionOfAccumulatedTime`, `WildflowersTests.theYearIsAPureFunctionOfAccumulatedTime` (write; their own oracles cannot lose) | FIXED — the trait on each test; their kind of write is the pin's writer's |
+| `WebHarnessTests.webHarnessDump`, `WebSanitizerSweep.webScenesUnderTheSanitizer` (write; gated, run alone by `--filter`) | SAFE today; the trait added so the rule has no exception |
+| the other `WebGlueTests` / `WebRemakeTests` tests as readers | SAFE: oracles on fields no environment value moves, or twins of scenes that read none |
+| the four scenes' Director tests, `KoiColorTests`, `ClickStormRegistryTests`, `SceneSizeTests`, the other `SeasonRebuildTests` tests, the private-environment tests, `RebuildStills` | SAFE: an oracle that holds whatever a writer leaves, an `hourOverride` or a private environment, or gated (the mechanisms in the table above; `SceneSizeTests`' city with the web boxes probed at all ten pane sizes, no trap) |
+| every other suite | not a reader |
+
+**What changed, one pointer each:**
+- `Tests/AmbientKitTests/SharedEnvironmentTrait.swift` (new): the `.sharedEnvironment` trait and `SharedEnvironmentDoor`
+  — one test case at a time, target-wide, among its holders; recursive, so on a suite each test case holds it for its
+  own run (a throwaway probe confirmed the scope is per case, never the suite).
+- `Tests/AmbientKitTests/SharedEnvironmentRaceTests.swift` (new): the pin, one parameterized test over the five rows
+  that can lose.
+- The trait at seven sites, each a one-word change to the attribute and nothing else: `WebGlueTests.swift:9` and
+  `WebRemakeTests.swift:11` (`@Suite(.serialized, .sharedEnvironment)`); `BigSurTests.swift`, `WildflowersTests.swift`,
+  `SeasonRebuildTests.swift`, `WebHarnessTests.swift` (`@Test(.sharedEnvironment)`); `WebSanitizerSweep.swift`
+  (`.sharedEnvironment` beside `.enabled`). No assertion or body of any existing test changed.
+
+**Evidence:**
+- Red on old by behavioural revert R1 (named in the record at `bce201f` before it ran; the door's `hold` ran its body
+  without entering or leaving): the pin red three runs of three, every one of its five cases red in each run, 149 ·
+  154 · 136 issues (loads 2.34 · 2.85 · 3.27). Restored, `git diff` empty, the pin green three of three (loads 3.17 ·
+  13.02 · 13.10; 1.37–1.60 s).
+- Three full runs in a row on `684e700`, `swift test -c release`, nothing re-run:
+  - run 1 (load 11.78 at start, 14.99 at end): `✔ Test run with 873 tests in 82 suites passed after 45.723 seconds.`
+  - run 2 (load 14.99, 15.68): `✔ Test run with 873 tests in 82 suites passed after 41.028 seconds.`
+  - run 3 (load 15.68, 11.90): `✔ Test run with 873 tests in 82 suites passed after 36.343 seconds.`
+  0 issues and 0 known issues in each (873 = Unit B's 872 and the pin). The door does not lengthen the run: its
+  holders' suites finished by 24 s in run 3 (`SeasonRebuildTests` 23.9 s, `WebGlueTests` 20.5 s, `WebRemakeTests`
+  17.6 s, the pin's suite 17.0 s — each including its waits at the door), while `CommandRoadTests`, the run's
+  critical path, took 36.3 s.
+
+**For the architect:**
+1. The rule a later test must keep (the trait's doc says it): a test that writes `AmbientEnvironment.shared`, or makes
+   show calls, or whose oracle depends on what city, reef, shore or koi-color read from it on the shared road, takes
+   `.sharedEnvironment`; a holder never takes the door again inside itself. A new scene that reads the shared
+   environment widens the class (the sweep's reader list).
+2. `WildflowersTests.theYearIsAPureFunctionOfAccumulatedTime`'s `defer { AmbientEnvironment.shared.now = before }`
+   leaves `now` pinned at the instant it first read, until the next show call or big-sur lets go. Nothing reads `now`
+   expecting the wall clock, so no oracle can see it: recorded, not fixed (a change here would have no red pin).
+3. `SeasonRebuildTests.thePlacingInitialiserAtTheSeedsOwnPointBuildsThePlainScene` builds and advances the city twice
+   on the live wall clock, a few milliseconds apart; a minute turning between the two would part the billboards. Never
+   seen, not this race, no pin: recorded only. Pinning the shared clock for that test (inside its door) would close it,
+   if it ever shows.

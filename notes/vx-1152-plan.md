@@ -1032,7 +1032,12 @@ The tree clean and pushed at `a3d950a`. `git diff bd04e7c -- Sources/` is empty.
 | Piece | Status |
 |---|---|
 | C1 — VX-1042: the handle's press followed by AppKit (a tracking loop reading the drag, the release and key-downs from the app's own queue), behind the same rules; the two new log lines; the headless pins | DONE (this commit) — `swift build -c release` clean, no warning; the new pins and `BrowserRuleTests` / `NoSystemWindowsOverTheShowTests` green by `--filter` (33 tests in 4 suites). What only the screen can prove: PENDING, the orchestrator's walk |
-| C2 — C1's pins red on old by behavioural revert | NOT-STARTED — the revert is named in the next commit before it runs |
+| C2 — C1's pins red on old by behavioural revert | IN-PROGRESS — the reverts are named below (this commit, before they run); the run and the restore remain |
+
+**C2 — the reverts, named before they run (on `bfecbbf`, both in one experiment build; the two touch different targets and each pin can only fail for its own):**
+- **R1 — the press does not hear its keys** (the looks' failure: the key never reached the rule). `HandleTracking.keyDown(_:)` returns `.none` in place of `.key(code:)`. Expected red: `HandleTrackingTests.escapeWithTheButtonHeldPutsTheRowBackAndTheReleaseLandsNothing` (no put-back, no key logged, the release lands the row) and the two key lines of `thePressReadsItsMovesItsReleaseAndItsKeys`.
+- **R2 — the handle is the SwiftUI drag gesture again.** `Sources/Ambient/SceneRow.swift` put back as it was at `52c6588` (its one call to the renamed `handleGestureGone` spelled `handlePressLost`, so it builds) and `Sources/Ambient/RowHandle.swift` moved aside. Expected red: `HandleFollowsItsOwnPressTests.theHandleReadsItsOwnPressKeysIncluded` (a drag gesture found; no press reads its keys). `nothingTapsMonitorsPostsOrReadsTheKeyboardFromTheSystem` is green on both sides by design: it guards what must not change (rail 4).
+- The restore: `git checkout -- Sources/` (which brings `RowHandle.swift` back), then `git status --short` and `git diff` both empty, then the pins green again.
 | C3 — VX-1043: every hover hint dispositioned (dropped · accessibility only · visible), no `.help` left; the hint table | NOT-STARTED |
 | C4 — the full `swift test -c release`, the grep, the closing record | NOT-STARTED |
 

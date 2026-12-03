@@ -664,3 +664,17 @@ The stop was the right act: the number stood above the column, and the session r
 
 Unit A's record is closed for the ladder.
 
+## UNIT B — LIVE STATUS (the implementer's record; kept current in every commit)
+
+Built to the brief's four pieces. Every claim not yet re-run in this session is PENDING.
+
+| Piece | Status |
+|---|---|
+| B4 — housekeeping: `__pycache__/` ignored | DONE (this commit) — `.gitignore`; a scratch `bin/githooks/__pycache__/` read `!!` (ignored) in `git status --ignored`, then removed |
+| B1 — VX-1144: the usage errors (`clip`'s missing values through `wants`; an unknown argument one line, exit 2; the header only for `help`, `-h`, `--help` (exit 0) and an unknown verb) | NOT-STARTED |
+| B2 — VX-1145: `on --stage-dir DIR` (passed to the app; the road's own gate reads DIR) | NOT-STARTED |
+| B3 — D4: Ambient's home (the app's pure rule and the road's bash rule; read both, write one; the docs) | NOT-STARTED |
+| B5 — red-on-old for every new pin, by behavioural revert | NOT-STARTED |
+| B6 — the evidence: `swift test -c release`; the two-homes transcript; `git diff --stat` over `Tests/` | NOT-STARTED |
+| B7 — the closing record | NOT-STARTED |
+

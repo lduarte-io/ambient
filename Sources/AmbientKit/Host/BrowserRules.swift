@@ -328,4 +328,16 @@ public enum BrowserRules {
     public static func group(_ name: String) -> SceneGroup? {
         SceneRegistry.type(named: name)?.group
     }
+
+    /// The scene's one-line summary, as its type gives it ("" when it is not registered).
+    public static func summary(_ name: String) -> String {
+        SceneRegistry.type(named: name)?.summary ?? ""
+    }
+
+    /// The quiet line under a row's title (VX-1043): its group, then its summary — "Seasons · A year in a
+    /// valley: …" — so what a scene is, and what a click does in it, is on the face (a hover hint is never
+    /// seen over the show). Either part alone where the other is missing.
+    public static func caption(_ name: String) -> String {
+        [group(name)?.title ?? "", summary(name)].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
 }

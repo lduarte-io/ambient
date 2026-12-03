@@ -9,6 +9,10 @@ import SwiftUI
 // The list is a plain scroll view of rows one pitch tall, never a List with `onMove`: nothing here starts
 // a system drag, whose image the window server draws beneath the show (the live look's V1-1). A row is
 // re-ordered inside the panel instead — PanelReorder.swift.
+//
+// No hover hints (VX-1043: a system tooltip draws beneath the show). Two things only a hint said are on
+// the face: under a group chip, why there is no handle; and, below the choices, what a double-click on a
+// picture does. Every hint's words stay on their control as its accessibility hint.
 
 struct ScenesTab: View {
     @ObservedObject var model: PanelModel
@@ -78,6 +82,12 @@ struct ScenesTab: View {
         HStack(spacing: 6) {
             chip("All", nil)
             ForEach(SceneGroup.allCases, id: \.self) { group in chip(group.title, group) }
+            // Under a chip the handles and menus are gone (a filtered list cannot say where a row lands).
+            if model.filter != nil {
+                Text("Choose All to change the order.")
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .padding(.leading, 4)
+            }
             Spacer(minLength: 12)
             Button {
                 model.resetOrder()
@@ -86,7 +96,7 @@ struct ScenesTab: View {
             }
             .controlSize(.small)
             .disabled(!model.hasOwnOrder)
-            .help(model.hasOwnOrder ? "Back to the default order, grouped." : "The scenes are in the default order.")
+            .accessibilityHint(model.hasOwnOrder ? "Back to the default order, grouped." : "The scenes are in the default order.")
         }
     }
 
@@ -97,7 +107,7 @@ struct ScenesTab: View {
             .controlSize(.small)
             .tint(chosen ? .accentColor : nil)
             .foregroundStyle(chosen ? Color.primary : Color.secondary)
-            .help(group == nil ? "Every scene. Drag a row by its handle, or use its … menu, to change the order." : "Only \(title). Choose All to change the order.")
+            .accessibilityHint(group == nil ? "Every scene. Drag a row by its handle, or use its … menu, to change the order." : "Only \(title). Choose All to change the order.")
     }
 
     // MARK: Footer
@@ -123,7 +133,7 @@ struct ScenesTab: View {
                             }
                             .buttonStyle(.borderless)
                             .foregroundStyle(.secondary)
-                            .help("Take \(BrowserRules.title(name)) out of the queue")
+                            .accessibilityHint("Take \(BrowserRules.title(name)) out of the queue")
                         }
                     }
                 }
@@ -142,6 +152,8 @@ struct ScenesTab: View {
             }
             .pickerStyle(.radioGroup)
             .horizontalRadioGroupLayout()
+            Text("Double-click a picture to play its scene and close this panel.")
+                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
         .font(.callout)
     }

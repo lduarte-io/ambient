@@ -6,6 +6,11 @@ import SwiftUI
 // press is followed by AppKit, keys included, RowHandle.swift); the "…" button opens the row's menu, drawn
 // inside the panel. Both only under All. The rest — thumbnail, minutes, switch, Play, Next — is as it
 // was. PanelReorder.swift says what each does.
+//
+// No hover hints (VX-1043): a system tooltip draws beneath the show, so none is ever seen. What a hint
+// said that the face did not — what the scene is — is the row's caption, and the tab says what a
+// double-click on a picture does; each hint's words stay on their control as its accessibility hint, for
+// VoiceOver.
 
 struct SceneRow: View {
     @ObservedObject var model: PanelModel
@@ -24,18 +29,20 @@ struct SceneRow: View {
             ThumbnailView(store: model.thumbnails, name: name)
                 .opacity(on ? 1 : 0.45)
                 .onTapGesture(count: 2) { model.onPlayAndClose(name) }
-                .help("Double-click to play \(title) and close this panel")
+                .accessibilityHint("Double-click to play \(title) and close this panel")
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
                     if isNow {
                         Image(systemName: "play.fill").font(.caption2).foregroundStyle(Color.accentColor)
                     }
-                    Text(title).fontWeight(isNow ? .semibold : .regular)
+                    Text(title).fontWeight(isNow ? .semibold : .regular).lineLimit(1)
                 }
-                Text(BrowserRules.group(name)?.title ?? "").font(.caption).foregroundStyle(.secondary)
+                // Its group and what it is (BrowserRules.caption): two quiet lines at most, in the row's
+                // own height.
+                Text(BrowserRules.caption(name)).font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(2).truncationMode(.tail)
             }
             .foregroundStyle(on ? Color.primary : Color.secondary)
-            .help(SceneRegistry.type(named: name).map { SceneTitle.from(name: $0.summary) } ?? "")
             Spacer(minLength: 8)
             TextField("Minutes on screen for \(title)", value: model.minutes(name), format: Self.number,
                       prompt: Text(model.config.rotateMinutes.formatted(Self.number)))
@@ -44,17 +51,17 @@ struct SceneRow: View {
                 .multilineTextAlignment(.trailing)
                 .frame(width: 44)
                 .disabled(!on)
-                .help("Minutes on screen for \(title). Leave it empty for the usual time.")
+                .accessibilityHint("Minutes on screen for \(title). Leave it empty for the usual time.")
             Text("min").foregroundStyle(.secondary)
             Toggle("Show \(title)", isOn: model.isOn(name))
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .disabled(model.isLastOn(name))
-                .help(model.isLastOn(name) ? "One scene always stays on." : on ? "Turn \(title) off" : "Turn \(title) on")
+                .accessibilityHint(model.isLastOn(name) ? "One scene always stays on." : on ? "Turn \(title) off" : "Turn \(title) on")
             Button("Play") { model.onPlay(name) }
                 .controlSize(.small)
-                .help("Play \(title) now")
+                .accessibilityHint("Play \(title) now")
             Button {
                 model.onNext(name)
             } label: {
@@ -63,7 +70,7 @@ struct SceneRow: View {
             .controlSize(.small)
             .tint(place == nil ? nil : .accentColor)
             .buttonStyle(.bordered)
-            .help(place == nil ? "Play \(title) after the scene on screen" : "\(title) is number \(place ?? 0) in the queue. Press again to take it out.")
+            .accessibilityHint(place == nil ? "Play \(title) after the scene on screen" : "\(title) is number \(place ?? 0) in the queue. Press again to take it out.")
             Button {
                 model.toggleMenu(name)
             } label: {
@@ -72,7 +79,7 @@ struct SceneRow: View {
             .buttonStyle(.borderless)
             .opacity(model.canReorder ? 1 : 0)
             .disabled(!model.canReorder)
-            .help("Move \(title): to the top, up, down or to the bottom")
+            .accessibilityHint("Move \(title): to the top, up, down or to the bottom")
         }
         .padding(.horizontal, 8)
         .frame(maxHeight: .infinity)
@@ -94,7 +101,7 @@ struct SceneRow: View {
             .overlay { RowHandle(model: model, name: name, enabled: model.canReorder) }
             .opacity(model.canReorder ? 1 : 0)
             .allowsHitTesting(model.canReorder)
-            .help("Drag to move \(title) in the order (Esc puts it back)")
+            .accessibilityHint("Drag to move \(title) in the order (Esc puts it back)")
     }
 
     /// The scene on screen tinted; the selected row outlined; a lifted row solid, with a soft shadow, so

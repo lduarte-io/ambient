@@ -44,7 +44,7 @@ struct SettingsTab: View {
                         Button("1×", action: model.useNormalSpeed)
                             .controlSize(.small)
                             .disabled(model.speedIsNormal)
-                            .help(model.speedIsNormal ? "This is the default." : "Back to the default, 1×")
+                            .accessibilityHint(model.speedIsNormal ? "This is the default." : "Back to the default, 1×")
                     }
                 }
             } header: {
@@ -61,7 +61,7 @@ struct SettingsTab: View {
                         Stepper("Frame rate", value: model.frameRate, in: AmbientConfig.paneFrameRates, step: 1)
                             .labelsHidden()
                         defaultButton(model.frameRateIsDefault, model.useDefaultFrameRate,
-                                      help: "Back to the default, \(model.defaults.fps.formatted(Self.number)) fps")
+                                      hint: "Back to the default, \(model.defaults.fps.formatted(Self.number)) fps")
                     }
                 }
                 LabeledContent {
@@ -70,7 +70,7 @@ struct SettingsTab: View {
                         Stepper("Pixel size", value: model.pixelScale, in: AmbientConfig.panePixelScales, step: 1)
                             .labelsHidden()
                         defaultButton(model.pixelScaleIsDefault, model.useDefaultPixelScale,
-                                      help: "Back to the default, \(Self.points(model.defaults.pixelScale))")
+                                      hint: "Back to the default, \(Self.points(model.defaults.pixelScale))")
                     }
                 } label: {
                     Text("Pixel size")
@@ -120,12 +120,13 @@ struct SettingsTab: View {
         "\(scale.formatted(number)) \(scale == 1 ? "point" : "points")"
     }
 
-    /// Back to the default; greyed while the value already is the default.
-    private func defaultButton(_ isDefault: Bool, _ action: @escaping () -> Void, help: String) -> some View {
+    /// Back to the default; greyed while the value already is the default. Its words for VoiceOver are its
+    /// accessibility hint (no hover hints: a tooltip draws beneath the show, VX-1043).
+    private func defaultButton(_ isDefault: Bool, _ action: @escaping () -> Void, hint: String) -> some View {
         Button("Default", action: action)
             .controlSize(.small)
             .disabled(isDefault)
-            .help(isDefault ? "This is the default." : help)
+            .accessibilityHint(isDefault ? "This is the default." : hint)
     }
 
     private func numberField(_ label: String, _ value: Binding<Double>, in range: ClosedRange<Double>, step: Double) -> some View {

@@ -73,14 +73,20 @@ One small panel floats over the show, with three tabs (VX-1008, `notes/vx-1035-p
 (it has no key of its own). The cursor shows while it is open. Its
 close button, Esc or ⌘W dismisses it and the show goes on; Esc again ends the show (P-997-2). While the
 panel has the keyboard the keys are its own (⌘, turns it to Settings); the show's keys work when the
-picture has it (close the panel, or click the picture).
+picture has it (close the panel, or click the picture). It has no hover hints: a system tooltip draws
+beneath the show, so none would ever be seen. What one said that the face did not is on the face — a
+scene's summary on its row, a line under a group chip, a line under the Scenes tab's choices — and each
+control's words are its accessibility hint, for VoiceOver (VX-1043; the wording PROVISIONAL, hers to
+approve).
 
 **Scenes** — every registered scene is a row, in the play order: a handle (≡), a small still picture of
-the scene, its title and group, its own minutes on screen (empty = the usual time), its on/off switch,
-**Play**, **Next** and its menu (**…**).
+the scene, its title and, under it, its group and what the scene is (its summary, two quiet lines at
+most, cut short where it runs longer — `BrowserRules.caption`), its own minutes on screen (empty = the
+usual time), its on/off switch, **Play**, **Next** and its menu (**…**).
 
 - **Play** dissolves to that scene now — on or off, she asked for it — and the order goes on from it; the
-  panel stays open. A double-click on the picture plays it and closes the panel.
+  panel stays open. A double-click on the picture plays it and closes the panel (a quiet line under the
+  tab's choices says so).
 - **Next** queues it to play after the scene on screen (after any already queued); the row then says its
   place, "Queued 2", and pressed again it leaves the queue. A queued scene does not move the order: after
   it, the order resumes where it was. The queue is never saved.
@@ -112,8 +118,8 @@ the scene, its title and group, its own minutes on screen (empty = the usual tim
   Each move saves her order, sparse (the order key only while it differs from the default), logs `ORDER`,
   and the footer's Up next follows. The group chips — **All · Seasons · Water · Places · Black & white** —
   filter the list, and re-ordering is offered only under All (a filtered list cannot say where a row
-  lands among the rows it hides): no handle, no menu, no keys under a chip. **Reset order** returns to
-  the default, grouped order.
+  lands among the rows it hides): no handle, no menu, no keys under a chip, and a quiet line beside the
+  chips says to choose All to change the order. **Reset order** returns to the default, grouped order.
 - The last scene left on cannot be turned off; turning off the scene on screen moves on at once, and one
   turned off while it is dissolving in never lands (another is picked in its place).
 - The footer says what is true now, live while the show runs behind: **Now**, **Up next** (what Space
@@ -161,7 +167,7 @@ the scene, its title and group, its own minutes on screen (empty = the usual tim
   showing 16 minutes of Valley".
 - **Save clip** starts it; a progress bar with **Cancel** follows, then the saved path in one line with
   **Reveal in Finder (ends the show)**, which shows the file in Finder — Finder comes forward, so the show
-  ends, by the standing focus rule, and the button says so on its face (a tooltip may draw beneath the
+  ends, by the standing focus rule, and the button says so on its face (no tooltip is ever seen over the
   show). One clip at a time.
 - **It is written by a helper**, `AmbientRender --render-movie`, in a process of its own inside the bundle
   (`Contents/MacOS/AmbientRender`, beside the app's executable): the scenes read one process-wide clock, so

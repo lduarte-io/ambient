@@ -301,9 +301,11 @@ ladder round 2 a show of 100 rows, 427 × 100 (1280 × 300 at 2×), where the fr
 **On the module VX-1100 shipped (`40d33e22…`)**, Mac against module: `spec-quick.json` 15 of 15,
 `spec-planets.json` 9 of 9, `spec-planets-secret.json` 9 of 9, `spec-tall-frame.json` 24 of 24,
 `spec-city-keepclear.json` 36 of 36 identical at every step; `spec-full.json` the table below, case for case.
-The module that ships now, `9f97dbf1…` (VX-1155: `remake`; `createShow` and every scene as they were — the
-Mac's native dump of `spec-full`, `spec-tall-frame` and `spec-city-keepclear` is byte-identical across the
-change), has not yet been held to the Mac by this harness.
+**On the module that ships now, `9f97dbf1…`** (VX-1155: `remake`; `createShow` and every scene as they were), the
+same: `spec-quick.json` 15 of 15, `spec-planets.json` 9 of 9, `spec-planets-secret.json` 9 of 9, `spec-tall-frame.json`
+24 of 24, `spec-city-keepclear.json` 36 of 36 identical at every step, `spec-full.json` the table below case for case
+(117 of 135) — its dump of every spec byte-identical to `40d33e22…`'s, and the Mac's own dumps byte-identical across
+the change.
 
 Mac against WebAssembly, the share of pixels that differ (9 cases a scene: 3 seeds × 3 sizes; the
 worst case shown), from the final build (the planets row from `spec-planets.json`, on the module
@@ -385,7 +387,11 @@ restart every 400 steps, the seasonal scenes starting the year in a different se
 turning it every 150 steps: 135 cases, **0 traps** (328 s of Node); on the module VX-1100 shipped, `40d33e22…`,
 every scene the module carries, koi too: 144 cases, **0 traps** (286 s; `c4dc9316…` the same, 299 s; `946312c1…`,
 390 s). The size sweep (`soak.mjs --minutes 0.5 --sizes …`) found the
-small-size traps above; at 64 × 64, 80 × 64, 64 × 80, 96 × 64 and 64 × 120, eight seeds, nothing traps.
+small-size traps above; at 64 × 64, 80 × 64, 64 × 80, 96 × 64 and 64 × 120, eight seeds, nothing traps. With
+`--remake` (VX-1155: each scene with a year turned to each of its season points and remade at the sweep's size, so
+built standing there), on `9f97dbf1…`: at those five sizes and eight seeds, 640 cases and 800 remakes, 0 traps; at
+576 × 373, 480 × 300, 288 × 187, 195 × 422, 293 × 633, 574 × 144 and 282 × 130, three seeds, 336 cases and 420
+remakes, 0 traps.
 
 **The engine's tests**: `node --test Web/test/` (31: 25 through the real loader, 6 on the build's own tools —
 `build.sh` driven with a fake toolchain, `sizes.mjs`'s ceiling, `folders.mjs`, `compare.mjs`; all 31 pass on
@@ -440,9 +446,10 @@ come out byte-identical, the 13 engine tests pass, and a ten-minute soak at 16×
 size traps nothing. It is as fast (the step table below is its own; the plain module's is within ±10 %).
 VX-1100's (`946312c1…`, after ladder round 1 `c4dc9316…`, after round 2 `40d33e22…`) was put through the same, its speed aside (the
 tables below were not taken again): every spec as above, the thumbnails byte-identical to `main`'s, the 24
-engine tests, the soak, and the shortest heights' sweep (below). VX-1155's (`9f97dbf1…`) so far: the thumbnails
-byte-identical to the module before it, the 31 engine tests, the page's tests; the harness, the soak and the sweeps
-not yet.
+engine tests, the soak, and the shortest heights' sweep (below). VX-1155's (`9f97dbf1…`): the thumbnails
+byte-identical to the module before it, the 31 engine tests, the page's tests, every harness spec as above, and the
+size sweep with remakes (above); the long soak was not run again, since `createShow`'s road is byte-identical and a
+remade show steps the same code.
 
 The next levers: (1) a module per group of scenes, so the home page's pond loads only what the pond needs;
 (2) Embedded Swift (no runtime metadata, a fraction of the size), which would need the scene protocol's

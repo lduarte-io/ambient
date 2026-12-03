@@ -1032,12 +1032,16 @@ The tree clean and pushed at `a3d950a`. `git diff bd04e7c -- Sources/` is empty.
 | Piece | Status |
 |---|---|
 | C1 — VX-1042: the handle's press followed by AppKit (a tracking loop reading the drag, the release and key-downs from the app's own queue), behind the same rules; the two new log lines; the headless pins | DONE (this commit) — `swift build -c release` clean, no warning; the new pins and `BrowserRuleTests` / `NoSystemWindowsOverTheShowTests` green by `--filter` (33 tests in 4 suites). What only the screen can prove: PENDING, the orchestrator's walk |
-| C2 — C1's pins red on old by behavioural revert | IN-PROGRESS — the reverts are named below (this commit, before they run); the run and the restore remain |
+| C2 — C1's pins red on old by behavioural revert | DONE (this commit) — R1 and R2 red as named, restored, `git diff` empty, green again (below) |
 
 **C2 — the reverts, named before they run (on `bfecbbf`, both in one experiment build; the two touch different targets and each pin can only fail for its own):**
 - **R1 — the press does not hear its keys** (the looks' failure: the key never reached the rule). `HandleTracking.keyDown(_:)` returns `.none` in place of `.key(code:)`. Expected red: `HandleTrackingTests.escapeWithTheButtonHeldPutsTheRowBackAndTheReleaseLandsNothing` (no put-back, no key logged, the release lands the row) and the two key lines of `thePressReadsItsMovesItsReleaseAndItsKeys`.
 - **R2 — the handle is the SwiftUI drag gesture again.** `Sources/Ambient/SceneRow.swift` put back as it was at `52c6588` (its one call to the renamed `handleGestureGone` spelled `handlePressLost`, so it builds) and `Sources/Ambient/RowHandle.swift` moved aside. Expected red: `HandleFollowsItsOwnPressTests.theHandleReadsItsOwnPressKeysIncluded` (a drag gesture found; no press reads its keys). `nothingTapsMonitorsPostsOrReadsTheKeyboardFromTheSystem` is green on both sides by design: it guards what must not change (rail 4).
 - The restore: `git checkout -- Sources/` (which brings `RowHandle.swift` back), then `git status --short` and `git diff` both empty, then the pins green again.
-| C3 — VX-1043: every hover hint dispositioned (dropped · accessibility only · visible), no `.help` left; the hint table | NOT-STARTED |
+
+**C2 — the result** (`swift test -c release --filter 'HandleTrackingTests|HandleFollowsItsOwnPressTests'`, load 13.4 at the start, 14.1 at the end):
+- Reverted (R1 + R2): `✘ Test run with 5 tests in 2 suites failed after 1.759 seconds with 12 issues.` R1: `escapeWithTheButtonHeldPutsTheRowBackAndTheReleaseLandsNothing` 8 issues — among them `HandleTrackingTests.swift:81` `model.putBacks == 1`, `:83` `model.keysLogged == [KeyRule.escape]`, `:94` `model.landed.isEmpty` (the row landed after the Esc: the looks' ORDER); `thePressReadsItsMovesItsReleaseAndItsKeys` 2 issues (`:121`, `:122`, the two key lines). R2: `theHandleReadsItsOwnPressKeysIncluded` 2 issues (`:178` a drag gesture found, `:182` no press reads its keys). `aKeyIsLoggedOnlyDuringAPressThatHasLifted` and `nothingTapsMonitorsPostsOrReadsTheKeyboardFromTheSystem` green on both sides, by design.
+- Restored: `git checkout -- Sources/`; `git status --short` empty, `git diff` 0 bytes, `RowHandle.swift` byte-identical to the copy moved aside. Then `✔ Test run with 5 tests in 2 suites passed after 1.266 seconds.` (load 13.8 → 12.7).
+| C3 — VX-1043: every hover hint dispositioned (dropped · accessibility only · visible), no `.help` left; the hint table | IN-PROGRESS — reading the faces against the 26 sites |
 | C4 — the full `swift test -c release`, the grep, the closing record | NOT-STARTED |
 

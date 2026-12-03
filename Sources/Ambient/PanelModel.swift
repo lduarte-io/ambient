@@ -90,6 +90,10 @@ final class PanelModel: ObservableObject {
     var onUnqueue: (String) -> Void = { _ in }
     /// Esc put a lifted row back (the host logs it, so a live look can see the Esc arrived).
     var onPutBack: (String) -> Void = { _ in }
+    /// A row lifted by its handle, and a key-down (its code) during a press that has lifted: the host logs
+    /// both, so a live look can tell what the press heard (VX-1042).
+    var onLift: (String) -> Void = { _ in }
+    var onPressKey: (UInt16) -> Void = { _ in }
 
     init(config: AmbientConfig, defaults: AmbientConfig, weather: WeatherSettings, screen: CGSize, backingScale: Double,
          live: BrowserRules.ShowNow, thumbnails: ThumbnailStore, clips: ClipStore, tab: PanelTab) {

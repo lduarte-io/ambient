@@ -1,17 +1,15 @@
 import AmbientKit
 import SwiftUI
 
-// One scene's row in the Scenes tab, and its menu. The handle lifts the row inside the panel (a plain
-// drag gesture: a press and moves, nothing that needs force, hover or a long press — so a scripted drag
-// works as a hand's does); the "…" button opens the row's menu, drawn inside the panel. Both only under
-// All. The rest — thumbnail, minutes, switch, Play, Next — is as it was. PanelReorder.swift says what
-// each does.
+// One scene's row in the Scenes tab, and its menu. The handle lifts the row inside the panel (a press and
+// moves, nothing that needs force, hover or a long press — so a scripted drag works as a hand's does; the
+// press is followed by AppKit, keys included, RowHandle.swift); the "…" button opens the row's menu, drawn
+// inside the panel. Both only under All. The rest — thumbnail, minutes, switch, Play, Next — is as it
+// was. PanelReorder.swift says what each does.
 
 struct SceneRow: View {
     @ObservedObject var model: PanelModel
     let name: String
-    /// True while the handle's gesture runs; its end, however it ended, is heard (`handleGestureGone`).
-    @GestureState private var handleHeld = false
 
     private static let number = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1)).grouping(.never)
 
@@ -85,24 +83,18 @@ struct SceneRow: View {
         .simultaneousGesture(TapGesture().onEnded { model.select(name) })
     }
 
-    /// The handle: press and move to lift the row (only under All; hidden under a group chip).
+    /// The handle: press and move to lift the row (only under All; hidden under a group chip). The glyph is
+    /// SwiftUI's; the press is AppKit's, over it (RowHandle: the drags, the release and the key-downs read
+    /// from the app's own queue while the button is down — VX-1042).
     private func handle(_ title: String) -> some View {
         Image(systemName: "line.3.horizontal")
             .foregroundStyle(model.lift?.name == name ? .secondary : .tertiary)
             .frame(width: 22)
             .frame(maxHeight: .infinity)
-            .contentShape(Rectangle())
+            .overlay { RowHandle(model: model, name: name, enabled: model.canReorder) }
             .opacity(model.canReorder ? 1 : 0)
             .allowsHitTesting(model.canReorder)
-            .pointerStyle(model.canReorder ? .grabIdle : nil)
             .help("Drag to move \(title) in the order (Esc puts it back)")
-            .gesture(
-                DragGesture(minimumDistance: 3, coordinateSpace: .global)
-                    .updating($handleHeld) { _, held, _ in held = true }
-                    .onChanged { v in model.handleMoved(name, travel: v.translation.height, pointer: v.location) }
-                    .onEnded { v in model.handleReleased(at: v.location) }
-            )
-            .onChange(of: handleHeld) { _, held in if !held { model.handleGestureGone() } }
     }
 
     /// The scene on screen tinted; the selected row outlined; a lifted row solid, with a soft shadow, so

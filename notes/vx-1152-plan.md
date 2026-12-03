@@ -1031,8 +1031,8 @@ The tree clean and pushed at `a3d950a`. `git diff bd04e7c -- Sources/` is empty.
 
 | Piece | Status |
 |---|---|
-| C1 — VX-1042: the handle's press followed by AppKit (a tracking loop reading the drag, the release and key-downs from the app's own queue), behind the same rules; the two new log lines; the headless pins | IN-PROGRESS — the build, the pins, the README's handle paragraph |
-| C2 — C1's pins red on old by behavioural revert | NOT-STARTED |
+| C1 — VX-1042: the handle's press followed by AppKit (a tracking loop reading the drag, the release and key-downs from the app's own queue), behind the same rules; the two new log lines; the headless pins | DONE (this commit) — `swift build -c release` clean, no warning; the new pins and `BrowserRuleTests` / `NoSystemWindowsOverTheShowTests` green by `--filter` (33 tests in 4 suites). What only the screen can prove: PENDING, the orchestrator's walk |
+| C2 — C1's pins red on old by behavioural revert | NOT-STARTED — the revert is named in the next commit before it runs |
 | C3 — VX-1043: every hover hint dispositioned (dropped · accessibility only · visible), no `.help` left; the hint table | NOT-STARTED |
 | C4 — the full `swift test -c release`, the grep, the closing record | NOT-STARTED |
 

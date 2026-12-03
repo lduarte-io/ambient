@@ -31,6 +31,8 @@ extension Host {
         model.onNext = { [weak self] name in self?.toggleQueue(name, by: "panel") }
         model.onUnqueue = { [weak self] name in self?.dequeue(name, by: "panel") }
         model.onPutBack = { [weak self] name in self?.journal.line("LIFT    \(name) put back (esc)") }
+        model.onLift = { [weak self] name in self?.journal.line("LIFT    \(name) lifted") }
+        model.onPressKey = { [weak self] code in self?.journal.line("LIFT    key \(code) down during the press") }
         weather.onChange = { [weak model] service in model?.weatherStatus = service.status }
         let pane = Panel(model: model, over: window)
         pane.onClose = { [weak self] in self?.panelClosed() }

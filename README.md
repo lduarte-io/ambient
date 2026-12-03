@@ -91,10 +91,15 @@ the scene, its title and group, its own minutes on screen (empty = the usual tim
   - **the handle**: press ≡ and move — the row lifts and follows the pointer, drawn above the others with
     a soft shadow, and the other rows slide aside to open the gap where it would land; let go and it
     lands there. Esc, or letting go outside the list, puts it back; after Esc nothing more lifts or
-    lands until the button is let go and pressed again, so the release changes nothing, and the log
-    says `LIFT    NAME put back (esc)` (VX-1042, `HandlePress`). Held near the list's top or bottom
-    edge, the list scrolls under it. Half a row's travel moves it one place (`BrowserRules.landingIndex`,
-    `RowLift`, pinned);
+    lands until the button is let go and pressed again, so the release changes nothing (VX-1042,
+    `HandlePress`). Held near the list's top or bottom edge, the list scrolls under it. Half a row's
+    travel moves it one place (`BrowserRules.landingIndex`, `RowLift`, pinned). The press is followed by
+    AppKit itself (`RowHandle.swift`, `HandleTracking`): from the mouse-down to the release the handle
+    reads the drags, the release and the key-downs from the app's own event queue — no tap, no monitor
+    (rail 4) — and hands each key to the panel's own keys, so an Esc pressed mid-drag reaches the rule (a
+    SwiftUI drag gesture lost it at two live looks). The log says `LIFT    NAME lifted` as a lift begins,
+    `LIFT    key CODE down during the press` for each key-down while the press has lifted, and
+    `LIFT    NAME put back (esc)`;
   - **the row's menu**: its **…** button, or a right-click on the row — **Move to top**, **Move up**,
     **Move down**, **Move to bottom**, each greyed where it cannot apply. It is drawn inside the panel (a
     system menu opens at layer 101, beneath the show); a choice, Esc, a click elsewhere in the list,
@@ -295,7 +300,7 @@ files and `last.json`, which `--user-config` alone moves.
 
 Files the show writes, and only these: `ambient.log` in Ambient's home (one line per start, scene change, move
 — `NEXT`, `PREV`, `GOTO name`, `QUEUE name`, `UNQUEUE name`, `RESTART`, `SPEED 8x`, `ORDER`, `ROTATE`,
-`LIFT name put back (esc)` — panel
+`LIFT name lifted`, `LIFT key 53 down during the press`, `LIFT name put back (esc)` — panel
 open and close, weather answer, pause and exit, with the reason, and how a refusal's alert went (`ALERT
 dismissed`, `ALERT closed by itself`); the ON line says `opened=last|asked|order`);
 her own files in `~/Library/Application Support/Ambient/` (or the folder `--user-config` names) —

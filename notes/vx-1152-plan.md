@@ -107,6 +107,45 @@ Traps, carried into every brief:
 - **The site repo** is another project with its own rules; its `CLAUDE.md` is read first by anyone who works there, and nothing deploys.
 - Commit per piece, push after each; a LIVE STATUS section from the first commit; foreground waits only; no attribution trailer; never rewrite history.
 
+## UNIT 0 — the first live look (the orchestrator's own hands; VX-531)
+
+Run in a stage window on the coordinator's GO, under the claim it names, from the main clone (`~/dev/ambient`, which is `main`) so this worktree's build is never touched while an implementer works in it. The arms are `notes/vx-531-activation.md`'s, each with `--allow-claimant vx-1152` and `--min-idle 0`, the log read after each: the control (the terminal in front); the case (another app in front, the command from a background shell — a detached tmux and `ssh localhost`); the case with the regular activation policy; the case followed within two seconds by an Apple Event `activate`; the icon door. Every arm ends with `off` and a `status` that reads `OFF`. The record is a dated section here: one line per arm (what was in front, how it was launched, the exit code, the `DECLINE … retry-allowed=` line or `ON`). If an arm brings the show up from a background shell, that arm is Unit B's fix; if none does, the two product choices go to her.
+
+## UNIT A BRIEF — the season survives a rebuild (one implementer session; VX-1155)
+
+**Goal.** When the picture is rebuilt at a new size, the scene on screen keeps its place in its year. Three places rebuild a picture: the Mac's pixel-size change, this repo's page on a resize, and the site's page (the site is Unit F's — not touched here).
+
+**Read first, whole:** this plan to the end of this brief; `README.md` (it is the contract: "The panel", "The scene system"); `Web/README.md`; `Web/playground/README.md`; `Sources/AmbientKit/Web/WebYear.swift` and `WebShow.swift`; `Sources/AmbientKit/Scene.swift` (the Director, `rebuilt`); `Sources/Ambient/HostPanel.swift` (`rebuildPicture`); `Web/playground/src/stage.ts`.
+
+**What reading has established (verify it; say so if it is wrong):**
+- The page: `stage.ts` `refit` → `build(scene, box)` → `engine.createShow({ scene, width, height, fps, keepClear })`, carrying the speed and nothing else. The new show's year is never placed.
+- The Mac: `Host.rebuildPicture` → `Director.rebuilt(size:config:seed:)` → the scene on screen built afresh from a new seed, and so from the start of its year. She has not reported the Mac; it is the same class and is fixed here by the architect's ruling.
+- Six scenes keep a year on the Mac (valley, high-country, bonsai, tea-garden, wildflowers, city); five of them are on the web. What knows how to read and place each one's year today lives web-side, in `WebYear`.
+
+**The rules the fix must meet (the architect's; these are not the implementer's to trade away):**
+1. **The year's phase is the contract.** After a rebuild the scene stands at the phase it stood at before, for every scene that keeps a year, at every size the scene supports. While a turn of the year is under way (`seekYear`), the phase carried is the one being turned to.
+2. **No picture of another season is ever shown.** Building the new show at the start of its year and then turning it to the phase in sight is still the bug, smaller. The new picture first appears at the carried phase; until it can, the old picture stays (the page already stretches the old picture to cover the box; the Mac swaps in one transaction).
+3. **Everything else about a rebuild stays as it is.** The Mac still builds from a fresh seed and still carries the cursor, the queue and the history; a scene she has just turned off is still not brought back. **R** still begins the scene afresh from the start of its year: R asks for a new beginning, a new size does not. `go`, `next`, `prev`, a dissolve between scenes: unchanged.
+4. **One home for what a scene's year is.** How to read a scene's year and how to place it is known in exactly one place, which both the Director's rebuild and the web's seek and build use. The page-facing mapping (quarters from spring, the phases where each season reads as itself) stays the web's. No second per-scene table.
+5. **The hour of a scene's own day** (the garden, the high country, the valley, wildflowers keep a day of their own): carried where the scene has a road that places it; where it has none, the rebuild lands by the rule the turn already uses (the middle of a day) and the record says so, scene by scene. PROVISIONAL — her report names the season; the hour riding along is the architect's call and is listed for her.
+6. **The cost is measured before the road is chosen.** A run-on placement is simulation spent before the first frame. On the web no single step may exceed what a step may take today; on the Mac the swap happens on the main thread.
+
+**The order of work, with ONE return to the architect in the middle (the implementer proposes, the architect rules):**
+
+*Step 1 — pins, red on today's code, and no fix yet.* (a) A Director-level test: each of the six year scenes, run to a phase well inside a season that is not the opening one, then `rebuilt` at another size — the new Director's scene reads the same phase (state the tolerance and why). (b) A page-level test in `Web/playground/test/` against the stand-in engine: a refit that rebuilds carries the year. (c) An engine-level test in `Web/test/` for whatever the engine must newly promise — written against the proposed contract, so it may wait for step 2's ruling. Run them; record each as red on old, with the failing line.
+
+*Step 2 — the proposal, returned BEFORE any fix is built.* A short section in this file, then stop and hand back: where the one home of a scene's year lives and its shape; how the Mac's rebuild places the year, with the measured wall time of a placement for each of the six scenes at 576 × 373 and 864 × 559 (release build; the worst case, a phase late in the year); how the page's rebuild gets a show that first appears at the phase — the engine's contract change, if any, in `ambient-engine.d.ts` terms — with the measured cost per step in the module and how rule 2 holds while it runs; what happens to a rebuild that arrives during a dissolve between scenes and during a turn of the year; the hour-of-day table for rule 5; anything the reading above got wrong.
+
+*Step 3 — after the architect's ruling lands in this file:* build it; the pins go green; each pin's redness re-proved by a behavioural revert (commit first; the record names the revert before it starts and the restore is verified by `git diff`); `Web/dist` rebuilt with `Web/build.sh --opt --thumbs` exactly as the shipping build is made, and the committed page rebuilt through `Web/playground/build.sh`; README, `Web/README.md` and `Web/playground/README.md` corrected in place wherever this change makes a sentence untrue (the README's "newly seeded" passage and the Director's doc comment among them).
+
+**Evidence (the unit closes on this):**
+- `swift test -c release`: the count line, 0 failed. `node --test Web/test/` and `node --test Web/playground/test/`: the count lines. `Web/playground/build.sh --check`.
+- A headless-Chrome walk on this repo's page with the real module, served from the worktree: for each of the five web year scenes, turn the year to autumn and then to winter by its glyph; at each, resize the window twice (wider, then to a phone's shape and back) and read the season before and after from the page's own state; a still before and after each resize. Then one resize in the middle of a turn, and one in the middle of a dissolve between two scenes. A table in the record: scene × season × resize → carried or not.
+- For the Mac, without a window: a before-and-after still of a rebuilt Director for each of the six scenes at a phase in autumn (the offscreen aids or a test helper), looked at.
+- No stage, no window, no `bin/ambient install`, no `bin/ambient on`. The site repo is not opened for writing. Chrome runs headless only.
+
+**Record.** A `UNIT A — LIVE STATUS` section appended to this file at the FIRST commit and flipped with every piece (`DONE (hash)` · `IN-PROGRESS — exactly what remains` · `NOT-STARTED`; every unverified claim marked PENDING), then a closing record: the mechanism as traced, the ruling built to, the evidence lines, what is PROVISIONAL, and flags for the architect. Commit per piece and push after every commit; commits say `Part of VX-1155`; no attribution trailer; never `git add -A`. Waits are foreground only: an implementer that ends its turn "waiting on a run" has ended. The traps in "Cast and environment" bind.
+
 ## The ledger
 
 | # | Item | Status |
@@ -115,7 +154,7 @@ Traps, carried into every brief:
 | 2 | Sitting 1: D1–D4 asked and RULED (all recommended options) | DONE 2026-12-03 |
 | 3 | The stage coordinator (dec3) told of the effort and its forecast | DONE 2026-12-03 — acknowledged; both live looks logged as early requests, the post-merge install logged as hers to call. Claims are made with Variorum's `Tools/stage` by its absolute path, only on dec3's GO |
 | 4 | Unit 0 — the first live look (VX-531) | NOT STARTED |
-| 5 | Unit A — the season survives a rebuild | NOT STARTED — brief owed after sitting 1 |
+| 5 | Unit A — the season survives a rebuild | BRIEFED 2026-12-03 — the implementer's first session runs steps 1 and 2 and returns with its proposal |
 | 6 | Unit B — the command road | NOT STARTED |
 | 7 | Unit C — the panel | NOT STARTED |
 | 8 | Unit D — the heavy scenes | NOT STARTED |

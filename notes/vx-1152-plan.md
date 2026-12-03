@@ -296,7 +296,7 @@ The architect's rules for the edges:
 | 2 | Sitting 1: D1–D4 asked and RULED (all recommended options) | DONE 2026-12-03 |
 | 3 | The stage coordinator (dec3) told of the effort and its forecast | DONE 2026-12-03 — acknowledged; both live looks logged as early requests, the post-merge install logged as hers to call. Claims are made with Variorum's `Tools/stage` by its absolute path, only on dec3's GO |
 | 4 | Unit 0 — the first live look (VX-531) | DONE 2026-12-03 — did not reproduce on the present app, five arms; the record is its own section below; its disposition is hers |
-| 5 | Unit A — the season survives a rebuild | BUILT 2026-12-03 (`41763e6` … `149b9e4`), returned on R-A7 before its walk; R-A9 ruled (the cost stands). Remaining: the walk, the Mac-against-module comparison and the size sweep on the new module, one quiet-machine measurement — then the architect's own check |
+| 5 | Unit A — the season survives a rebuild | BUILT and ORCHESTRATOR-VERIFIED 2026-12-03 (`41763e6` … `6d3539b`; the verification is the file's last section). Open: the pixel-size change seen on the real screen (the second live look) and one quiet-machine measurement (PENDING, instruments ready). For the ladder |
 | 6 | Unit B — the command road and the files' home | BRIEFED 2026-12-03 |
 | 7 | Unit C — the panel | BRIEFED 2026-12-03 |
 | 8 | Unit D — the heavy scenes | BRIEFED 2026-12-03 |
@@ -655,4 +655,12 @@ The stop was the right act: the number stood above the column, and the session r
 2. The Mac-against-module comparison on the new module, and the size sweep with one addition: a `remake` at each season of each of the five year scenes at every size the sweep visits, so "no trap at any size, in any season" covers the placed build too. The hour-long soak is not needed: a show made by `createShow` is proven byte-identical and a remade one steps the same code.
 3. One measurement on a quiet machine, when one comes (the load under 5; if none comes within the session, say so and leave it PENDING with the load named): the valley's autumn build in the module at 576 × 373, and the Mac's rebuild of the valley in autumn at 576 × 373 and 864 × 559.
 4. The record's close: the LIVE STATUS flipped, the closing record's first paragraph replaced by what is now true.
+
+## UNIT A — THE ARCHITECT'S VERIFICATION (2026-12-03, by the orchestrator's own hands, after the implementer's close)
+
+- The tree clean and pushed at `6d3539b`. `swift test -c release` re-run: **854 tests in 80 suites passed** (under a load of 21). `node --test Web/test/` 31 of 31; `node --test Web/playground/test/` 86 of 86; `Web/playground/build.sh --check` clean.
+- The walk's data read (`walk.json`, 36 rows, every one carried) and four of its stills looked at by eye: the valley in autumn on a wide window and again after the resize to a phone's shape — the tree in full autumn colour in both, a new valley around it; the tea garden at night in autumn before and after a resize to a wide short window — night, the red maples and the lit window in both, the autumn glyph lit in both.
+- What this does not cover, and where it goes: the Mac's pixel-size change on the real screen (the second live look); the quiet-machine figure for the valley's autumn build (PENDING — the machine ran at a load of 20 to 110 all afternoon; `AMBIENT_REBUILD_BENCH=1 swift test -c release --filter rebuildBench` is the Mac's instrument).
+
+Unit A's record is closed for the ladder.
 

@@ -840,10 +840,10 @@ The author's word, verbatim: "I've changed your model to opus because we hit the
 
 | piece | state |
 |---|---|
-| 1. the class sweep (below) | written by reading (commit 4ede3b9); the SceneSizeTests probe run (below); the LOSES rows' red-on-old PENDING |
-| 2. the forced-writer reproduction | built: `SharedEnvironmentRaceTests` — green with the door, 1.27 s for its five cases (`--filter`, load 4.6); red on old PENDING |
+| 1. the class sweep (below) | written by reading (commit 4ede3b9); the SceneSizeTests probe run (below); every LOSES row red on old (R1) |
+| 2. the forced-writer reproduction | built: `SharedEnvironmentRaceTests` — green with the door, 1.27 s for its five cases (`--filter`, load 4.6); red on old (R1) |
 | 3. the fix (test-side) | built: the `.sharedEnvironment` trait and its door (`SharedEnvironmentTrait.swift`), on the seven sites the sweep names |
-| evidence: red on old by behavioural revert, green after | the revert NAMED (below), not yet run |
+| evidence: red on old by behavioural revert, green after | DONE (below): R1 red three runs of three, every case red in each; restored, `git diff` empty, green three of three |
 | evidence: three full `swift test -c release` runs, 0 issues, load named | PENDING |
 
 **The behavioural revert, named before it starts (R1, on `83d5d2f`):** `SharedEnvironmentDoor.hold` runs its body
@@ -851,6 +851,23 @@ without entering or leaving the door, so the door excludes nothing — today's b
 and for the pin's two sides alike (`hasWaiters` then never sees anyone, so the pin's writer writes until the reader
 ends). The pin runs under it with `--filter SharedEnvironmentRaceTests`, three times; then the line is restored,
 `git diff` must be empty, and the pin runs again.
+
+**R1's result** (`swift test -c release --filter SharedEnvironmentRaceTests`; issues per case, from the logs):
+
+| run (load) | remakeTwins (`WebRemakeTests.swift:94`) | fixedSeedTwins (`WebGlueTests.swift:92`) | cityBillboard (`:137` …) | boxToKeepClear (`:392` …) | placingInitialiser (`SeasonRebuildTests.swift:350`) | total |
+|---|---|---|---|---|---|---|
+| R1 run 1 (2.34) | 37 | 72 | 2 | 21 | 16 | 149 issues, red |
+| R1 run 2 (2.85) | 48 | 72 | 2 | 15 | 17 | 154 issues, red |
+| R1 run 3 (3.27) | 48 | 48 | 4 | 19 | 17 | 136 issues, red |
+| restored, run 1 (3.17) | 0 | 0 | 0 | 0 | 0 | passed, 1.44 s |
+| restored, run 2 (13.02) | 0 | 0 | 0 | 0 | 0 | passed, 1.60 s |
+| restored, run 3 (13.10) | 0 | 0 | 0 | 0 | 0 | passed, 1.37 s |
+
+Every case red in every reverted run, at the very assertions that recorded the original failure (`WebRemakeTests.swift:94`)
+and the ones the sweep named: the twins' frames, the billboard's hour and minute and the zone left behind (`:137`,
+`:138`, `:139`, `:141`), the box (made with it, let go after the call, kept through the season, restarted, entered by
+`go`: `:392`, `:393`, `:398`, `:401`, `:418`, `:427`, `:428`), the placing initialiser's pixels. Restored: the line put
+back, `git diff` empty (0 lines), green three of three.
 
 **What the fix is.** `Tests/AmbientKitTests/SharedEnvironmentTrait.swift`: a Swift Testing trait, `.sharedEnvironment`
 (`TestTrait`, `SuiteTrait`, `TestScoping`, recursive), whose scope holds one process-wide door,

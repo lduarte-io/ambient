@@ -297,8 +297,9 @@ The architect's rules for the edges:
 | 3 | The stage coordinator (dec3) told of the effort and its forecast | DONE 2026-12-03 — acknowledged; both live looks logged as early requests, the post-merge install logged as hers to call. Claims are made with Variorum's `Tools/stage` by its absolute path, only on dec3's GO |
 | 4 | Unit 0 — the first live look (VX-531) | DONE 2026-12-03 — did not reproduce on the present app, five arms; the record is its own section below; its disposition is hers |
 | 5 | Unit A — the season survives a rebuild | BUILT and ORCHESTRATOR-VERIFIED 2026-12-03 (`41763e6` … `6d3539b`; the verification is the file's last section). Open: the pixel-size change seen on the real screen (the second live look) and one quiet-machine measurement (PENDING, instruments ready). For the ladder |
-| 6 | Unit B — the command road and the files' home | BRIEFED 2026-12-03 |
-| 7 | Unit C — the panel | BRIEFED 2026-12-03 |
+| 6 | Unit B — the command road and the files' home | BUILT and ORCHESTRATOR-VERIFIED 2026-12-03 (`6fc3a30` … `439aaa7`). Open: `--stage-dir` and the app's home seen end to end only on a screen (the second live look covers `--stage-dir`; the home without `~/.variorum` cannot be seen on her Macs). For the ladder |
+| 7 | Unit C — the panel | BRIEFED 2026-12-03 — next |
+| 7a | F-A1 — `WebRemakeTests` races other suites on the process-wide environment (found by the architect's run; the section below) | OPEN — a small fix session before Unit C |
 | 8 | Unit D — the heavy scenes | BRIEFED 2026-12-03 |
 | 9 | Unit E — the download | BRIEFED 2026-12-03 |
 | 10 | Unit F — the site | NOT STARTED |
@@ -804,3 +805,31 @@ Built to the brief's four pieces. Every claim not yet re-run in this session is 
 3. **The pre-push guard's starter** (`bin/githooks/private-tokens.example`: `mkdir -p ~/.variorum && cp …`) makes `~/.variorum` on a contributor's Mac and so moves Ambient's four files there from the next launch — the ruling's own consequence, and rule 2 keeps the list out of this; the README says so in one parenthesis. The example's pointer (AGENTS.md, "The files") still lands on the heritage paragraph.
 4. **The app's side of the stranger's path is not seen live.** Her Macs both have `~/.variorum`, so the second live look sees parity only. Seeing a show write into `~/Library/Application Support/Ambient/` would take a macOS user account without the folder (or a Mac without it); it is hers to say whether that look is wanted. Unit E's first-open rule reads both homes through `AmbientHome.variorumFolder` / `ownFolder`.
 5. **Two homes, one source of the home directory each:** the road reads `$HOME`, the app `FileManager.homeDirectoryForCurrentUser` — the same in every real launch (the existing code had the same split for the lock and the files).
+
+## THE ORCHESTRATOR CHANGES MODEL (2026-12-03, afternoon)
+
+The author's word, verbatim: "I've changed your model to opus because we hit the Fable limit - continue your work. Opus only reviews are fine." From here the orchestrator is Opus. The cast below it was already Opus (her ticket word, "opus subagents for all of it"), so the implementers and the `opus-reviewer` ladder are unchanged. Nothing in this effort touches a seam that would call for a Fable review.
+
+## UNIT B — THE ARCHITECT'S VERIFICATION AND DISPOSITIONS (2026-12-03)
+
+**Verified by the orchestrator's own hands:** the tree clean and pushed at `439aaa7`; `git diff --stat 479e145 -- Tests/` shows four added files and nothing else, and `--diff-filter=M` over `Tests/` lists nothing, so the existing suites pass unmodified (rule 6's parity proof); run by hand, `bin/ambient clip koi --seconds` gives `ambient clip: --seconds needs a number` and exit 2, `bin/ambient on --sene x` gives `ambient on: unknown argument '--sene' (ambient help lists its options)` and exit 2, `bin/ambient help` exits 0; the app's side (`Sources/Ambient/main.swift`, `Options.home`) read. `swift test -c release`: 872 tests in 81 suites, **1 issue** — `WebRemakeTests.theShowARemakeIsAskedOfIsUntouched` (Unit A's), F-A1 below; that suite alone passed five runs of five.
+
+**Dispositions of Unit B's readings and flags:**
+- Reading 1 (the verbs whose documented exits have no usage code keep ignoring extra words): ACCEPTED — an `off` that refused over a stray word would leave the show over a screen an agent needs.
+- Readings 2–5 (stale files tidied in both homes; a show found by name gets its request in this run's home; a symlink to a directory counts as having `.variorum`; a relative `--stage-dir` made absolute): ACCEPTED as built and pinned.
+- Flag 2 (a refusal's quoted log line can be missed if `~/.variorum` appears in the instant between the road's choice and the launch): ACCEPTED, unpinned; the refusal and its exit are right either way.
+- Flag 3 (the guard's starter step creates `~/.variorum`, so a contributor's Ambient files move there from the next launch): ACCEPTED — that is the ruling working as she worded it ("anyone who set up the stage-claim convention"); the README says so.
+- Flag 4 (the app writing into Ambient's own folder cannot be seen live on her Macs, both of which have `~/.variorum`): listed for her as optional — a macOS user account without the folder would show it; not owed.
+- Flag 5 (the road reads `$HOME`, the app `homeDirectoryForCurrentUser`): ACCEPTED, pre-existing, and they agree in every real launch.
+- The proposed refusal wordings: ACCEPTED as the road's own voice (they are a tool's usage lines, not her prose). Listed in the handoff for her look all the same.
+
+## F-A1 — `WebRemakeTests` races other suites on the process-wide environment (2026-12-03)
+
+**What happened:** the architect's full `swift test -c release` at `439aaa7` recorded one issue, `WebRemakeTests.swift:94`, in `theShowARemakeIsAskedOfIsUntouched` (two twin shows stepped side by side, their frames compared). Unit A's own full run and the architect's earlier one passed; the suite alone passed five times of five.
+
+**The mechanism, traced by reading:** `WebShow.pinned` (`Sources/AmbientKit/Web/WebShow.swift`) writes the process-wide `AmbientEnvironment.shared` — `realNow`, `now`, the zone, the clock style — for the length of each step and lets it follow the machine again after. Swift Testing runs suites in parallel; `.serialized` orders tests only inside one suite. `SceneTests`, `WildflowersTests` and `BigSurTests` write the same shared object, and every Director-driven test reads it. A write from another suite in the middle of one twin's step makes the two twins read different clocks, and a scene that draws from the clock (koi-color's light, the city's sky and board, the valley's day) renders a different frame. In a browser the module is single-threaded and nothing else writes the environment, so this is a test-only race; but it makes the suite red at random, which will cost every later unit its evidence.
+
+**Not yet known:** whether older suites that compare twin shows or pin the shared clock (`WebGlueTests` among them) carry the same race and have simply not lost it yet. The fix session's first act is that sweep.
+
+**The fix goes to a small, separate implementer session** (one piece, not a unit), briefed by this section: first the class sweep (every test that reads or writes `AmbientEnvironment.shared`, directly or through a show or a Director, × whether it can lose to a parallel writer — a table, FIXED-with-pin or SAFE-with-mechanism); then a deterministic reproduction that is red on today's code (a test that writes the shared environment from another task while twins step, so the race is forced rather than waited for); then the fix, test-side unless the sweep shows a product path where two threads can step shows at once (none is known: the Mac host steps one Director on the main thread, the clip helper is its own process). The likely shape is one cross-suite serialization for every suite that touches the shared environment — the implementer proposes, and returns before building if the fix would touch `Sources/`. Evidence: the reproduction red on old and green after; then three full `swift test -c release` runs in a row, 0 issues, with the load named.
+

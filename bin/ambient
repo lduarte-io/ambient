@@ -28,7 +28,7 @@
 #   ambient list                         the scenes in the play order: group, kind, weight, minutes, from
 #                                        the config on would run (named first: the installed app's or the
 #                                        repo's) with hers over it
-#   ambient log                          the last lines of ~/.variorum/ambient.log (why it came and went)
+#   ambient log                          the last lines of the show's log (why it came and went)
 #   ambient build                        (re)build the repo's own bundle (what on runs when nothing is
 #                                        installed); left as it is while a show runs from it
 #   ambient which                        the bundle on would run, "installed PATH" or "repo PATH";
@@ -43,16 +43,18 @@
 #   ambient install                      build, sign and copy Ambient.app to /Applications, with a
 #                                        shortcut on the Desktop (refuses while Ambient is running)
 #
-# prev, scene and queue reach the show by one line in ~/.variorum/ambient.ask (written atomically; the
-# show reads and removes it within about a quarter of a second; an unknown scene is logged and dropped).
+# prev, scene and queue reach the show by one line in ambient.ask, beside its state file (written
+# atomically; the show reads and removes it within about a quarter of a second; an unknown scene is logged
+# and dropped).
 #
 # Once up, only Esc ends the show (Space or → = the next scene, ← the one before, ↑ ↓ the speed, Tab or G
 # = the scenes, ⌘, or S = settings, R = the scene afresh; README has the whole table). It also quits ITSELF
 # within ~0.3 s of a non-HOLD stage claim, and Variorum's Tools/stage claim also stops it synchronously
 # for any non-HOLD reason (on a Mac without that tool, the poll is all that takes it down). Its process is
-# "Ambient" — never "Variorum", so the coordinator's instance checks never see it. It writes
-# ~/.variorum/ambient.log, ~/.variorum/ambient.state and, while it is refusing to start,
-# ~/.variorum/ambient.refusing; this script writes ~/.variorum/ambient.ask; never stage.log.
+# "Ambient" — never "Variorum", so the coordinator's instance checks never see it. It writes ambient.log,
+# ambient.state and, while it is refusing to start, ambient.refusing, in Ambient's home: ~/.variorum where
+# that is a directory, else ~/Library/Application Support/Ambient (README, "Ambient's home"); this script
+# writes ambient.ask beside the state file; never stage.log.
 
 set -uo pipefail
 
@@ -80,10 +82,23 @@ if [ -n "${AMBIENT_TEST_BIN:-}" ]; then ICNS="$HOME/AppIcon.icns"; fi
 if [ -n "${AMBIENT_TEST_APPLICATIONS:-}" ]; then INSTALLED="$AMBIENT_TEST_APPLICATIONS/$NAME.app"; fi
 LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 CONFIG="$REPO/ambient.json"
-STATE="$HOME/.variorum/ambient.state"
-ASK="$HOME/.variorum/ambient.ask"     # prev | scene NAME | queue NAME, one line, for the running show
-REFUSING="$HOME/.variorum/ambient.refusing" # PID= of an Ambient refusing to start (VX-1001)
-LOG="$HOME/.variorum/ambient.log"
+# Ambient's home (D4; README, "Ambient's home"): the folder of the show's own four files — ambient.log,
+# ambient.state, and beside the state file ambient.ask (prev | scene NAME | queue NAME, one line, for the
+# running show) and ambient.refusing (PID= of an Ambient refusing to start, VX-1001). ~/.variorum where that
+# is a directory, else Ambient's own folder beside its config: the app's AmbientHome is the same rule, and
+# the show decides by it once, at launch, while this road decides at each run. The folder can appear while
+# a show is up (someone sets up a claim), so the road reads BOTH homes before it concludes no show is up,
+# writes a request beside the state file of the show it found, and reads the other home's log when this
+# one has none; the show itself writes only where it decided.
+if [ -d "$HOME/.variorum" ]; then
+  AMBIENT_HOME="$HOME/.variorum"; OTHER_HOME="$HOME/Library/Application Support/Ambient"
+else
+  AMBIENT_HOME="$HOME/Library/Application Support/Ambient"; OTHER_HOME="$HOME/.variorum"
+fi
+HOMES=("$AMBIENT_HOME" "$OTHER_HOME") # this run's home first
+LOG="$AMBIENT_HOME/ambient.log"
+# The default lock is not one of Ambient's files and never moves: ~/.variorum/stage.d on every Mac (on one
+# without the folder, the stage is simply free), or the lock `on --stage-dir DIR` names.
 LOCK="$HOME/.variorum/stage.d"
 
 # This file's header, the road's whole usage: printed only when it is asked for (help, -h, --help) or the
@@ -100,16 +115,33 @@ is_named() {
   return 1
 }
 is_ambient() { is_named "$NAME" "$1"; }
-# The pid this home's state file names, printed only while the file COUNTS (L2-4): while that pid is a
-# live Ambient, or the old StageAmbient, which writes the same file. A file naming anything else — a pid
-# reused by another program after a crash, the hook's KILL or a reboot, or no pid at all — is stale: it is
-# as if there were no file, and on and off remove it (clear_stale_state).
-state_pid() {
+# The pid state file $1 names, printed only while the file COUNTS (L2-4): while that pid is a live
+# Ambient, or the old StageAmbient, which writes the same file. A file naming anything else — a pid reused
+# by another program after a crash, the hook's KILL or a reboot, or no pid at all — is stale: it is as if
+# there were no file, and on and off remove it (clear_stale_state).
+counts() {
   local p
-  [ -f "$STATE" ] || return 1
-  p=$(sed -n 's/^PID=//p' "$STATE" 2>/dev/null)
+  [ -f "$1" ] || return 1
+  p=$(sed -n 's/^PID=//p' "$1" 2>/dev/null)
   case "$p" in (''|*[!0-9]*) return 1 ;; esac
   if is_named "$NAME" "$p" || is_named "$OLD_NAME" "$p"; then echo "$p"; return 0; fi
+  return 1
+}
+# The pid the state file names that counts, in this run's home or else the other (Ambient's home, above).
+state_pid() {
+  local h p
+  for h in "${HOMES[@]}"; do
+    if p=$(counts "$h/ambient.state"); then echo "$p"; return 0; fi
+  done
+  return 1
+}
+# The state file, in either home, whose PID= line names pid $1 (this run's home first): where the show's
+# scene and speed are read, and beside which a request to it is written.
+state_file_of() {
+  local h
+  for h in "${HOMES[@]}"; do
+    if grep -q "^PID=$1$" "$h/ambient.state" 2>/dev/null; then echo "$h/ambient.state"; return 0; fi
+  done
   return 1
 }
 # True when pid $1 runs from one of the two bundles this road itself launches (L2-3): the installed app or
@@ -124,43 +156,49 @@ road_bundle() {
   fi
   [ "$exe" = "$INSTALLED/Contents/MacOS/$NAME" ] || [ "$exe" = "$APP/Contents/MacOS/$NAME" ]
 }
-# The pid ambient.refusing names (VX-1001): an Ambient that is refusing to start and is still here — the
-# icon door's one alert ("The stage is in use") waits for her OK, all the while an Ambient running from the
-# installed bundle with no state file. The app writes it as it begins to refuse and removes it as it goes.
+# The pid refusal mark $1 (ambient.refusing) names (VX-1001): an Ambient that is refusing to start and is
+# still here — the icon door's one alert ("The stage is in use") waits for her OK, all the while an Ambient
+# running from the installed bundle with no state file. The app writes it as it begins to refuse and
+# removes it as it goes.
 refusing_pid() {
   local p
-  [ -f "$REFUSING" ] || return 1
-  p=$(sed -n 's/^PID=//p' "$REFUSING" 2>/dev/null | head -1)
+  [ -f "$1" ] || return 1
+  p=$(sed -n 's/^PID=//p' "$1" 2>/dev/null | head -1)
   case "$p" in (''|*[!0-9]*) return 1 ;; esac
   echo "$p"
 }
-# The show (M1): the pid this home's state file names, while that pid is a live Ambient — the file is the
-# truth whenever it counts (state_pid), so a process named Ambient under another home is never taken for
-# this home's show (and a file naming the old StageAmbient means no show of ours). Only with no state file
-# that counts (a show still coming up, one whose file is gone, a stale file) does it fall back to the name,
-# and then only to an Ambient running from a bundle this road launches (road_bundle) that is not refusing
-# to start (refusing_pid, VX-1001).
+# The show (M1): the pid a state file names, in this run's home or else the other, while that pid is a live
+# Ambient — the file is the truth whenever it counts (state_pid), so a process named Ambient under another
+# HOME is never taken for this HOME's show (and a file naming the old StageAmbient means no show of ours).
+# Only with no state file that counts in either home (a show still coming up, one whose file is gone, a
+# stale file) does it fall back to the name, and then only to an Ambient running from a bundle this road
+# launches (road_bundle) that no refusal mark in either home names (refusing_pid, VX-1001).
 pid_of() {
-  local p skip
+  local p skip=" " h r
   if p=$(state_pid); then
     if is_ambient "$p"; then echo "$p"; fi
     return 0
   fi
-  skip=$(refusing_pid) || skip=""
+  for h in "${HOMES[@]}"; do
+    if r=$(refusing_pid "$h/ambient.refusing"); then skip="$skip$r "; fi
+  done
   for p in $(pgrep -x "$NAME" 2>/dev/null || true); do
-    [ -n "$skip" ] && [ "$p" = "$skip" ] && continue
+    case "$skip" in *" $p "*) continue ;; esac
     if road_bundle "$p"; then echo "$p"; return 0; fi
   done
   return 0
 }
 
-# A state file that counts is never removed from here; a stale one is (state_pid). So with a refusal mark:
-# one whose pid is no live Ambient is stale (a refusal that died before tidying, a pid since reused).
+# A state file that counts is never removed from here; a stale one is (counts), in either home: it is no
+# one's. So with a refusal mark: one whose pid is no live Ambient is stale (a refusal that died before
+# tidying, a pid since reused).
 clear_stale_state() {
-  local r
-  if r=$(refusing_pid) && ! is_ambient "$r"; then rm -f "$REFUSING"; fi
-  [ -f "$STATE" ] || return 0
-  state_pid >/dev/null || rm -f "$STATE"
+  local h r
+  for h in "${HOMES[@]}"; do
+    if r=$(refusing_pid "$h/ambient.refusing") && ! is_ambient "$r"; then rm -f "$h/ambient.refusing"; fi
+    [ -f "$h/ambient.state" ] || continue
+    counts "$h/ambient.state" >/dev/null || rm -f "$h/ambient.state"
+  done
 }
 
 # P-997-4 (PROVISIONAL): which bundle `on` runs. The INSTALLED app when it is there and is ours (its bundle
@@ -316,33 +354,37 @@ build() {
 }
 
 status_line() {
-  local pid scene since
+  local pid scene since state
   pid=$(pid_of)
   if [ -z "$pid" ]; then echo "OFF"; return; fi
   # The scene, since and speed only from a file that names this show; a stale file's are another show's.
   # The SPEED line is there only while the scenes run at another speed than 1x.
   local speed=""
-  if grep -q "^PID=$pid$" "$STATE" 2>/dev/null; then
-    scene=$(sed -n 's/^SCENE=//p' "$STATE" 2>/dev/null)
-    since=$(sed -n 's/^SINCE=//p' "$STATE" 2>/dev/null)
-    speed=$(sed -n 's/^SPEED=//p' "$STATE" 2>/dev/null | head -1)
+  if state=$(state_file_of "$pid"); then
+    scene=$(sed -n 's/^SCENE=//p' "$state" 2>/dev/null)
+    since=$(sed -n 's/^SINCE=//p' "$state" 2>/dev/null)
+    speed=$(sed -n 's/^SPEED=//p' "$state" 2>/dev/null | head -1)
   fi
   case "$speed" in (''|1) speed="" ;; (*) speed=" speed=${speed}x" ;; esac
   echo "RUNNING scene=${scene:-?} pid=$pid since=${since:-?} bundle=$(bundle_of "$pid")$speed"
 }
 
-# One request to the running show (prev | scene NAME | queue NAME): one line in $ASK, written whole (a
-# temporary file moved into place) so the show never reads half of it. A request the show has not taken
-# yet is given about a second and a half to be taken first, so two asks in a row both land. With no show
-# up nothing is written: a request lying there would be no one's.
+# One request to the running show (prev | scene NAME | queue NAME): one line in ambient.ask beside the
+# state file of the show it found — in whichever home that show decided on — written whole (a temporary
+# file moved into place) so the show never reads half of it. A show found by its name alone, still coming
+# up, has written no state file yet: it is writing it in this run's home, by the same rule. A request the
+# show has not taken yet is given about a second and a half to be taken first, so two asks in a row both
+# land. With no show up nothing is written: a request lying there would be no one's.
 ask() { # $1 = the verb's word for the output, $2 = the line
-  local pid tmp t0
+  local pid tmp t0 state request
   pid=$(pid_of)
   if [ -z "$pid" ]; then echo "AMBIENT OFF — nothing to ask"; exit 0; fi
-  mkdir -p "$(dirname "$ASK")" || exit 1
-  t0=$(ms); while [ -e "$ASK" ] && [ $(( $(ms) - t0 )) -lt 1500 ]; do sleep 0.05; done
-  tmp="$ASK.$$"
-  printf '%s\n' "$2" > "$tmp" && mv -f "$tmp" "$ASK" || { rm -f "$tmp"; echo "AMBIENT ASK FAILED — $ASK could not be written"; exit 1; }
+  if state=$(state_file_of "$pid"); then request="$(dirname "$state")/ambient.ask"
+  else request="$AMBIENT_HOME/ambient.ask"; fi
+  mkdir -p "$(dirname "$request")" || exit 1
+  t0=$(ms); while [ -e "$request" ] && [ $(( $(ms) - t0 )) -lt 1500 ]; do sleep 0.05; done
+  tmp="$request.$$"
+  printf '%s\n' "$2" > "$tmp" && mv -f "$tmp" "$request" || { rm -f "$tmp"; echo "AMBIENT ASK FAILED — $request could not be written"; exit 1; }
   echo "AMBIENT $1 — asked (pid $pid)"
 }
 
@@ -427,8 +469,7 @@ case "$cmd" in
     t0=$(ms)
     while [ $(( $(ms) - t0 )) -lt 10000 ]; do
       pid=$(pid_of)
-      if [ -n "$pid" ] && [ -f "$STATE" ] && grep -q "^PID=$pid$" "$STATE" 2>/dev/null \
-         && ! grep -q '^WINDOW=0$' "$STATE"; then
+      if [ -n "$pid" ] && state=$(state_file_of "$pid") && ! grep -q '^WINDOW=0$' "$state"; then
         echo "AMBIENT ON — $(status_line)"
         exit 0
       fi
@@ -506,7 +547,8 @@ case "$cmd" in
     ;;
 
   log)
-    tail -20 "$LOG" 2>/dev/null || echo "(no ambient log yet)"
+    # This run's home's log; where it has none, the other home's (a show that decided before the flip).
+    tail -20 "$LOG" 2>/dev/null || tail -20 "$OTHER_HOME/ambient.log" 2>/dev/null || echo "(no ambient log yet)"
     ;;
 
   build)

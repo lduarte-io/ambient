@@ -111,16 +111,25 @@ its lock is.
 | path | what |
 |---|---|
 | `~/.variorum/stage.d/claim` | the stage claim (above); Ambient only reads it |
-| `~/.variorum/ambient.state` | the running show: its pid, scene, start and window; removed when it exits |
-| `~/.variorum/ambient.log` | one line per start, scene change and exit, with the reason |
-| `~/.variorum/ambient.ask` | one request from `prev`, `scene` or `queue`, taken and removed by the show |
-| `~/.variorum/ambient.refusing` | the pid of an Ambient that is refusing to start, while it does |
+| `ambient.state` in Ambient's home | the running show: its pid, scene, start and window; removed when it exits |
+| `ambient.log` in Ambient's home | one line per start, scene change and exit, with the reason (`bin/ambient log` shows the last lines) |
+| `ambient.ask` in Ambient's home | one request from `prev`, `scene` or `queue`, taken and removed by the show |
+| `ambient.refusing` in Ambient's home | the pid of an Ambient that is refusing to start, while it does |
 | `~/Library/Application Support/Ambient/` | your own settings (`config.json`, only what differs from the defaults), the weather choices, the last scene |
 | `~/Movies/Ambient/` | clips, when you save one |
 
-Why `~/.variorum`: Ambient grew out of the screen show of another project, Variorum, whose stage tool keeps
-its lock in that folder and stops the show when a claim is made. Ambient shares the folder so that tool can
-find it, and the name stayed. Nothing in it belongs to Variorum, and you need nothing of Variorum's.
+**Ambient's home** is the folder of its own four files. On a Mac that has `~/.variorum` it is `~/.variorum`;
+on a Mac without it, it is `~/Library/Application Support/Ambient/`, beside your settings. The show decides
+when it starts, and `bin/ambient` by the same rule each time it runs. Setting up a claim (above) makes
+`~/.variorum`, and from the show's next start its four files join the lock there; until then `bin/ambient`
+finds a show that is already up in either folder. The lock itself never moves: it is `~/.variorum/stage.d`
+(or your `--stage-dir`) whether or not the folder exists.
+
+Why `~/.variorum`: the name is Variorum's because the show began there, as the screen show of another
+project, Variorum, whose stage tool keeps its lock in that folder and stops the show when a claim is made.
+Ambient keeps its files beside that lock only where the folder already is, so that tool can find the
+show; a Mac that never had the folder never gets it from Ambient. Nothing in it belongs to Variorum, and you
+need nothing of Variorum's.
 
 ## Paste this into your agent's instructions
 

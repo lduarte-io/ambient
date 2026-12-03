@@ -228,7 +228,7 @@ bin/ambient prev          # dissolve to the scene before (shuffled: the one show
 bin/ambient scene NAME    # dissolve to that scene now, on or off; the order goes on from it
 bin/ambient queue NAME    # play that scene next, after any already queued
 bin/ambient list          # the scenes in the play order: group, kind, weight, minutes, from the config on would run (named first) with hers over it
-bin/ambient log           # why it came and went (~/.variorum/ambient.log; the ON line names the bundle)
+bin/ambient log           # why it came and went (the show's log, in Ambient's home; the ON line names the bundle)
 bin/ambient build         # (re)build the repo's own bundle, .build/Ambient.app
 bin/ambient which         # the bundle on would run — "installed PATH" or "repo PATH"; runs nothing
 bin/ambient clip NAME [--seconds S] [--speed N] [--size small|medium|large|4k] [--fps 30|60]
@@ -254,7 +254,7 @@ its own bundled config, so there is nothing to build and no SwiftPM lock to wait
 is what `install` last put there; only when nothing of ours is installed does it build the package,
 assemble `.build/Ambient.app` (ad-hoc signed) and run that, with the repo's `ambient.json`. Either way it
 launches through LaunchServices with `--command`, so the show outlives the calling shell and knows which
-door it came by. The show it then knows is the pid `~/.variorum/ambient.state` names (rail 1).
+door it came by. The show it then knows is the pid its state file names (Ambient's home, below; rail 1).
 `on` says ON only once the app has written its state file, which it does only once it is truly up
 (visible, active, cursor hidden); a show that never gets there is taken down and `on` exits 1. It refuses
 while the old `StageAmbient` is up. Exit codes: `on` 0 up or already on, 1 refused, 2 usage; `off` 0, or 1
@@ -263,8 +263,8 @@ stdout naming the verb and what was wrong (`ambient on: unknown argument '--sene
 options)`), exit 2; the whole usage is printed only when asked for — `bin/ambient help`, `-h` or
 `--help`, exit 0 — or after an unknown verb.
 
-`prev`, `scene NAME` and `queue NAME` reach the running show by one line in `~/.variorum/ambient.ask`
-(beside the state file, under the same HOME), written whole — a temporary file moved into place — so the
+`prev`, `scene NAME` and `queue NAME` reach the running show by one line in `ambient.ask`, beside the
+state file of the show the road found (Ambient's home, below), written whole — a temporary file moved into place — so the
 show never reads half of one. The show looks for it where it looks at the stage claim, four times a
 second, takes it (moved aside, read, removed) and does what it says; an unknown request or a scene no one
 has is logged (`ASK`, `GOTO`, `QUEUE`) and dropped. A `prev` taken while a dissolve is under way (or,
@@ -279,7 +279,21 @@ request's grammar is `AskFile`, pinned.
 `status` adds ` speed=8x` (the state file's `SPEED=` line) only while the scenes run at another speed than
 1×; at 1× its line is exactly what it always was.
 
-Files the show writes, and only these: `~/.variorum/ambient.log` (one line per start, scene change, move
+**Ambient's home** (D4, `notes/vx-1152-plan.md`) is the one folder of the show's own four files: its log
+`ambient.log`, its state file `ambient.state`, and beside the state file the road's request `ambient.ask`
+and a refusal's mark `ambient.refusing`. On a Mac that has `~/.variorum` — the stage-claim convention's
+folder (AGENTS.md, "Claims"): hers, or anyone's who set the convention up — it is `~/.variorum`, where
+these files have always been. On a Mac without it, it is Ambient's own folder,
+`~/Library/Application Support/Ambient/`, beside the config. The show decides once, at launch
+(`AmbientHome`, pinned); `bin/ambient` keeps the same rule at every run. The folder can appear while a show
+is up (someone sets up a claim, or a private token list for the pre-push guard, below), so from the next
+launch the four files join it; meanwhile the road looks in both homes before it concludes no show is up,
+writes a request beside the state file of the show it found, and reads the other home's log where this
+one has none. A Mac that never had `~/.variorum` never gets it from Ambient. Two things never move with
+the home: the default lock, `~/.variorum/stage.d` on every Mac (rail 2), and the config with its weather
+files and `last.json`, which `--user-config` alone moves.
+
+Files the show writes, and only these: `ambient.log` in Ambient's home (one line per start, scene change, move
 — `NEXT`, `PREV`, `GOTO name`, `QUEUE name`, `UNQUEUE name`, `RESTART`, `SPEED 8x`, `ORDER`, `ROTATE`,
 `LIFT name put back (esc)` — panel
 open and close, weather answer, pause and exit, with the reason, and how a refusal's alert went (`ALERT
@@ -287,14 +301,14 @@ dismissed`, `ALERT closed by itself`); the ON line says `opened=last|asked|order
 her own files in `~/Library/Application Support/Ambient/` (or the folder `--user-config` names) —
 `config.json` when she changes a setting, `weather.json` when she changes the weather,
 `weather-reading.json` when it asks for the weather she turned on (above), and `last.json`, the scene on
-screen when the show last ended cleanly (below); `~/.variorum/ambient.state` (pid, scene, since, window
+screen when the show last ended cleanly (below); `ambient.state` in Ambient's home (pid, scene, since, window
 number, and the speed while it is not 1×; removed on exit only by the process its `PID=` line names — so
 a second Ambient refusing "already running" leaves the running show's file alone — and never by
 `bin/ambient` while the process it names is a live Ambient, since the old StageAmbient wrote the same
-file too; `StateFile`); and `~/.variorum/ambient.refusing` (`PID=` of a process that is refusing to start — while
+file too; `StateFile`); and `ambient.refusing` beside it (`PID=` of a process that is refusing to start — while
 the icon door's one alert is up, say — so the road never takes it for the show; removed by that process
-as it goes, VX-1001, `RefusalMark`). It reads and removes `~/.variorum/ambient.ask`, which `bin/ambient`
-writes. Never `stage.log`, which is `Tools/stage`'s own. The icon door writes the same files. Its clip
+as it goes, VX-1001, `RefusalMark`). It reads and removes `ambient.ask` beside its state file, which
+`bin/ambient` writes. Never `stage.log`, which is `Tools/stage`'s own. The icon door writes the same files. Its clip
 helper writes `~/Movies/Ambient/` (made when the first clip is saved): one `<scene>-<yyyy-MM-dd-HHmmss>.mp4`
 per clip, never over an existing file, and while it writes, a hidden partial file beside it, removed when
 the clip is saved or cancelled (`ClipName`, `MovieWriter`).
@@ -333,8 +347,8 @@ and only Esc ends the show.
 If you will push from your clone, turn on the pre-push guard once, in that clone: `bin/install-githooks`
 (`--check` says whether it is on). Before every push it scans what the push would publish — the lines its
 commits add, their messages, authors and new file names — with gitleaks (`brew install gitleaks`), and
-with your own private token list when `~/.variorum/private-tokens.txt` exists, and refuses a push that
-would publish a match. What the remote already holds is not judged again once your clone has fetched it:
+with your own private token list when `~/.variorum/private-tokens.txt` exists (making `~/.variorum` for it
+makes that folder Ambient's home too, above), and refuses a push that would publish a match. What the remote already holds is not judged again once your clone has fetched it:
 the guard asks the remote itself at every push (a second connection after git's own) and leaves out the
 history your clone shares with it. A clone behind its remote (another clone pushed, a pull request
 merged) lacks the remote's newest commits, so the history under them is judged again, and a refusal then
@@ -347,12 +361,12 @@ and `bin/githooks/test.sh` tests it.
 
 1. **Never "Variorum".** The process and app are `Ambient`, bundle id `io.lduarte.Ambient`, so
    `pgrep -lx Variorum` never sees it. The offscreen aids are separate executables with their own names
-   (`AmbientRender`, `AmbientIcon`). The show is found by the pid `~/.variorum/ambient.state` names, while
-   that pid is a live `Ambient`. A state file whose pid is no live `Ambient` or `StageAmbient` (a pid reused
+   (`AmbientRender`, `AmbientIcon`). The show is found by the pid its state file (`ambient.state`, in
+   Ambient's home, above) names, while that pid is a live `Ambient`. A state file whose pid is no live `Ambient` or `StageAmbient` (a pid reused
    by another program after a crash or a reboot) is stale: it is as if there were none, and `on` and `off`
    remove it. Only with no state file that counts does `bin/ambient` fall back to the name, and then
    only to an `Ambient` running from one of the two bundles it launches itself, `/Applications/Ambient.app`
-   or the repo's `.build/Ambient.app`, and never to one that `~/.variorum/ambient.refusing` names: a
+   or the repo's `.build/Ambient.app`, and never to one that a refusal mark (`ambient.refusing`) names: a
    process refusing to start, such as the icon door's "The stage is in use" alert, which runs from the
    installed bundle with no state file (VX-1001; `CommandRoadTests`, pinned). A bare `pgrep -x Ambient` can also see
    this package's own test stand-ins: processes named `Ambient` that `swift test` runs from a temporary
@@ -365,7 +379,8 @@ and `bin/githooks/test.sh` tests it.
    gets 0.5 s of grace and then counts as a claim; `Tools/stage` rewrites the file on every renew, so this
    keeps the coordinator's own renewals from ending it (`StageWatch`, pinned). Variorum's `Tools/stage claim`
    also stops the show before it returns, for any reason that isn't `HOLD:`, however it was opened: its hook
-   stops the process `~/.variorum/ambient.state` names while that process is named `Ambient` (VX-459,
+   stops the process `~/.variorum/ambient.state` names — the show's own state file, since a Mac with that
+   tool has `~/.variorum` and so it is Ambient's home — while that process is named `Ambient` (VX-459,
    VX-997, lduarte-io/Variorum#8) — TERM, and KILL about 3 s later if it is still there — sending TERM only
    once the claim is on disk, and the coordinator's checks look for `Ambient`. On a Mac without that tool,
    the poll is all that takes the show down (`AGENTS.md` has the claim convention for anyone writing a

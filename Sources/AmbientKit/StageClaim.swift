@@ -44,6 +44,8 @@ public enum StageVerdict: Equatable, Sendable {
 public enum StageClaim {
     public static let holdPrefix = "HOLD:"
 
+    /// `~/.variorum/stage.d` on every Mac: the convention's lock, not one of Ambient's own files, so it never
+    /// follows Ambient's home (AmbientHome). On a Mac without the folder the stage is simply free.
     public static var defaultLockDirectory: URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".variorum/stage.d", isDirectory: true)

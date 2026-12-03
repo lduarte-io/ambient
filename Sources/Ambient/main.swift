@@ -4,9 +4,9 @@ import QuartzCore
 
 // Ambient — the window app. It puts one borderless black window over the built-in display at
 // screen-saver level and shows the Director's frames, scaled up nearest-neighbour, at the configured
-// frame cap. Window mode only: the offscreen aids are AmbientRender. The show is the pid
-// ~/.variorum/ambient.state names — not every process called "Ambient", since this package's own tests
-// run stand-ins of that name for a few seconds (README, rail 1).
+// frame cap. Window mode only: the offscreen aids are AmbientRender. The show is the pid its state file
+// names, in Ambient's home (AmbientHome) — not every process called "Ambient", since this package's own
+// tests run stand-ins of that name for a few seconds (README, rail 1).
 //
 // The rails (README.md), each held here; the decisions themselves are AmbientKit's pure rules:
 //  1. The process is "Ambient" — never "Variorum".
@@ -38,8 +38,13 @@ struct Options {
     /// VX-531's probe: come up as a regular app (Dock icon) instead of an agent, to see whether the
     /// system then grants activation to a launch from a background shell.
     var regular = false
-    var log = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".variorum/ambient.log")
-    var state = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".variorum/ambient.state")
+    /// Ambient's home, decided once, at launch (AmbientHome): `~/.variorum` where that is a directory, else
+    /// `~/Library/Application Support/Ambient`. The log and the state file live there, the command road's
+    /// requests and a refusal's mark beside the state file; the show writes nowhere else for them, even if
+    /// the folder appears while it is up.
+    static let home = AmbientHome.folder()
+    var log = Options.home.appendingPathComponent(AmbientHome.logName)
+    var state = Options.home.appendingPathComponent(AmbientHome.stateName)
 
     /// Her weather choices and the fetcher's memory, beside her config.
     var weatherFile: URL { userConfig.deletingLastPathComponent().appendingPathComponent("weather.json") }

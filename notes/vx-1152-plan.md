@@ -347,7 +347,7 @@ This session runs the brief's steps 1 and 2 only and then stops for the architec
 | S7 — red-on-old for every pin by behavioural revert | DONE — **revert 1 (S2) DONE** on `9512d7c`, touching `Sources/AmbientKit/Scene.swift` only (`if start != nil {` → `if start != nil, false {`, so `rebuilt` fills no `carry.year`/`carry.day`): `SeasonRebuildTests` 4 of 11 pass, 140 issues — the seven pins red (A1 36 issues at `SeasonRebuildTests.swift:94`; the hour 24 at `:150`; by the order 20, by `go` 20, mid-R 20, a queued copy 10, the scene on screen turned off 10, each at `:173` (the year) and `:176` (the hour)); the three guards and the oracle's own test green, as guards are. Restored with `git checkout`; `git diff` over `Sources/` empty. NOW STARTING on `0e85178`, one at a time, each restored with `git checkout` and checked by `git diff` before the next: **revert 2 (S3)** — `Web/dist/ambient.wasm` and `ambient-engine.js` replaced by `1ceb1e1`'s, `node --test Web/test/engine.test.mjs`; **revert 3 (S5)** — `Web/playground/src/stage.ts` replaced by `1ceb1e1`'s (the page's createShow road), `node --test` over the stage and stand-in tests; **revert 4 (R-A8)** — `Web/playground/src/standin.ts`'s `yearPhase()` back to reading the year it stands at, the same tests. Results: **revert 2** (the module `40d33e22…`): `engine.test.mjs` 16 of 20 — the four new tests red at their own lines (`tea-garden 293 × 633: stood at 0.1205, remade at 0.8967`; `tea-garden, a turn running on: turning to 0.125, remade at 0.9798`; "the remade show's clock: 100.000% unlike the hour it should read, 26.5% unlike the true hour"; `a.remake is not a function`), the guard green; restored, `Web/dist` back to `9f97dbf1…`, `git diff -- Web/dist` empty. **revert 3** (`stage.ts` of `1ceb1e1`): stage and stand-in tests 67 of 69 — A2 red (`tea-garden, season 0, resize 1: stood at 0.1448, remade at 0.8581`) and the page-remakes pin red (creates, not remakes); restored, `git diff -- Web/playground` empty. **revert 4**: 66 of 69 — A2 red ONLY at its mid-turn line (`tea-garden: remade mid-turn at 0.9058, the year turning to 0.375`; every season case before it green), and the two stand-in tests red: the mid-turn case is green for R-A8's reason and no other; restored, diff empty. **revert 5 (S3, the glue)**: `Sources/AmbientKit/Web/WebShow.swift` only — `init(remaking:)` built a plain `Director(size:config:seed:start:stay:catalog:)` with the default web config and a fresh `ShowClock` (the page's road before VX-1155): `WebRemakeTests` 2 of 7, 98 issues — at rest 52, the speed/frame rate/dissolve/clock 7, mid-turn 24, a turn waiting on a dissolve 2, mid-dissolve 13; the old show untouched and the refusal/determinism guards green; restored by `git checkout`, `git diff` over `Sources`, `Tests` and the Web code empty. ALL FIVE REVERTS DONE |
 | S8 — the evidence: the suites' count lines; P6's byte-identity proof; R-A7's re-measure; the headless-Chrome walk (R-A8's additions); the Mac's stills | PARTLY DONE, THEN STOPPED ON R-A7 — the suites, P6 on the final code, the Mac's stills and R-A7's re-measure are in the closing record; R-A7's condition is met (the valley in autumn), so the session returned before the walk (its driver is written, not run) |
 | S9 — the closing record (`UNIT A — CLOSING RECORD`, below) | DONE — returned to the architect on R-A7 |
-| W1 — after R-A9 (the same implementer, continued from `e4c4d9b`): the headless-Chrome walk, its table and stills | IN-PROGRESS — the driver runs on this repo's page served from the worktree; stills to `notes/vx-1152-unit-a-screens/walk/` (local) |
+| W1 — after R-A9 (the same implementer, continued from `e4c4d9b`): the headless-Chrome walk, its table and stills | DONE (the commit that says "W1") — 36 rows, 36 carried; the table, the one row the driver mis-judged and why, and the stills' folder are the closing record's "W1" |
 | W2 — the Mac-against-module comparison on `9f97dbf1…`, and the size sweep with a `remake` at each season of each of the five year scenes at every size it visits | NOT-STARTED |
 | W3 — one quiet-machine measurement (load under 5): the valley's autumn build in the module at 576 × 373; the Mac's rebuild of the valley in autumn at 576 × 373 and 864 × 559 | NOT-STARTED — the load at 13:26 was 28 |
 | W4 — the record's close: this table flipped, the closing record's first paragraph replaced by what is now true | NOT-STARTED |
@@ -567,6 +567,56 @@ The proposal is accepted in its substance; one choice goes the other way (R-A2).
   | tea-garden | 0.5820, 0.0498 | 0.5820, 0.0498 | 0.5379, 0.4533 |
   | wildflowers | 0.5933, 0.6332 | 0.5933, 0.6332 | 0.4359, 0.9158 |
   | city | 0.5818, — | 0.5818, — | 0.6140, — |
+
+### W1 — the headless-Chrome walk (after R-A9)
+
+Chrome 158 headless (a throwaway profile), driven over its DevTools protocol by a scratch script (never committed), on this repo's page served from the worktree's root by `python3 -m http.server`, the real module `9f97dbf1…`. The page's own state was read each time: the lit season glyph (`aria-pressed`), the show's year through the module's own `ambient_show_year_phase` (the export `show.yearPhase()` calls), `seeking`, `dissolving`, the speed, the picture's size, and its mean light (whole, and the top third). A resize is `Emulation.setDeviceMetricsOverride`: wider (1720 × 430 @2), a phone upright (390 × 844 @3, mobile) and back (1440 × 900 @2). Each row is read just before the resize and again once the stage has remade the show; the stills (`<row>-before.png`, `<row>-after.png`, 72 of them, with `walk.json`) are in `notes/vx-1152-unit-a-screens/walk/` (local). A row is carried when the year after is within 2 × 10⁻³ of the year before — the half second between the reading and the remake at 1×, about 4 × 10⁻⁴ of a 1200 s year (1 × 10⁻² for the city at 8×, where that half second is about 3 × 10⁻³); a year from a fresh seed is anywhere in it. The page logged nothing: no exception, no console error or warning, no failed or 4xx load.
+
+**36 rows, 36 carried.**
+
+| row | to | year before → after | the glyph | speed | carried |
+|---|---|---|---|---|---|
+| `tea-garden-autumn-wider` | 1720×430@2 | 0.62147 → 0.62175 | autumn → autumn | 1 → 1 | yes |
+| `tea-garden-autumn-phone` | 390×844@3 | 0.62192 → 0.62220 | autumn → autumn | 1 → 1 | yes |
+| `tea-garden-autumn-back` | 1440×900@2 | 0.62236 → 0.62264 | autumn → autumn | 1 → 1 | yes |
+| `tea-garden-winter-wider` | 1720×430@2 | 0.86156 → 0.86186 | winter → winter | 1 → 1 | yes |
+| `tea-garden-winter-phone` | 390×844@3 | 0.86200 → 0.86231 | winter → winter | 1 → 1 | yes |
+| `tea-garden-winter-back` | 1440×900@2 | 0.86247 → 0.86285 | winter → winter | 1 → 1 | yes |
+| `bonsai-autumn-wider` | 1720×430@2 | 0.60434 → 0.60486 | autumn → autumn | 1 → 1 | yes |
+| `bonsai-autumn-phone` | 390×844@3 | 0.60509 → 0.60548 | autumn → autumn | 1 → 1 | yes |
+| `bonsai-autumn-back` | 1440×900@2 | 0.60576 → 0.60636 | autumn → autumn | 1 → 1 | yes |
+| `bonsai-winter-wider` | 1720×430@2 | 0.80694 → 0.80771 | winter → winter | 1 → 1 | yes |
+| `bonsai-winter-phone` | 390×844@3 | 0.80808 → 0.80898 | winter → winter | 1 → 1 | yes |
+| `bonsai-winter-back` | 1440×900@2 | 0.80942 → 0.81018 | winter → winter | 1 → 1 | yes |
+| `valley-autumn-wider` | 1720×430@2 | 0.62194 → 0.62228 | autumn → autumn | 1 → 1 | yes |
+| `valley-autumn-phone` | 390×844@3 | 0.62243 → 0.62270 | autumn → autumn | 1 → 1 | yes |
+| `valley-autumn-back` | 1440×900@2 | 0.62285 → 0.62313 | autumn → autumn | 1 → 1 | yes |
+| `valley-winter-wider` | 1720×430@2 | 0.84694 → 0.84729 | winter → winter | 1 → 1 | yes |
+| `valley-winter-phone` | 390×844@3 | 0.84744 → 0.84769 | winter → winter | 1 → 1 | yes |
+| `valley-winter-back` | 1440×900@2 | 0.84783 → 0.84810 | winter → winter | 1 → 1 | yes |
+| `high-country-autumn-wider` | 1720×430@2 | 0.81099 → 0.81132 | autumn → autumn | 1 → 1 | yes |
+| `high-country-autumn-phone` | 390×844@3 | 0.81146 → 0.81171 | autumn → autumn | 1 → 1 | yes |
+| `high-country-autumn-back` | 1440×900@2 | 0.81189 → 0.81217 | autumn → autumn | 1 → 1 | yes |
+| `high-country-winter-wider` | 1720×430@2 | 0.87756 → 0.87783 | winter → winter | 1 → 1 | yes |
+| `high-country-winter-phone` | 390×844@3 | 0.87798 → 0.87823 | winter → winter | 1 → 1 | yes |
+| `high-country-winter-back` | 1440×900@2 | 0.87837 → 0.87865 | winter → winter | 1 → 1 | yes |
+| `city-autumn-wider` | 1720×430@2 | 0.60278 → 0.60311 | autumn → autumn | 1 → 1 | yes |
+| `city-autumn-phone` | 390×844@3 | 0.60326 → 0.60357 | autumn → autumn | 1 → 1 | yes |
+| `city-autumn-back` | 1440×900@2 | 0.60374 → 0.60402 | autumn → autumn | 1 → 1 | yes |
+| `city-winter-wider` | 1720×430@2 | 0.82278 → 0.82306 | winter → winter | 1 → 1 | yes |
+| `city-winter-phone` | 390×844@3 | 0.82320 → 0.82348 | winter → winter | 1 → 1 | yes |
+| `city-winter-back` | 1440×900@2 | 0.82363 → 0.82391 | winter → winter | 1 → 1 | yes |
+| `valley-mid-turn-to-spring-wider` | 1720×430@2 | 0.12000 → 0.12003 | spring → spring | 1 → 1 | yes — see below (the driver's tolerance) |
+| `tea-garden-next-mid-dissolve-wider` | 1720×430@2 | 0.05702 → 0.05754 | winter → winter | 1 → 1 | yes (lands on bonsai, the scene dissolving in) |
+| `tea-garden-night-wider` | 1720×430@2 | 0.67510 → 0.67538 | autumn → autumn | 1 → 1 | yes; the night kept |
+| `valley-night-wider` | 1720×430@2 | 0.86990 → 0.87018 | winter → winter | 1 → 1 | yes; the night kept |
+| `high-country-night-wider` | 1720×430@2 | 0.66185 → 0.66216 | autumn → autumn | 1 → 1 | yes; the night kept |
+| `city-at-8x-wider` | 1720×430@2 | 0.69025 → 0.69247 | autumn → autumn | 8 → 8 | yes (8× kept) |
+
+- **The row the driver flagged, and why it is carried.** `valley-mid-turn-to-spring-wider` was given a tolerance of 10⁻⁶ in the driver, on the reasoning that a turn under way reads its target exactly — which forgot that the stage's `build()` steps every new show once (1/30 s) before its first frame and that the page goes on stepping it before it can be read. Re-run alone at full precision: before, `seeking` true and the year exactly 0.12 (the valley's spring point); after, not seeking, at 0.1200541 — 0.065 s of scene time past the target at 1×, the build's own step and one more frame. The stills show it: the held winter picture before, while the turn ran on unseen; the remade show at the spring point at midday after, blossom out, nothing left turning (`valley-mid-turn-to-spring-wider-before.png`, `-after.png`). The page-level pin allows the same step (its 10⁻³); the engine and native pins hold the remake itself to 10⁻⁶ and 10⁻⁹.
+- **The hour (R-A3, R-A8):** the tea garden, the valley and the high country run into the night at 32×, back to 1×, then resized: the sky read 117.0 / 150.8 / 127.6 by day, 45.9 / 54.4 / 43.9 at night before the resize and 38.8 / 46.6 / 35.4 after — the night kept on all three (a fresh seed opens each by day).
+- **The city at 8× (R-A6, R-A8):** from 16:00, run at 32× for a minute, down to 8×, then resized: the speed 8× on both sides, the year carried, both pictures late afternoon with the windows lit. The new seed drew overcast weather, which mutes the golden light, so by eye the clock's carry cannot be told from the weather; its proof is the engine pin, whose figures, printed by a scratch copy of it: a koi pond run 4.08 h ahead at 8× and remade is 0.000 % unlike a show made fresh at the hour its clock should read, and 100.0 % unlike one at the true hour (the native pin: the remade `ShowClock` equal to the old one).
+- **Mid-dissolve:** the tea garden, the page's next pressed, resized 0.3 s into the dissolve: the remade show stands on the bonsai (the scene dissolving in) at the point of its year it was dissolving in at, not dissolving.
 
 **R-A7 — why this is returned.** `remake`'s one task (`remake` + its first step) on `9f97dbf1…`, Node 22, this Mac, against `createShow` + its first step on the same module in the same runs (interleaved, so both share the load; scratch instruments in the session's scratchpad, never committed). Medians of 7 seeds, max in brackets, ms. Other sessions were compiling and running suites throughout; the load is given with each.
 

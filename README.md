@@ -172,9 +172,11 @@ the scene, its title and group, its own minutes on screen (empty = the usual tim
 
 Every change applies at once: the Director takes the scenes, timing, order, shuffle and speed (the scene
 on screen keeps playing, on its new length); a new frame rate retimes the frame clock; a new pixel size
-builds the picture afresh at the new size in the same window — the scene on screen, newly seeded, unless
-she has just turned that scene off, when another is picked in its place (`Director.rebuilt`) — with no
-flash of the desktop and the show going on. A speed from the keys is the same change as from the panel.
+builds the picture anew at the new size in the same window — the scene on screen, from a new seed,
+standing where it stood in its year and at its hour (a season scene keeps its season), unless she has
+just turned that scene off, when another is picked in its place (`Director.rebuilt`, VX-1155) — with no
+flash of the desktop, no picture of another season, and the show going on. A speed from the keys is the
+same change as from the panel.
 Each change is then saved to
 `~/Library/Application Support/Ambient/config.json`, layered over the repo's `ambient.json` (the bundle
 carries a copy for the icon door).
@@ -425,6 +427,12 @@ them as the show plays them, with their titles.
   capital first letter, "koi-ripple" → "Koi ripple"). `update` may be called many times a frame at a high
   speed (below): a scene never counts frames and never reads the system clock, and a scene with seasons
   makes its year a pure function of the `dt` it has been given.
+- `SeasonalScene` (`Sources/AmbientKit/SceneYear.swift`) is the one home of a scene's year, and every
+  scene of the Seasons group conforms to it in its own folder: where it stands in its own year and in a
+  day of its own (`sceneYear`, `sceneDay`), and `init(size:seed:year:day:)`, the same place built standing
+  at a point of them. Its plain `init(size:seed:)` is that one asked for nothing, so the same seed builds
+  the same place wherever it stands. A new pixel size, the web page's `remake` and its turn of the year read
+  and place a year only through it (VX-1155; `SeasonRebuildTests`).
 - `AmbientEnvironment.shared` carries what a scene may show: `now`, the scenes' wall clock, which runs at
   the show's speed (`ShowClock`: at 1× it is the true time; at 8× a scene that follows the time of day
   passes through its day eight times as fast; back at 1× it eases to the true time over ten seconds, the
@@ -458,13 +466,18 @@ them as the show plays them, with their titles.
   cursor, so the order resumes where it was after it), says what comes next (`upNext`) and starts the
   scene on screen afresh (`restart()`) — the ← key and `bin/ambient prev`, the panel's Play and `bin/ambient
   scene NAME`, its Next and `bin/ambient queue NAME`, and R. A new pixel size carries the cursor and the
-  queue over. A launch opens on the scene she left (above) unless `--scene` names one.
+  queue over, and the scene's place in its year and its hour (`rebuilt`: the scene it lands on — the one
+  dissolving in when it lands on that one, else the one on screen — is built from a new seed standing
+  where that one stood; the web page's `remake` is the same rebuild). A launch opens on the scene she left
+  (above) unless `--scene` names one.
 - **Speed:** the scenes advance by the real time × `speed`, in slices of at most 1/15 s — the same
   simulation, only more of it a frame — and at most `speed × 2 / fps` seconds a frame, so a slow frame
   cannot snowball. The rotation's minutes, the dissolve and the pointer's four-second rest stay real time:
   minutes on screen are minutes she waits.
 - **To add a scene:** one type under `Sources/AmbientKit/Scenes/<Name>/` (declaring its `group`, and its
-  `title` where the name is not it), one line in `SceneRegistry.all`, one test file. The roster and the
+  `title` where the name is not it), one line in `SceneRegistry.all`, one test file; a scene of the Seasons
+  group also conforms to `SeasonalScene`, beside its clock (`SeasonRebuildTests` fails until it does, and
+  its year joins the rebuild's pins by one line of the oracle there). The roster and the
   bar every scene meets are `notes/plan.md` §4 and §6 and `notes/vx-1035-plan.md` §5 and §6;
   `bin/ambient list` shows what is registered now. A scene the default order does not name plays last
   until `ambient.json` places it. A scene that also goes on the web page binds more: its one line in

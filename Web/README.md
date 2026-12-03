@@ -121,6 +121,19 @@ to keep clear (below), default none.
   a year ahead (that is the scene living that year, which is the honest road). Asked mid-dissolve, it
   turns once the dissolve has landed; asked for a scene without a year, it does nothing. `seeking` is
   true from the call until the turned year has fully dissolved in.
+- `remake({ width, height, keepClear?, seed? })` (VX-1155) — this show at another size: a **new** show,
+  built by Ambient's own rebuild (`Director.rebuilt`, what a new pixel size does on the Mac), so the engine,
+  not the page, decides what survives a rebuild. It carries the scene this show is on (while one dissolves in
+  by `go` or `restart`, that one) standing at its place in its year — `yearPhase()` reads the same — and at
+  its hour where it keeps a day of its own (the tea garden, the valley, the high country); and this show's
+  `speed`, frame rate and dissolve, and its scenes' clock (at another speed it runs ahead of the true time:
+  the koi pond's light, the reef's and the city's sky). A turn of the year under way is finished by it: the
+  new show stands at the phase being turned to, at the middle of a day, with nothing turning and nothing
+  dissolving. The seed is fresh (random unless given: the same seed, size, box and place make the same
+  scene), the pointer has not met the new show, and `keepClear` is the box for the new size (none unless
+  given). This show is untouched and alive until the page destroys it, so a refusal — a side outside
+  `minSide … maxSide` (a RangeError), or a destroyed show (an Error) — leaves it standing. A page rebuilding
+  its picture at a new size remakes the live show, and calls `createShow` only when there is none.
 - `keepClear` — `{ x, y, width, height }` in scene pixels (y down) or `null` (VX-1100): a box of the picture
   the scenes keep what the eye rests on out from under — the page's title. A fact scenes read **when they are
   built**: the show itself, a `go`, a `restart`, a `seekYear` that builds the scene afresh (the city's).
@@ -162,8 +175,8 @@ default, so a seeking step with its drawing stays about 8 ms at 576 × 373).
   under 40 — and a trap there would take every show in the module with it.
 - `scene`, while a scene dissolves in, is the incoming one (as the Mac's panel marks it).
 - Additions only: `engine.minSide`, `engine.maxSide`, `engine.liveShows`, `engine.memoryBytes`,
-  `engine.seekBudgetMs`, `show.destroyed`, and (VX-1100) `SceneInfo.seasons`, `createShow`'s `keepClear`
-  and `show.keepClear`.
+  `engine.seekBudgetMs`, `show.destroyed`, (VX-1100) `SceneInfo.seasons`, `createShow`'s `keepClear`
+  and `show.keepClear`, and (VX-1155) `show.remake`.
 
 ### The seasonal scenes
 
@@ -199,11 +212,13 @@ a spring seek from winter, over 250 seeds — the valley's from 0.12 none over 1
 The bonsai's seasons, read off its own curves (`density`, `blossom`, `leafColor`, `isWinter`): spring
 0.02–0.29 of its year (the first leaves to the last fresh green), summer 0.29–0.50, autumn 0.50–0.82 (the
 first turning to bare), winter 0.82–1.02. The page's quarters map onto these four spans linearly, each its
-own length (`WebYear.bonsaiSceneYear` / `bonsaiPagePhase`, pinned both ways). The tea garden and the high
-country have initialisers that place the year, and a fresh build at the phase was tried first: it is one
-step, but that step is the scene's whole warm-up, 24–35 ms in the module — over the 8 ms budget — where
-running on costs a third of a second at most, spread over steps of the budget. The city's fresh build is
-cheap, so it keeps it.
+own length (`WebYear.bonsaiSceneYear` / `bonsaiPagePhase`, pinned both ways). Every scene with a year can be
+built standing at a point of it (`SeasonalScene`, `Sources/AmbientKit/SceneYear.swift`: what `remake` builds),
+and for a turn of the year a fresh build at the phase was tried first: it is one step, but that step is the
+scene's whole warm-up, 24–35 ms in the module — over the 8 ms budget — where running on costs a third of a
+second at most, spread over steps of the budget. The city's fresh build is cheap, so it keeps it. (A
+`remake` is the one place that warm-up is spent at once: it is the cost of a new show, which a page that
+rebuilds its picture paid before `remake` existed.)
 
 ## Adding a scene
 
@@ -221,8 +236,11 @@ planets, which went in second, after the colour koi pond:
   The build finds the scene's folder by that type and carries any folder it leans on.
 - **`drawsPointer`** is whether the scene paints its own stand-in for the pointer (planets: a small
   four-pointed star), so the page hides the cursor over it.
-- **A scene with a year** also names a `WebYear` (in `WebYear.swift`: how to read its phase as quarters
-  from spring, and which road turns it), as `TeaGarden` does with `year: .teaGarden`. Planets has none.
+- **A scene with a year** conforms to `SeasonalScene` in its own folder (`SceneYear.swift`: its year, its
+  day, and the same place built standing at a point of them — the README's "The scene system") and names a
+  `WebYear` (in `WebYear.swift`: its year as the page's quarters from spring and back, where its seasons
+  read as themselves, and which road turns it), as `TeaGarden` does with `year: .teaGarden`. Planets has
+  none.
 - **Build and test:** `Web/build.sh --opt --thumbs`, then `node --test Web/test/`. The catalog test there
   lists the web order (`engine.test.mjs`): add the new name to it at the same place.
 - **Before shipping it**, hold it to the rest of this file:
@@ -280,15 +298,18 @@ and since ladder round 1 a phone held sideways, 282 × 130, where the frame's to
 window, 342 × 167, where it stands with no room over it, the year turned to winter; seeds 1, 2, 3; and since
 ladder round 2 a show of 100 rows, 427 × 100 (1280 × 300 at 2×), where the frame's top cuts 16 of its rows, and
 282 × 130 with a box at the frame's top, where no row of it shows, seeds 4, 5, 6, the year turned to winter; 60 s).
-**On the module that ships (`40d33e22…`)**, Mac against module: `spec-quick.json` 15 of 15,
+**On the module VX-1100 shipped (`40d33e22…`)**, Mac against module: `spec-quick.json` 15 of 15,
 `spec-planets.json` 9 of 9, `spec-planets-secret.json` 9 of 9, `spec-tall-frame.json` 24 of 24,
 `spec-city-keepclear.json` 36 of 36 identical at every step; `spec-full.json` the table below, case for case.
+The module that ships now, `9f97dbf1…` (VX-1155: `remake`; `createShow` and every scene as they were — the
+Mac's native dump of `spec-full`, `spec-tall-frame` and `spec-city-keepclear` is byte-identical across the
+change), has not yet been held to the Mac by this harness.
 
 Mac against WebAssembly, the share of pixels that differ (9 cases a scene: 3 seeds × 3 sizes; the
 worst case shown), from the final build (the planets row from `spec-planets.json`, on the module
 `Web/dist` held then, `387efae7…`; the fireflies row was run again on `3e3099af…`, with its click ripple,
-the scripted pointer clicking every three seconds: the same 9 of 9). Run again on the module that ships now,
-`40d33e22…` (VX-1100, after ladder round 2's fixes), against the Mac's dump from the same tree: the same table,
+the scripted pointer clicking every three seconds: the same 9 of 9). Run again on the module VX-1100 shipped,
+`40d33e22…` (after ladder round 2's fixes), against the Mac's dump from the same tree: the same table,
 case for case, to the
 first differing step and the worst share:
 
@@ -361,14 +382,15 @@ byte-identical to `main`'s at `0d81378` (6000 PNGs).
 **The soak**: `node Web/tools/soak.mjs` — every scene for 30 simulated minutes at 16× (1350 steps), seeds
 1, 2, 3 × 576 × 373, 288 × 187, 195 × 422, a pointer that moves, clicks, bursts twenty clicks (scattered, and since VX-1100 also in one place) and leaves, a
 restart every 400 steps, the seasonal scenes starting the year in a different season per seed and
-turning it every 150 steps: 135 cases, **0 traps** (328 s of Node); on the module that ships now, `40d33e22…`,
+turning it every 150 steps: 135 cases, **0 traps** (328 s of Node); on the module VX-1100 shipped, `40d33e22…`,
 every scene the module carries, koi too: 144 cases, **0 traps** (286 s; `c4dc9316…` the same, 299 s; `946312c1…`,
 390 s). The size sweep (`soak.mjs --minutes 0.5 --sizes …`) found the
 small-size traps above; at 64 × 64, 80 × 64, 64 × 80, 96 × 64 and 64 × 120, eight seeds, nothing traps.
 
-**The engine's tests**: `node --test Web/test/` (24: 18 through the real loader, 6 on the build's own tools —
-`build.sh` driven with a fake toolchain, `sizes.mjs`'s ceiling, `folders.mjs`, `compare.mjs`; all 24 pass on
-`40d33e22…`) and the glue's Swift tests (`swift test --filter WebGlueTests`, 17; and `WebHarnessTests`, 3).
+**The engine's tests**: `node --test Web/test/` (31: 25 through the real loader, 6 on the build's own tools —
+`build.sh` driven with a fake toolchain, `sizes.mjs`'s ceiling, `folders.mjs`, `compare.mjs`; all 31 pass on
+`9f97dbf1…`, VX-1155's `remake` among them) and the glue's Swift tests (`swift test --filter WebGlueTests`, 17;
+`WebRemakeTests`, 7; and `WebHarnessTests`).
 
 **Memory, under AddressSanitizer** (VX-1100, R-U4-3): `Tests/AmbientKitTests/WebSanitizerSweep.swift` runs every
 scene the module carries natively through the glue's `WebShow`, as the page drives it, built with the
@@ -392,7 +414,8 @@ clean**, with the canary's 60, on the code the module above is built from (96 ca
 
 | `ambient.wasm` | raw | gzip -9 | brotli 11 |
 |---|---|---|---|
-| **`Web/build.sh --opt`** (binaryen `wasm-opt -O3`; what `Web/dist` holds, `40d33e22…`, 6 431 758 B: VX-1100 after ladder round 2's fixes — the city's billboard above the title with the frame's top cutting however many of its rows do not fit, no cap, and no least-overlap road; the thumbnails byte-identical to `main`'s) | **6.13 MB** | **2.28 MB** | **1.64 MB** |
+| **`Web/build.sh --opt`** (binaryen `wasm-opt -O3`; what `Web/dist` holds, `9f97dbf1…`, 6 433 460 B: VX-1155, `remake`; the thumbnails byte-identical to the module before it) | **6.14 MB** | **2.28 MB** | **1.64 MB** |
+| the same before VX-1155 (`40d33e22…`, 6 431 758 B: VX-1100 after ladder round 2's fixes — the city's billboard above the title with the frame's top cutting however many of its rows do not fit, no cap, and no least-overlap road; the thumbnails byte-identical to `main`'s) | 6.13 MB | 2.28 MB | 1.64 MB |
 | the same after ladder round 1's fixes (`c4dc9316…`, 6 433 145 B: the billboard above the title with the frame's top cutting at most ten of its rows where nothing else clears) | 6.14 MB | 2.28 MB | 1.63 MB |
 | the same at the integration (`946312c1…`: planets' secret, the tea garden's and the high country's tall frames, the season points, the city's faults fixed and its billboard round a box, above the title where nothing else clears) | 6.13 MB | 2.28 MB | 1.63 MB |
 | the same at U4 alone (`c26c67db…`: the city's short-height faults fixed, the billboard clear of a box and whole in the picture, and `keepClear`) | 6.09 MB | 2.26 MB | 1.62 MB |
@@ -406,7 +429,7 @@ clean**, with the canary's 60, on the code the module above is built from (96 ca
 | with all of Foundation (the first probe) | 58 MB | | about 16 MB |
 
 The target was at most about 3.5 MB brotli'd (`sizes.mjs` now fails the build over it); a server sending it
-brotli'd sends 1.63 MB. Of the 7.15 MB
+brotli'd sends 1.64 MB. Of the 7.15 MB
 of code before `--opt`, Ambient's own is about 2.4 MB, the Swift standard library and its specialisations for Ambient's
 types about 3.9 MB, libc and the rest 0.75 MB; the data section (metadata, strings, tables) 1.23 MB. The
 loader is 13 KB.
@@ -417,7 +440,9 @@ come out byte-identical, the 13 engine tests pass, and a ten-minute soak at 16×
 size traps nothing. It is as fast (the step table below is its own; the plain module's is within ±10 %).
 VX-1100's (`946312c1…`, after ladder round 1 `c4dc9316…`, after round 2 `40d33e22…`) was put through the same, its speed aside (the
 tables below were not taken again): every spec as above, the thumbnails byte-identical to `main`'s, the 24
-engine tests, the soak, and the shortest heights' sweep (below).
+engine tests, the soak, and the shortest heights' sweep (below). VX-1155's (`9f97dbf1…`) so far: the thumbnails
+byte-identical to the module before it, the 31 engine tests, the page's tests; the harness, the soak and the sweeps
+not yet.
 
 The next levers: (1) a module per group of scenes, so the home page's pond loads only what the pond needs;
 (2) Embedded Swift (no runtime metadata, a fraction of the size), which would need the scene protocol's
@@ -526,14 +551,15 @@ the page steps only 12 times a second.
   neighbour is never a building of negative height (at 69 rows and less its wall's rows turned inside out).
   Both change nothing at 68 and 70 rows and up. `node Web/tools/short-sweep.mjs` sweeps a scene's shortest
   heights alone and entered from every other scene, in one module, with a watchdog for hangs: on the
-  module that ships now (`40d33e22…`), 11 560 cases (the city, 64 … 80 rows), 0 traps, 0 hangs (347 s; `c4dc9316…`
+  module VX-1100 shipped (`40d33e22…`), 11 560 cases (the city, 64 … 80 rows), 0 traps, 0 hangs (347 s; `c4dc9316…`
   the same, 370 s).
 
 ## What is left
 
-- A scene change (`go`, `restart`, a new show) builds the scene in one step: up to 52 ms (rain), 37 ms
-  (koi-color) at 576 × 373 — a hitch of a few frames, as on the Mac. Building it off the frame would need
-  the Director to build ahead.
+- A scene change (`go`, `restart`, a new show, a `remake`) builds the scene in one step: up to 52 ms (rain), 37 ms
+  (koi-color) at 576 × 373 — a hitch of a few frames, as on the Mac (a `remake` costs what a new show of the same
+  scene at the same point of its year costs; the valley's dearest point is its autumn). Building it off the
+  frame would need the Director to build ahead.
 - Exact equality ends where libm's last bit is amplified (starlings after 13-27 s, koi-color after about a
   minute in some cases). Going further would mean one libm on both sides, which would change what the Mac
   computes, so it is not done.

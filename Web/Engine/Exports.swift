@@ -105,6 +105,24 @@ public func ambientShowCreate(_ sceneIndex: Int32, _ width: Int32, _ height: Int
           let s = WebShow(scene: name, size: PixelSize(width: Int(width), height: Int(height)), seed: seed,
                           dissolveSeconds: value(dissolveSeconds), fps: value(fps),
                           keepClear: SceneBox.valid(x: kx, y: ky, width: kw, height: kh)) else { return 0 }
+    return adopt(s)
+}
+
+/// A NEW show: show `h` at another size (`WebShow.remake`: the Director's rebuild), from `seed`, with the box
+/// `kx … kh` to keep clear (as `ambient_show_create` reads it). 0 when the show is gone or the size refused;
+/// show `h` is untouched either way.
+@_expose(wasm, "ambient_show_remake")
+@_cdecl("ambient_show_remake")
+public func ambientShowRemake(_ h: Int32, _ width: Int32, _ height: Int32, _ seed: UInt64,
+                              _ kx: Double, _ ky: Double, _ kw: Double, _ kh: Double) -> Int32 {
+    guard let old = show(h), width > 0, height > 0,
+          let s = old.remake(size: PixelSize(width: Int(width), height: Int(height)), seed: seed,
+                             keepClear: SceneBox.valid(x: kx, y: ky, width: kw, height: kh)) else { return 0 }
+    return adopt(s)
+}
+
+/// A show's handle: the first free slot, else a new one.
+private func adopt(_ s: WebShow) -> Int32 {
     if let free = shows.firstIndex(where: { $0 == nil }) {
         shows[free] = s
         return Int32(free + 1)

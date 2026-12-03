@@ -16,7 +16,11 @@ import Foundation
 // scene that reads the hour (`now`), a clock face (`realNow`) or the local zone (`timeZone`, the city's
 // billboard, the koi pond's light, the reef's) reads the visitor's.
 //
-// The year (`yearPhase`, `seekYear`) is WebYear.swift's.
+// The year (`yearPhase`, `seekYear`) is WebYear.swift's, over each scene's own (`SeasonalScene`).
+//
+// A show at another size (`remake`, VX-1155): a NEW show, made by the Director's own rebuild
+// (`Director.rebuilt`, the one place that decides what survives a rebuild on the Mac and here), with this
+// show's scenes' clock; this show is untouched.
 //
 // A box to keep clear (`keepClear`, VX-1100): a box of the picture, in scene pixels, that a scene keeps what
 // the eye rests on out from under when it is BUILT — the page's title (the city's billboard). Pinned on the
@@ -140,6 +144,39 @@ public final class WebShow {
         var made: Director?
         WebShow.pinned(engine: engine, clock: ShowClock(), keepClear: keepClear) {
             made = Director(size: size, config: config, seed: seed, start: scene, stay: true, catalog: WebShow.catalog)
+        }
+        director = made!
+        for i in 0..<size.count { rgba[i * 4 + 3] = 255 }
+    }
+
+    /// This show at `size` (VX-1155): a NEW show, through the Director's rebuild (`Director.rebuilt`), so it
+    /// carries what a rebuild carries — the scene this show is on (while one dissolves in by `go` or
+    /// `restart`, that one), its place in its year and its hour — and this show's config (the speed, the frame
+    /// rate, the dissolve) and its scenes' clock. A turn of the year under way is finished by it: the new show
+    /// stands at the phase being turned to (what `yearPhase()` reads now), at the middle of a day, with nothing
+    /// left turning. Fresh: the seed, the pointer (it has not met the new show), `keepClear` (the box for the
+    /// new size, nil for none). This show is untouched. Nil for a size outside `minimumSide … maximumSide`.
+    public func remake(size: PixelSize, seed: UInt64, keepClear: SceneBox?) -> WebShow? {
+        guard (WebShow.minimumSide...WebShow.maximumSide).contains(size.width),
+              (WebShow.minimumSide...WebShow.maximumSide).contains(size.height) else { return nil }
+        var turningTo: (year: Double, day: Double?)?
+        if seeking, let year = webYear, let phase = yearPhase() {
+            turningTo = (year.toScene(phase), 0.5)
+        }
+        return WebShow(remaking: self, size: size, seed: seed, keepClear: keepClear, turningTo: turningTo)
+    }
+
+    private init(remaking old: WebShow, size: PixelSize, seed: UInt64, keepClear: SceneBox?,
+                 turningTo: (year: Double, day: Double?)?) {
+        self.size = size
+        engine = old.engine
+        self.keepClear = keepClear
+        showClock = old.showClock
+        rgba = .allocate(capacity: size.count * 4)
+        rgba.initialize(repeating: 0)
+        var made: Director?
+        WebShow.pinned(engine: engine, clock: showClock, keepClear: keepClear) {
+            made = old.director.rebuilt(size: size, config: old.director.config, seed: seed, turningTo: turningTo)
         }
         director = made!
         for i in 0..<size.count { rgba[i * 4 + 3] = 255 }

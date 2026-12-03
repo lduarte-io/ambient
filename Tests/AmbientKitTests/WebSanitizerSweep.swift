@@ -230,7 +230,7 @@ import Testing
         return (cases, problems)
     }
 
-    @Test(.enabled(if: WebSanitizerSweep.parts != nil))
+    @Test(.enabled(if: WebSanitizerSweep.parts != nil), .sharedEnvironment)
     func webScenesUnderTheSanitizer() {
         let parts = WebSanitizerSweep.parts ?? []
         let t0 = Date()

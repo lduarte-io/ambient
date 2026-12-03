@@ -331,7 +331,7 @@ import Testing
     /// R-A1(a): the plain initialiser and the placing one are one road. Placed at the point its seed opens at, each
     /// of the six builds the very scene its plain initialiser builds — the same picture, and the same picture a
     /// minute on — so neither can draw differently from the other.
-    @Test func thePlacingInitialiserAtTheSeedsOwnPointBuildsThePlainScene() {
+    @Test(.sharedEnvironment) func thePlacingInitialiserAtTheSeedsOwnPointBuildsThePlainScene() {
         for name in Self.yearScenes {
             guard let type = SceneRegistry.type(named: name) as? any SeasonalScene.Type else {
                 Issue.record("\(name) does not keep its year in the one home")

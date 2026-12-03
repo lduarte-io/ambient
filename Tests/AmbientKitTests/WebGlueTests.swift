@@ -6,7 +6,7 @@ import Testing
 // the zone, and the year — its mapping and seekYear reaching its phase on both roads. The same glue runs
 // in the WebAssembly module; Web/test/ tests it there through the loader.
 
-@Suite(.serialized) struct WebGlueTests {
+@Suite(.serialized, .sharedEnvironment) struct WebGlueTests {
     static let size = PixelSize(width: 160, height: 104)
 
     /// 4 PM in Los Angeles, frozen; a seek never waits on a budget here.

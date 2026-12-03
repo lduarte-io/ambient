@@ -840,11 +840,32 @@ The author's word, verbatim: "I've changed your model to opus because we hit the
 
 | piece | state |
 |---|---|
-| 1. the class sweep (below) | written by reading; the LOSES rows' forced-writer pins PENDING (piece 2) |
-| 2. the forced-writer reproduction | PENDING |
-| 3. the fix (test-side) | PENDING |
+| 1. the class sweep (below) | written by reading (commit 4ede3b9); the SceneSizeTests probe run (below); the LOSES rows' red-on-old PENDING |
+| 2. the forced-writer reproduction | built: `SharedEnvironmentRaceTests` — green with the door, 1.27 s for its five cases (`--filter`, load 4.6); red on old PENDING |
+| 3. the fix (test-side) | built: the `.sharedEnvironment` trait and its door (`SharedEnvironmentTrait.swift`), on the seven sites the sweep names |
 | evidence: red on old by behavioural revert, green after | PENDING |
 | evidence: three full `swift test -c release` runs, 0 issues, load named | PENDING |
+
+**What the fix is.** `Tests/AmbientKitTests/SharedEnvironmentTrait.swift`: a Swift Testing trait, `.sharedEnvironment`
+(`TestTrait`, `SuiteTrait`, `TestScoping`, recursive), whose scope holds one process-wide door,
+`SharedEnvironmentDoor` — one holder at a time, the rest suspended in arrival order (a lock-guarded flag and a queue of
+continuations; waiting never blocks a pool thread). On a suite it scopes each test case, not the suite: a throwaway
+probe confirmed it (a recursive scoping trait on a `.serialized` suite was called once per test case, `suite=false
+case=true`, never for the suite). Where it went: `@Suite(.serialized, .sharedEnvironment)` on `WebGlueTests` and
+`WebRemakeTests` (every test there makes show calls); `@Test(.sharedEnvironment)` on
+`BigSurTests.theClockIsAPureFunctionOfAccumulatedTime`, `WildflowersTests.theYearIsAPureFunctionOfAccumulatedTime`,
+`SeasonRebuildTests.thePlacingInitialiserAtTheSeedsOwnPointBuildsThePlainScene`, `WebHarnessTests.webHarnessDump` and
+`WebSanitizerSweep.webScenesUnderTheSanitizer` (beside its `.enabled`). Nothing else changed in any existing test: no
+assertion, no body.
+
+**The pin.** `Tests/AmbientKitTests/SharedEnvironmentRaceTests.swift`, one parameterized test over the five LOSES rows:
+each runs the very test (called directly, so no trait of its own applies) inside the door, while a detached task —
+another suite — holds the door too and writes `AmbientEnvironment.shared` back to back as the other suites do:
+`WebShow.pinned` with six other visitors (18:05 Los Angeles … 06:12 Los Angeles, four zones, both clock styles, the
+glue suites' two boxes and none), and big-sur's bare pin of `now` with its let-go. The writer starts before the reader
+and stops when the reader ends, or, with the door, the moment the reader waits at it, so with the door the reader runs
+alone and without it the two overlap from the reader's first step to its last. The koi-only case (`aFixedSeed…`) runs
+three times, since koi-color reads its clock once a second. The suite takes no trait itself (it would wait on itself).
 
 ### The mechanism, re-read
 
@@ -883,23 +904,23 @@ another suite writes the environment during it; "makes others lose" = it writes.
 
 | test (suite) | reads / writes | can it lose? | disposition |
 |---|---|---|---|
-| every test of `WebRemakeTests` | writes (every show call) | makes others lose | FIXED — PENDING (the trait) |
-| `WebRemakeTests.theShowARemakeIsAskedOfIsUntouched` | twin koi-color and city shows, frames compared | LOSES (the recorded failure) | FIXED — pin PENDING |
-| every test of `WebGlueTests` | writes (every show call) | makes others lose | FIXED — PENDING (the trait) |
-| `WebGlueTests.aFixedSeedIsDeterministicAndTwoShowsDoNotDisturbEachOther` | koi-color stepped alone, then again beside a city; frames compared | LOSES (by reading) | FIXED — pin PENDING |
-| `WebGlueTests.theCityBillboardTellsTheVisitorsLocalTime` | the board's hour from `realNow` and the zone; `shared.timeZone == .current` after | LOSES (by reading) | FIXED — pin PENDING |
-| `WebGlueTests.aBoxToKeepClearReachesTheCityWheneverItIsBuilt` | `keepClear` read as each city is built; `shared.keepClear == nil` after | LOSES (by reading) | FIXED — pin PENDING |
-| `SeasonRebuildTests.thePlacingInitialiserAtTheSeedsOwnPointBuildsThePlainScene` | the city built twice on the shared road (box, zone, clock style, clock), pixels compared | LOSES (by reading) | FIXED — pin PENDING |
-| `BigSurTests.theClockIsAPureFunctionOfAccumulatedTime` | writes `now`, then lets go | its own oracle cannot lose (big-sur reads no environment); makes others lose | FIXED — PENDING (the trait) |
-| `WildflowersTests.theYearIsAPureFunctionOfAccumulatedTime` | writes `now`; re-pins on the way out | its own oracle cannot lose (wildflowers reads none); makes others lose | FIXED — PENDING (the trait) |
+| every test of `WebRemakeTests` | writes (every show call) | makes others lose | FIXED — the trait on the suite; held by the pin's writer side |
+| `WebRemakeTests.theShowARemakeIsAskedOfIsUntouched` | twin koi-color and city shows, frames compared | LOSES (the recorded failure) | FIXED — the trait; pin `remakeTwins` (red on old PENDING) |
+| every test of `WebGlueTests` | writes (every show call) | makes others lose | FIXED — the trait on the suite; held by the pin's writer side |
+| `WebGlueTests.aFixedSeedIsDeterministicAndTwoShowsDoNotDisturbEachOther` | koi-color stepped alone, then again beside a city; frames compared | LOSES (by reading) | FIXED — the trait; pin `fixedSeedTwins` (red on old PENDING) |
+| `WebGlueTests.theCityBillboardTellsTheVisitorsLocalTime` | the board's hour from `realNow` and the zone; `shared.timeZone == .current` after | LOSES (by reading) | FIXED — the trait; pin `cityBillboard` (red on old PENDING) |
+| `WebGlueTests.aBoxToKeepClearReachesTheCityWheneverItIsBuilt` | `keepClear` read as each city is built; `shared.keepClear == nil` after | LOSES (by reading) | FIXED — the trait; pin `boxToKeepClear` (red on old PENDING) |
+| `SeasonRebuildTests.thePlacingInitialiserAtTheSeedsOwnPointBuildsThePlainScene` | the city built twice on the shared road (box, zone, clock style, clock), pixels compared | LOSES (by reading) | FIXED — the trait; pin `placingInitialiser` (red on old PENDING) |
+| `BigSurTests.theClockIsAPureFunctionOfAccumulatedTime` | writes `now`, then lets go | its own oracle cannot lose (big-sur reads no environment); makes others lose | FIXED — the trait on the test; held by the pin's writer side (its bare pin) |
+| `WildflowersTests.theYearIsAPureFunctionOfAccumulatedTime` | writes `now`; re-pins on the way out | its own oracle cannot lose (wildflowers reads none); makes others lose | FIXED — the trait on the test (a bare pin of `now`, as the pin's writer makes) |
 | the other `WebGlueTests` / `WebRemakeTests` tests | shows of scenes whose oracle is the scene's own year, day, seek state, pointer, catalog or config | SAFE as readers: the oracle is a field no environment value moves (a year or day advanced by `dt`, a show's own clock and config), or an inequality the pointer makes (`movesAndLeavingReachTheScene`), or twins of the valley or koi-ripple, which read nothing | under the trait as writers (row 1, row 3) |
 | `CityTests`, `KoiColorTests`, `ReefTests`, `ShoreTests` `…ThroughTheDirector…` | a Director on the shared road | SAFE: the oracle is a colour count (or the name on screen) that holds for every clock, zone, clock style and box a writer can leave — the same values the Mac's wall clock at any hour, or the page, hands it | no change |
 | `KoiColorTests.itIsRegisteredAsAColourScene` | builds koi-color on the shared road | SAFE: compares koi and pads, which the seed alone makes; the hour moves only the light | no change |
 | `KoiColorTests` (the `pond` helper), `ClickStormRegistryTests` | koi-color with `hourOverride`; city, reef, shore on private environments | SAFE: koi-color's build reads the shared clock, then the override replaces the hour before any update or draw (nothing in the build reads the hour); the others never see the shared one | no change |
-| `SceneSizeTests.everySceneBuildsAndRunsAtEverySizeThePaneReaches` (city, reef, shore, koi-color) | the shared road | SAFE: asserts only that nothing traps; the one web-only value a writer can leave is a box to keep clear, read by the city's layout — PENDING a throwaway probe of the tests' two boxes at every pane size | no change |
+| `SceneSizeTests.everySceneBuildsAndRunsAtEverySizeThePaneReaches` (city, reef, shore, koi-color) | the shared road | SAFE: asserts only that nothing traps; the one web-only value a writer can leave is a box to keep clear, read by the city's layout — a throwaway probe (not committed) built the city on an environment holding each of the glue suites' two boxes, and none, at all ten pane sizes, seeds 1 and 2, ran it 16 s and drew it: 60 cases, no trap | no change |
 | the other `SeasonRebuildTests` tests | Directors on the shared road, the city among them | SAFE: the oracle is each scene's own year and day; the city's year advances by `dt` alone | no change |
 | `CityTests` (the `CityRig`), `ReefTests` / `ShoreTests` (`make`), `ShowClockTests.theEnvironmentsTwoClocks`, `EnvironmentTests` | private `AmbientEnvironment()`s (and `shared === shared`) | SAFE: never read the shared one's values | no change |
-| `WebHarnessTests.webHarnessDump`, `WebSanitizerSweep.webScenesUnderTheSanitizer`, `RebuildStills` | gated by `AMBIENT_WEB_DUMP` / `AMBIENT_ASAN_SWEEP` / `AMBIENT_REBUILD_*`; the first two write (show calls) | SAFE today: off in a full run, and their documented roads run them alone (`--filter`, `Web/README.md`) | PENDING: the trait on the two writers so the rule has no exception |
+| `WebHarnessTests.webHarnessDump`, `WebSanitizerSweep.webScenesUnderTheSanitizer`, `RebuildStills` | gated by `AMBIENT_WEB_DUMP` / `AMBIENT_ASAN_SWEEP` / `AMBIENT_REBUILD_*`; the first two write (show calls) | SAFE today: off in a full run, and their documented roads run them alone (`--filter`, `Web/README.md`) | the trait on the two writers so the rule has no exception (no pin: gated); `RebuildStills` no change |
 | `ClipTests`, `ClipChoiceTests`, `RenderMovieTests`, `ThumbnailTests`, `DirectorOrderTests` and every other scene suite | scenes that read no environment (valley, koi, test scenes …), or `AmbientRender` as a child process | not readers | no change |
 
 Noted, not in this class (no parallel writer involved), for the architect: `WildflowersTests`' `defer` leaves `now`

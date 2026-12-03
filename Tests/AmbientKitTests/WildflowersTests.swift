@@ -120,7 +120,7 @@ final class WildflowersRig {
 
     // MARK: The year is the accumulated time, and nothing else
 
-    @Test func theYearIsAPureFunctionOfAccumulatedTime() {
+    @Test(.sharedEnvironment) func theYearIsAPureFunctionOfAccumulatedTime() {
         let coarse = WildflowersRig(seed: 8, year: 0.2), fine = WildflowersRig(seed: 8, year: 0.2)
         // The same 90 seconds, in frames and in sixteen times as many slivers (as at 16×).
         coarse.run(90)

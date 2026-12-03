@@ -130,7 +130,7 @@ import Testing
 
     // MARK: The day
 
-    @Test func theClockIsAPureFunctionOfAccumulatedTime() {
+    @Test(.sharedEnvironment) func theClockIsAPureFunctionOfAccumulatedTime() {
         let a = BigSur(size: Self.size, seed: 8), b = BigSur(size: Self.size, seed: 8)
         let start = a.dayPhase
         AmbientEnvironment.shared.now = Date(timeIntervalSince1970: 0)

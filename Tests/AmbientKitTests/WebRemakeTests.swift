@@ -8,7 +8,7 @@ import Testing
 // scenes' own fields can be read; Web/test/engine.test.mjs holds the module to the same contract through the
 // loader. The oracle is SeasonRebuildTests' (each scene's own fields), never the protocol under test.
 
-@Suite(.serialized) struct WebRemakeTests {
+@Suite(.serialized, .sharedEnvironment) struct WebRemakeTests {
     static let yearScenes = ["tea-garden", "bonsai", "valley", "high-country", "city"]
     static let wide = PixelSize(width: 576, height: 373)
     static let tall = PixelSize(width: 293, height: 633)

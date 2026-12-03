@@ -116,8 +116,9 @@ extension Host {
     }
 
     /// A new pixel size: a new Director at the new scene size, keeping the scene on screen by name while
-    /// it is still on — afresh, from a new seed; one she has just turned off is not brought back
-    /// (`Director.rebuilt`, pinned) — swapped in with its first frame in one transaction. The window
+    /// it is still on — from a new seed, standing at its place in its year and its hour; one she has just
+    /// turned off is not brought back (`Director.rebuilt` decides what survives, pinned) — swapped in with
+    /// its first frame in one transaction, so no picture of another season is ever shown. The window
     /// never leaves the screen and no window changes, so nothing behind it shows, focus stays where it
     /// is (FocusRule never hears of it), and the show goes on.
     func rebuildPicture() {

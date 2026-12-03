@@ -53,7 +53,8 @@ public struct LiveChange: Equatable, Sendable {
     /// between frames, so no scene runs faster or slower for it.)
     public var retimeClock: Bool
     /// The pixel size changed: a new Director at the new scene size, keeping the scene on screen by
-    /// name (afresh, from a new seed), swapped into the same window — the show never ends for it.
+    /// name (from a new seed, at its place in its year and its hour: `Director.rebuilt`), swapped into
+    /// the same window — the show never ends for it.
     public var rebuildPicture: Bool
 
     public init(retimeClock: Bool, rebuildPicture: Bool) {

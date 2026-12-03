@@ -434,15 +434,15 @@ var Stage = class {
     this.checkedBox = box;
     this.checkTimer = window.setTimeout(this.check, CHECK_MS);
   };
-  /** Make (or remake) the show at the box's size and put its first frame up, in one task. */
+  /** Make (or remake) the show at the box's size and put its first frame up, in one task. A show made in place
+   *  of a live one is that show remade (`remake`): the engine decides what carries — the scene, its place in its
+   *  year, its hour, the speed, the scenes' clock (VX-1155) — and the page knows nothing of years. */
   build(scene, known) {
     const box = this.o.fixed ? null : known ?? this.hostBox();
     const fit = this.measure(box);
     const old = this.show;
-    const speed = old?.speed ?? 1;
     const keepClear = this.o.keepClear?.(fit, stageBox(box)) ?? null;
-    const show = this.engine.createShow({ scene, width: fit.width, height: fit.height, fps: this.o.fps, keepClear });
-    show.speed = speed;
+    const show = old ? old.remake({ width: fit.width, height: fit.height, keepClear }) : this.engine.createShow({ scene, width: fit.width, height: fit.height, fps: this.o.fps, keepClear });
     show.step(1 / this.o.fps);
     try {
       old?.destroy();

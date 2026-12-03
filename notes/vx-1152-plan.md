@@ -1,6 +1,6 @@
 # VX-1152 — Ambient for everyone
 
-**STATUS: OPEN — KICKOFF 2026-12-03. Sitting 1's decision points are below, waiting for her rulings; nothing is built yet.**
+**STATUS: OPEN — BUILDING since 2026-12-03. Sitting 1 ruled D1–D4 (below); the units run one at a time in the ledger's order.**
 
 Branch `vx-1152-ambient-for-everyone` · worktree `~/dev/ambient-wt/vx-1152` · PR `VX-1152: …` into this repo's `main`. The site page (VX-1154) and the site's half of VX-1155 land in the site repo on a branch and PR of their own. Ticket: VX-1152 on the VX board, an umbrella; its members are its sub-issues. Written as public copy from the first line: this file ships with the repo.
 
@@ -58,10 +58,12 @@ Riders check (2026-12-03): no other open ticket carries the Ambient label. Nothi
 
 ## Decision points (sitting 1 — her rulings land here verbatim)
 
-- **D1 — where the download lives** (named hers at kickoff by the ticket). (a) The site's downloads host, `…/ambient/Ambient-<version>.dmg` — the road Variorum's DMG takes; her download counts work as they do today; the repo's README and Releases page link to the page. (b) GitHub Releases on this repo — the DMG attached to a tagged release beside the source; counts come from GitHub. (c) Both. **RULING: —**
-- **D2 — the version word** (named hers at kickoff by the ticket). (a) 1.0 — the first version anyone else can get. (b) 1.1 — since 1.0 once named the seventeen-scene show. (c) 2.0. **RULING: —**
-- **D3 — does the app say how to leave?** (new ground on R-997-2, survey 6). (a) One quiet line on the very first open on a Mac, fading after a few seconds, never again. (b) The same line on every open from the icon (never on the command road). (c) Stay silent; the download page and the README say it. The line's wording is hers in every case. **RULING: —**
-- **D4 — the files in a stranger's home** (new ground on VX-1140's D4, survey 6). (a) A Mac that already has `~/.variorum` (hers; anyone who set up the claim convention) keeps everything where it is; a Mac without it gets Ambient's own folder, `~/Library/Application Support/Ambient/`. No change to Variorum. (b) Keep as ruled: `~/.variorum` everywhere, documented. (c) Move it for everyone, hers included — a lockstep with Variorum's stage hook, its own effort. **RULING: —**
+- **D1 — where the download lives** (named hers at kickoff by the ticket). (a) The site's downloads host, `…/ambient/Ambient-<version>.dmg` — the road Variorum's DMG takes; her download counts work as they do today; the repo's README and Releases page link to the page. (b) GitHub Releases on this repo — the DMG attached to a tagged release beside the source; counts come from GitHub. (c) Both. **RULING (2026-12-03, sitting 1, chosen from the presented options): (a) — her site.** So: `Ambient-1.0.dmg` under the site's downloads host's `ambient/` folder, a name that never changes once the page points at it; the page's button reads its facts from a small data file on the site, as Variorum's does.
+- **D2 — the version word** (named hers at kickoff by the ticket). (a) 1.0 — the first version anyone else can get. (b) 1.1 — since 1.0 once named the seventeen-scene show. (c) 2.0. **RULING (2026-12-03, sitting 1): (a) — 1.0.**
+- **D3 — does the app say how to leave?** (new ground on R-997-2, survey 6). (a) One quiet line on the very first open on a Mac, fading after a few seconds, never again. (b) The same line on every open from the icon (never on the command road). (c) Stay silent; the download page and the README say it. The line's wording is hers in every case. **RULING (2026-12-03, sitting 1): (a) — once, on the very first open.** The option as she chose it: "One quiet line (something like \"Esc ends the show · Tab for scenes\") fades in for a few seconds the first time Ambient ever runs on a Mac, then never again. Your Macs have already run it, so you never see it." The architect's reading of the edges, for Unit E's brief: the line belongs to the icon door — a first run by the command road neither shows it nor spends it — and a Mac that already holds any of Ambient's own files has already run it.
+- **D4 — the files in a stranger's home** (new ground on VX-1140's D4, survey 6). (a) A Mac that already has `~/.variorum` (hers; anyone who set up the claim convention) keeps everything where it is; a Mac without it gets Ambient's own folder, `~/Library/Application Support/Ambient/`. No change to Variorum. (b) Keep as ruled: `~/.variorum` everywhere, documented. (c) Move it for everyone, hers included — a lockstep with Variorum's stage hook, its own effort. **RULING (2026-12-03, sitting 1): (a) — strangers get Ambient's own folder.** The option as she chose it: "A Mac that already has ~/.variorum (yours, or anyone who set up the stage-claim convention) keeps everything exactly where it is. A Mac without it uses ~/Library/Application Support/Ambient instead. No change to Variorum." This amends VX-1140's D4 for the Mac that has no `~/.variorum`; on one that has it, D4 stands untouched.
+
+All four rulings were taken through the sitting's question dialog, each the recommended option; no free-text notes rode the answers. Her one word outside the dialog, at the kickoff: "the stage coordinator is named dec3".
 
 Defaults taken unless she says otherwise (each the nearest precedent; none is built before she has seen this list):
 
@@ -81,10 +83,10 @@ The sizing, said plainly per the guidance: this is six small units under one the
 |---|---|---|---|
 | 0 | **The first live look** (the orchestrator's hands, a stage window by the coordinator's GO) | VX-531's repro arms | The arms of `notes/vx-531-activation.md` run and logged; either a road that works, or the product call brought to her |
 | A | **The season survives a rebuild** | VX-1155 | Red-on-old pins: the Director's rebuild keeps the year for every scene that has one; a show built at a phase stands at it on its first frame; the page's refit carries the year. `swift test -c release`, the engine and page node tests, a headless-Chrome resize walk over all five web year scenes; the pixel-size change seen on the real screen at the second live look |
-| B | **The command road** | VX-1144 · VX-1145 · VX-531's fix if the look finds one · the `.gitignore` line | `CommandRoadTests` pins red on old; `--stage-dir` end to end against a scratch lock directory; AGENTS.md says what is now true |
+| B | **The command road and the files' home** | VX-1144 · VX-1145 · D4's rule (the show and the road agree on one home: `~/.variorum` where it exists, else Ambient's own folder) · VX-531's fix if the look finds one · the `.gitignore` line | `CommandRoadTests` pins red on old; `--stage-dir` end to end against a scratch lock directory; the home rule's edges enumerated on paper and ruled before the build, then pinned under a scratch HOME both ways; README and AGENTS.md say what is now true |
 | C | **The panel** | VX-1042 · VX-1043 | The pure rules' pins; the six-step walk on the real screen; the hint table (each hint → visible text or dropped) approved by her for wording before it lands |
 | D | **The heavy scenes** | VX-1044 | `AmbientRender --bench` at 16× and 32× before and after, on the same machine in the same hour; the murmuration's motion pin and the frozen koi untouched; the burn-in and year-long bars green |
-| E | **The download** | VX-1153, with D2, D3 and D4 as ruled | The drill: the release script run end to end in a dry mode that stops before Apple, then attended with her; the image carrying a quarantine mark assessed by Gatekeeper as notarized Developer ID, mounted, the app copied out and assessed again; the first open looked at on the real screen |
+| E | **The download** | VX-1153, with D1 and D2 as ruled, and D3's first-open line (its wording brought to her before it lands) | The drill: the release script run end to end in a dry mode that stops before Apple, then attended with her; the image carrying a quarantine mark assessed by Gatekeeper as notarized Developer ID, mounted, the app copied out and assessed again; the first open looked at on the real screen |
 | F | **The site** (the site repo) | VX-1154 · VX-1155's site half | `npm run build` and the site's node tests; headless-Chrome stills of the page, phone and desktop; the resize walk on the site's playground; her preview. The page deploys only after her description replaces the draft |
 
 Then one ladder over this repo's combined diff (`opus-reviewer`, fresh each round, the cap five), one reviewer sweep over the site's diff (the site's rule), the merge, and the attended tail.
@@ -110,14 +112,14 @@ Traps, carried into every brief:
 | # | Item | Status |
 |---|---|---|
 | 1 | Preflight, the survey, the worktree and branch, this plan | DONE 2026-12-03 |
-| 2 | Sitting 1: D1–D4 asked | ASKED 2026-12-03 — waiting |
-| 3 | The stage coordinator told of the effort and its forecast | — |
+| 2 | Sitting 1: D1–D4 asked and RULED (all recommended options) | DONE 2026-12-03 |
+| 3 | The stage coordinator (dec3) told of the effort and its forecast | DONE 2026-12-03 — acknowledged; both live looks logged as early requests, the post-merge install logged as hers to call. Claims are made with Variorum's `Tools/stage` by its absolute path, only on dec3's GO |
 | 4 | Unit 0 — the first live look (VX-531) | NOT STARTED |
 | 5 | Unit A — the season survives a rebuild | NOT STARTED — brief owed after sitting 1 |
 | 6 | Unit B — the command road | NOT STARTED |
 | 7 | Unit C — the panel | NOT STARTED |
 | 8 | Unit D — the heavy scenes | NOT STARTED |
-| 9 | Unit E — the download | NOT STARTED — waits on D1–D4 |
+| 9 | Unit E — the download | NOT STARTED |
 | 10 | Unit F — the site | NOT STARTED |
 | 11 | The second live look (the season at a new pixel size, VX-1042's walk, the panel's visible text, the first open, the image's window) | NOT STARTED |
 | 12 | The ladder | NOT STARTED |

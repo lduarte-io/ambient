@@ -296,7 +296,7 @@ The architect's rules for the edges:
 | 2 | Sitting 1: D1–D4 asked and RULED (all recommended options) | DONE 2026-12-03 |
 | 3 | The stage coordinator (dec3) told of the effort and its forecast | DONE 2026-12-03 — acknowledged; both live looks logged as early requests, the post-merge install logged as hers to call. Claims are made with Variorum's `Tools/stage` by its absolute path, only on dec3's GO |
 | 4 | Unit 0 — the first live look (VX-531) | DONE 2026-12-03 — did not reproduce on the present app, five arms; the record is its own section below; its disposition is hers |
-| 5 | Unit A — the season survives a rebuild | STEPS 1–2 DONE 2026-12-03 (`4ea29ff` · `1a48f54` · `c44d495` · `8616ceb`): three pins red on old, the two node ones re-run red by the architect; the proposal RULED (R-A1 … R-A8, below). Step 3, the fix, goes to a fresh implementer |
+| 5 | Unit A — the season survives a rebuild | BUILT 2026-12-03 (`41763e6` … `149b9e4`), returned on R-A7 before its walk; R-A9 ruled (the cost stands). Remaining: the walk, the Mac-against-module comparison and the size sweep on the new module, one quiet-machine measurement — then the architect's own check |
 | 6 | Unit B — the command road and the files' home | BRIEFED 2026-12-03 |
 | 7 | Unit C — the panel | BRIEFED 2026-12-03 |
 | 8 | Unit D — the heavy scenes | BRIEFED 2026-12-03 |
@@ -305,7 +305,8 @@ The architect's rules for the edges:
 | 11 | The second live look (the season at a new pixel size, VX-1042's walk, the panel's visible text, the first open, the image's window) | NOT STARTED |
 | 12 | The ladder | NOT STARTED |
 | 13 | The attended tail: the release run, the upload, the installs, the site deploy | HELD for her word |
-| 14 | Held for her next sitting: VX-531's disposition · what R means for a seasonal scene, and where a clip of one begins (R-A5) · the hour riding along with the season (R-A3, PROVISIONAL) | HELD |
+| 14 | Held for her next sitting: VX-531's disposition · what R means for a seasonal scene, and where a clip of one begins (R-A5) · the hour riding along with the season (R-A3, PROVISIONAL) · the Settings caption "A new pixel size starts the scene afresh.", which now says less than the truth (the place is drawn anew; the season and the hour are kept) — her words | HELD |
+| 15 | To mint at closeout (Low, Improvement, Performance): the valley's build costs about twice as much in its autumn as in its other seasons (Unit A's closing record, R-A7's tables) | OWED at closeout |
 
 ## Appendix — the binding principles (the 13b constitution, carried per the /architect-phase skill; its worked examples are Variorum's — the rules bind here where they apply, and P-5 and P-7 are the live ones for this effort)
 
@@ -583,3 +584,20 @@ So `remake` costs what a build costs at the same point; but a remake of the vall
 2. The panel's visible caption, `SettingsTab.swift`: "A new pixel size starts the scene afresh." Still true of the seed (the place is drawn anew), but it now keeps its season and hour; visible words are hers, so it is untouched and listed. The journal's `PICTURE … scene=NAME afresh` line is untouched too.
 3. After the ruling, what remains of the brief: the walk (the driver is ready: the five year scenes × autumn and winter × wider, a phone and back; a resize mid-turn and mid-dissolve; the three scenes with a day at night; the city at 8× across its dusk), the harness Mac-against-module on `9f97dbf1…` (and the soak and sweeps, if wanted), and this record's close.
 4. Unit F takes `stage.ts`'s `build()` lines and the rebuilt `Web/dist`; the site's stand-in, if it carries one, needs `remake` too.
+
+## UNIT A — THE ARCHITECT'S RULING ON R-A7'S STOP, AND THE DISPOSITIONS (2026-12-03)
+
+The stop was the right act: the number stood above the column, and the session returned before shipping, as R-A7 says.
+
+- **R-A9 — the cost stands; the column is corrected.** What R-A7 guarded was that carrying the year must not make a rebuild dearer than building the same scene. It does not: like for like, `remake` and `createShow` cost the same at every size (table 2). What the tables found instead is a fact about the valley that the proposal's seven seeds never sampled — its build costs about twice as much in its autumn — and that cost was already paid by every valley a fresh seed opened in autumn, a first load included, a quarter of the time. The fix moves no cost onto the page; it makes the cost follow the season the visitor is in. One task of that size on a resize the page already debounces is accepted. The proposal's build column is therefore read with the closing record's table 3 beside it: the valley's build is 12.8 to 34.9 ms by season at 576 × 373 (taken under load; a quiet figure is owed, below).
+- **The valley's autumn warm-up is not Unit D's.** Unit D is VX-1044's three scenes at speed. This finding is recorded here and minted as its own Low ticket at the closeout (the ledger's row 15).
+- **The four PROVISIONALs.** 1 (the hour) stays PROVISIONAL, hers. 2 (`remake` on a destroyed show throws), 3 (the dissolve's length carries with the frame rate and the speed; `keepClear` is none unless given) and 4 (a queued copy of the scene on screen goes back to the queue, so the rebuild lands on the scene on screen): ACCEPTED as built — each is the nearest existing rule applied, and each is pinned or stated in the contract.
+- **Flag 2, the Settings caption** ("A new pixel size starts the scene afresh."): visible words, hers; untouched, and added to the list held for her. The journal's `PICTURE … afresh` line is a log line and stays.
+- **Flag 4** goes to Unit F's brief: the site's stand-in, if it carries one, learns `remake` with the page.
+
+**What remains of Unit A, in this order (the same implementer, continued):**
+1. The headless-Chrome walk, as the brief and R-A8 name it, with its table and stills in the record.
+2. The Mac-against-module comparison on the new module, and the size sweep with one addition: a `remake` at each season of each of the five year scenes at every size the sweep visits, so "no trap at any size, in any season" covers the placed build too. The hour-long soak is not needed: a show made by `createShow` is proven byte-identical and a remade one steps the same code.
+3. One measurement on a quiet machine, when one comes (the load under 5; if none comes within the session, say so and leave it PENDING with the load named): the valley's autumn build in the module at 576 × 373, and the Mac's rebuild of the valley in autumn at 576 × 373 and 864 × 559.
+4. The record's close: the LIVE STATUS flipped, the closing record's first paragraph replaced by what is now true.
+

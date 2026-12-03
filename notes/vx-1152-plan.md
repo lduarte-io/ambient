@@ -343,7 +343,7 @@ This session runs the brief's steps 1 and 2 only and then stops for the architec
 | S4 — `Web/dist` rebuilt the shipping way (`Web/build.sh --opt --thumbs`) | NOT-STARTED |
 | S5 — the page's `build()` asks the live show to `remake`; the stand-in keeps the contract (`remake`, and `yearPhase()` mid-turn — R-A8); the page's pins; the committed page rebuilt | NOT-STARTED |
 | S6 — README, `Web/README.md`, `Web/playground/README.md` and the doc comments made true in place (R-A5's limits kept) | NOT-STARTED |
-| S7 — red-on-old for every pin by behavioural revert | NOT-STARTED |
+| S7 — red-on-old for every pin by behavioural revert | IN-PROGRESS — revert 1 of S2 STARTING on `9512d7c`: it touches `Sources/AmbientKit/Scene.swift` only (the `if start != nil { … }` block in `rebuilt(…turningTo:)` that fills `carry.year`/`carry.day` is disabled), runs `SeasonRebuildTests`, then restores the file with `git checkout` and checks `git diff` is empty. Remaining after it: S3's and S5's reverts |
 | S8 — the evidence: the suites' count lines; P6's byte-identity proof; R-A7's re-measure; the headless-Chrome walk (R-A8's additions); the Mac's stills | NOT-STARTED |
 | S9 — the closing record (`UNIT A — CLOSING RECORD`, below) | NOT-STARTED |
 

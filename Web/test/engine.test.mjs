@@ -343,3 +343,51 @@ test('keepClear: made with it, read back, nonsense read as none; the city builds
     }
     for (const s of [boxed, plain, twin]) s.destroy();
 });
+
+// VX-1155 — written against the contract PROPOSED in notes/vx-1152-plan.md ("UNIT A — THE PROPOSAL"), before its
+// ruling: reshaped there if the ruling differs. A page remaking a show at a new size hands the new show the year
+// the old one stood at, and the show must first appear there: built at that phase, never turned to it after (rule
+// 2 of the brief). The tolerance: one step (1/12 s at 1×) is 7e-5 of a 1200-second year, and the bonsai's page
+// phase moves at most 1.25 times its own 600-second year's 1.4e-4; a year from a fresh seed is anywhere in it.
+const apart = (a, b) => { const d = Math.abs(a - b) % 1; return Math.min(d, 1 - d); };
+
+test('createShow({ yearPhase }) builds a scene with a year standing at that phase, on its first frame (VX-1155)', () => {
+    for (const name of ['tea-garden', 'bonsai', 'valley', 'high-country', 'city']) {
+        for (const [width, height] of [[576, 373], [293, 633], [160, 104]]) {
+            for (const phase of [0.125, 0.375, 0.625, 0.875, 0.97]) {
+                const s = engine.createShow({ scene: name, width, height, seed: 7, fps: 12, yearPhase: phase });
+                s.step(1 / 12);
+                const p = s.yearPhase();
+                assert.ok(p !== null && apart(p, phase) <= 1e-3, `${name} ${width} × ${height}, built at ${phase}: stands at ${p}`);
+                assert.equal(s.seeking, false, `${name}: built there, not turned there`);
+                assert.equal(s.dissolving, false, `${name}: no dissolve`);
+                s.destroy();
+            }
+        }
+    }
+});
+
+// Guards, green before and after: the option changes nothing else. Without it, or with a non-number, a show is the
+// seed's own (the same picture); a scene without a year ignores it.
+test('createShow without a yearPhase, or with a non-number, is the seed\'s own; a scene without a year ignores it', () => {
+    for (const name of ['valley', 'city', 'reef', 'koi-color']) {
+        const frames = [undefined, null, NaN, 'spring'].map((yearPhase) => {
+            const s = engine.createShow({ scene: name, ...SMALL, seed: 11, ...(yearPhase === undefined ? {} : { yearPhase }) });
+            run(s, 3);
+            const h = hash(s.frame);
+            s.destroy();
+            return h;
+        });
+        assert.ok(frames.every((h) => h === frames[0]), `${name}: ${frames.join(' ')}`);
+    }
+    for (const name of ['reef', 'koi-color', 'planets']) {
+        const plain = engine.createShow({ scene: name, ...SMALL, seed: 11 });
+        const asked = engine.createShow({ scene: name, ...SMALL, seed: 11, yearPhase: 0.6 });
+        run(plain, 3);
+        run(asked, 3);
+        assert.equal(hash(asked.frame), hash(plain.frame), `${name}: no year, nothing placed`);
+        assert.equal(asked.yearPhase(), null);
+        plain.destroy();
+        asked.destroy();
+    }
+});

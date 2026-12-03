@@ -674,7 +674,7 @@ Built to the brief's four pieces. Every claim not yet re-run in this session is 
 | B1 — VX-1144: the usage errors (`clip`'s missing values through `wants`; an unknown argument one line, exit 2; the header only for `help`, `-h`, `--help` (exit 0) and an unknown verb) | DONE (this commit) — `bin/ambient` (`header`, `unknown`, `clip`'s four options through `wants`); new `Tests/AmbientKitTests/CommandRoadUsageTests.swift`, four tests, 4 of 4 green (`swift test -c release --filter` the four, 14:11); README's exit-codes paragraph and AGENTS.md's opening line of "The command road" made true. Red-on-old: PENDING (B5) |
 | B2 — VX-1145: `on --stage-dir DIR` (passed to the app; the road's own gate reads DIR) | NOT-STARTED |
 | B3 — D4: Ambient's home (the app's pure rule and the road's bash rule; read both, write one; the docs) | NOT-STARTED |
-| B5 — red-on-old for every new pin, by behavioural revert | NOT-STARTED |
+| B5 — red-on-old for every new pin, by behavioural revert | IN-PROGRESS — **revert 1 (B1) NOW STARTING** on `f15e639`, touching `bin/ambient` only (replaced by `6fc3a30`'s, the road before VX-1144), the four `CommandRoadUsageTests` run, then restored with `git checkout` and `git diff` checked empty. Reverts for B2 and B3: NOT-STARTED |
 | B6 — the evidence: `swift test -c release`; the two-homes transcript; `git diff --stat` over `Tests/` | NOT-STARTED |
 | B7 — the closing record | NOT-STARTED |
 

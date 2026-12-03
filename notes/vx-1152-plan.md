@@ -843,8 +843,14 @@ The author's word, verbatim: "I've changed your model to opus because we hit the
 | 1. the class sweep (below) | written by reading (commit 4ede3b9); the SceneSizeTests probe run (below); the LOSES rows' red-on-old PENDING |
 | 2. the forced-writer reproduction | built: `SharedEnvironmentRaceTests` — green with the door, 1.27 s for its five cases (`--filter`, load 4.6); red on old PENDING |
 | 3. the fix (test-side) | built: the `.sharedEnvironment` trait and its door (`SharedEnvironmentTrait.swift`), on the seven sites the sweep names |
-| evidence: red on old by behavioural revert, green after | PENDING |
+| evidence: red on old by behavioural revert, green after | the revert NAMED (below), not yet run |
 | evidence: three full `swift test -c release` runs, 0 issues, load named | PENDING |
+
+**The behavioural revert, named before it starts (R1, on `83d5d2f`):** `SharedEnvironmentDoor.hold` runs its body
+without entering or leaving the door, so the door excludes nothing — today's behaviour, for every test the trait is on
+and for the pin's two sides alike (`hasWaiters` then never sees anyone, so the pin's writer writes until the reader
+ends). The pin runs under it with `--filter SharedEnvironmentRaceTests`, three times; then the line is restored,
+`git diff` must be empty, and the pin runs again.
 
 **What the fix is.** `Tests/AmbientKitTests/SharedEnvironmentTrait.swift`: a Swift Testing trait, `.sharedEnvironment`
 (`TestTrait`, `SuiteTrait`, `TestScoping`, recursive), whose scope holds one process-wide door,

@@ -84,7 +84,9 @@ REFUSING="$HOME/.variorum/ambient.refusing" # PID= of an Ambient refusing to sta
 LOG="$HOME/.variorum/ambient.log"
 LOCK="$HOME/.variorum/stage.d"
 
-usage() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$SELF"; exit 2; }
+# This file's header, the road's whole usage: printed only when it is asked for (help, -h, --help) or the
+# verb itself is unknown. Any other usage error is one line on stdout and exit 2 (VX-1144).
+header() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$SELF"; }
 ms() { perl -MTime::HiRes=time -e 'printf "%d", time * 1000'; }
 hid_idle() { ioreg -c IOHIDSystem | awk '/HIDIdleTime/ { printf "%d", $NF / 1000000000; exit }'; }
 
@@ -349,6 +351,12 @@ wants() { # $1 = the verb, $2 = the option, $3 = what it needs, $4 = the next ar
   [ -n "${4:-}" ] || { echo "ambient $1: $2 needs $3"; exit 2; }
 }
 
+# An argument the verb does not take: one line naming the verb and the argument, exit 2 — never the
+# whole header after it (VX-1144).
+unknown() { # $1 = the verb, $2 = the argument, $3 = what the verb takes, in a few words
+  echo "ambient $1: unknown argument '$2' ($3)"; exit 2
+}
+
 # A scene's name, as the request line carries it: one word of letters, digits, hyphens, dots or underscores.
 scene_name() { # $1 = the verb, $2 = the name
   case "${2:-}" in
@@ -371,7 +379,7 @@ case "$cmd" in
         --seed) wants on --seed "a number" "${2:-}"; pass+=(--seed "$2"); shift 2 ;;
         --allow-claimant) wants on --allow-claimant "a name" "${2:-}"; allow="$2"; pass+=(--allow-claimant "$allow"); shift 2 ;;
         --min-idle) wants on --min-idle "seconds" "${2:-}"; min_idle="$2"; shift 2 ;;
-        *) echo "ambient on: unknown argument '$1'"; usage ;;
+        *) unknown on "$1" "ambient help lists its options" ;;
       esac
     done
     case "$min_idle" in (''|*[!0-9]*) echo "ambient on: --min-idle wants whole seconds"; exit 2 ;; esac
@@ -460,12 +468,12 @@ case "$cmd" in
     ;;
 
   prev)
-    [ $# -eq 0 ] || { echo "ambient prev: takes no arguments"; usage; }
+    [ $# -eq 0 ] || unknown prev "$1" "prev takes none"
     ask PREV "prev"
     ;;
 
   scene|queue)
-    [ $# -le 1 ] || { echo "ambient $cmd: one scene's name"; usage; }
+    [ $# -le 1 ] || unknown "$cmd" "$2" "$cmd takes one scene's name"
     scene_name "$cmd" "${1:-}"
     word=$(printf '%s' "$cmd" | tr '[:lower:]' '[:upper:]')
     ask "$word $1" "$cmd $1"
@@ -514,11 +522,11 @@ case "$cmd" in
     clip_args=(); size=large; fps=30
     while [ $# -gt 0 ]; do
       case "$1" in
-        --seconds) clip_args+=(--seconds "${2:?--seconds needs a number}"); shift 2 ;;
-        --speed) clip_args+=(--speed "${2:?--speed needs a number}"); shift 2 ;;
-        --size) size="${2:?--size needs small, medium, large or 4k}"; shift 2 ;;
-        --fps) fps="${2:?--fps needs 30 or 60}"; shift 2 ;;
-        *) echo "ambient clip: unknown argument '$1'"; usage ;;
+        --seconds) wants clip --seconds "a number" "${2:-}"; clip_args+=(--seconds "$2"); shift 2 ;;
+        --speed) wants clip --speed "a number" "${2:-}"; clip_args+=(--speed "$2"); shift 2 ;;
+        --size) wants clip --size "small, medium, large or 4k" "${2:-}"; size="$2"; shift 2 ;;
+        --fps) wants clip --fps "30 or 60" "${2:-}"; fps="$2"; shift 2 ;;
+        *) unknown clip "$1" "ambient help lists its options" ;;
       esac
     done
     # The size words are the panel's; the helper reads them itself (ClipTarget), so they mean the same.
@@ -578,6 +586,6 @@ case "$cmd" in
     echo "AMBIENT INSTALLED — $INSTALLED, build $(build_number), $([ -n "$identity" ] && echo "signed with Developer ID" || echo "ad-hoc signed")${note:-}"
     ;;
 
-  -h|--help|help) usage ;;
-  *) echo "ambient: unknown command '$cmd'"; usage ;;
+  -h|--help|help) header; exit 0 ;;
+  *) echo "ambient: unknown command '$cmd'"; header; exit 2 ;;
 esac

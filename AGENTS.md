@@ -20,7 +20,8 @@ point your agent at `bin/ambient`, and give it the block at the end of this page
 
 ## The command road
 
-Each command but `list` and `log` prints one line on stdout that says what happened.
+Each command but `list` and `log` prints one line on stdout that says what happened; so does a usage
+error (exit 2), which names the command and what was wrong. `bin/ambient help` prints the whole usage.
 
 | command | what it does | exit |
 |---|---|---|

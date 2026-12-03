@@ -256,7 +256,10 @@ door it came by. The show it then knows is the pid `~/.variorum/ambient.state` n
 `on` says ON only once the app has written its state file, which it does only once it is truly up
 (visible, active, cursor hidden); a show that never gets there is taken down and `on` exits 1. It refuses
 while the old `StageAmbient` is up. Exit codes: `on` 0 up or already on, 1 refused, 2 usage; `off` 0, or 1
-if it could not be stopped; `status` always 0.
+if it could not be stopped; `status` always 0. A usage error, on any verb that has one, is one line on
+stdout naming the verb and what was wrong (`ambient on: unknown argument '--sene' (ambient help lists its
+options)`), exit 2; the whole usage is printed only when asked for — `bin/ambient help`, `-h` or
+`--help`, exit 0 — or after an unknown verb.
 
 `prev`, `scene NAME` and `queue NAME` reach the running show by one line in `~/.variorum/ambient.ask`
 (beside the state file, under the same HOME), written whole — a temporary file moved into place — so the

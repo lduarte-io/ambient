@@ -94,8 +94,8 @@ extension PanelModel {
     }
 
     /// The handle's press ended without its release reaching the handle (the panel closed under it, or its
-    /// row left the panel): a row still lifted goes back, and nothing lands; asked a beat later, so a
-    /// release on its way is never mistaken for one lost. A hold Esc set stays with the press (VX-1042).
+    /// Scenes tab went — RowHandle): a row still lifted goes back, and nothing lands. A hold Esc set stays
+    /// with the press (VX-1042).
     func handlePressLost() {
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {

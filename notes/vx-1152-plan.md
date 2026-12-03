@@ -185,12 +185,148 @@ This session runs the brief's steps 1 and 2 only and then stops for the architec
 | A1 — the Director-level pin (`Tests/AmbientKitTests/SeasonRebuildTests.swift`) | DONE — red on today's code (below) |
 | A2 — the page-level pin (`Web/playground/test/playground-stage.test.mjs`, the stand-in engine) | DONE — red on today's page (below) |
 | A3 — the engine-level pin (`Web/test/engine.test.mjs`, against the proposed contract) | DONE — red on today's module (below); reshaped if the ruling picks another contract |
-| A4 — the measured costs (the Mac's placements; the module's builds) | IN-PROGRESS — a first run under heavy load (another session compiling); a quieter run is owed before the numbers go into the proposal |
-| A5 — the proposal (`UNIT A — THE PROPOSAL`, below) | NOT-STARTED |
-| Step 3 (the fix) | NOT-STARTED — waits for the architect's ruling |
+| A4 — the measured costs (the Mac's placements; the module's builds) | DONE — in the proposal, P2 and P3 (scratch instruments, not committed; their method is stated there) |
+| A5 — the proposal (`UNIT A — THE PROPOSAL`, below) | DONE — returned to the architect; this session stops here |
+| Step 3 (the fix) | NOT-STARTED — waits for the architect's ruling, to land in this file |
 
 **A1, red on old.** `swift test -c release --filter SeasonRebuildTests` on `2e4bd8c` (the tree before any fix): `theOracleReadsEverySeasonalScenesYear` passes (the six Seasons scenes are exactly the six the oracle reads); `aNewPixelSizeKeepsTheScenesPlaceInItsYear` fails with 36 issues of 36 cases (6 scenes × 2 size pairs × 3 seeds), each `SeasonRebuildTests.swift:94: Expectation failed: Self.apart(before, after) <= Self.tolerance`. The lines name where the scene stood and where the rebuild put it, e.g. `valley 576x373 → 864x559 seed 3: stood at 0.06270370190646957, rebuilt at 0.9167321585736047`; `tea-garden 576x373 → 864x559 seed 1: stood at 0.6704117378738788, rebuilt at 0.2559523287965165`; `bonsai 576x373 → 288x187 seed 1: stood at 0.3189329878629607, rebuilt at 0.9885581616013163`. The tolerance is 1e-6 of a year (the test's header says why).
 
 **A2, red on old.** `node --test Web/playground/test/playground-stage.test.mjs` on today's page: 15 of 16 pass, the new one fails — `not ok 16 - a refit that remakes the show keeps its place in its year, in every season and mid-turn (VX-1155)`, at `playground-stage.test.mjs:514`, `'tea-garden, season 0, resize 1: stood at 0.14284328263889187, remade at 0.1318397511428015'` (the stand-in seeds every show at random, so the numbers change from run to run; three more runs: `stood at 0.143… remade at 0.367…`, `… 0.949…`, `… 0.925…`). It covers the five web year scenes, every season, three boxes (a wide short window, a phone upright, a laptop) and a resize mid-turn, where the year carried must be the one being turned to. Note for step 3: the stand-in's `yearPhase()` returns the year it stands at even while a turn runs; the contract (`ambient-engine.d.ts`) says the phase being turned to. The mid-turn case goes green only once the stand-in keeps that part of the contract.
 
 **A3, red on old.** `node --test Web/test/engine.test.mjs` on today's `Web/dist` (`40d33e22…`): 16 of 17 pass; `not ok 16 - createShow({ yearPhase }) builds a scene with a year standing at that phase, on its first frame (VX-1155)`, at `engine.test.mjs:354`, `'tea-garden 576 × 373, built at 0.125: stands at 0.7215776250494147'` — today's loader passes no such option to the module, so the show stands at its seed's own point. Test 17, two guards that the option changes nothing else (no option, `null`, `NaN` or a string all give the seed's own picture; a scene without a year ignores it), passes before and after by design: it is a guard, not a pin. The pin is written against the contract this file proposes below (`createShow`'s `yearPhase`); if the ruling picks another shape, it is reshaped to it in step 3.
+
+## UNIT A — THE PROPOSAL (returned for the architect's ruling; nothing of it is built)
+
+### What the reading got wrong (first, because two of the rules lean on it)
+
+1. **A fresh seed does not start a scene at the start of its year.** Every one of the six draws its opening point from its seed (`rng.unit()`: the tea garden's `ys`, the high country's `y0`, the valley's `yearStart`, the bonsai's `year`, the city's `seeded`, the wildflowers' `chosen`), so a scene built from a new seed stands anywhere in its year. The rebuild today therefore puts the scene at a random point, not at spring — the pin's lines show it (rebuilt at 0.917, 0.989, 0.256, 0.075 …). **R** is the same road (`Director.restart` → `make` → the plain initialiser): restarted six times from one Director, the valley landed at 0.170, 0.442, 0.392, 0.746, 0.170, 0.867 and the high country at 0.671, 0.996, 0.116, 0.422, 0.661, 0.943 (a scratch measurement). So the README's R line ("a seasonal scene from the start of its year") is untrue today, and so is rule 3's premise about R. Its history: `notes/vx-1035-plan.md` §4.3 offered R "from the start of its spring — for starting a recording at the top of the year"; R-1035-6 picked "R restarts the scene"; nothing ever placed the year. The clips' PROVISIONAL in the same file ("a seasonal scene starts at the top of its year") is untrue for the same reason. None of this is Unit A's surface; it is listed under the rulings below.
+2. **Where placing lives today.** Not web-side: placing lives in the scenes' own initialisers where one exists — the tea garden's and the high country's `init(size:seed:year:day:)`, the city's `yearPhase:`, the wildflowers' `init(size:seed:year:)` (the tests' and the renders' doors). The valley and the bonsai have no placing door at all. `WebYear` holds per-scene closures that READ the year (five scenes) and which road a turn takes; it builds at a phase only for the city (its fresh road). The wildflowers' year is known nowhere outside the scene.
+3. **Adjacent, not her report:** on the web each show keeps its own scenes' clock (`ShowClock`, run ahead of the true time at a speed other than 1×). A show remade by a refit starts its clock on the true hour, so at 8× a resize moves the city's sky, the colour koi pond's light and the reef's back to the true hour. At 1× nothing moves. The Mac keeps one clock for the process, which a rebuild does not touch.
+
+### P1 — The one home of a scene's year
+
+A protocol beside `AmbientScene`, in a new core file (`Sources/AmbientKit/SceneYear.swift`, carried by the web build like `Scene.swift`), and each of the six scenes conforming in its own folder, next to its own clock:
+
+```swift
+/// A scene that keeps a year of its own: where it stands in it, and the same place built standing at a point of it.
+protocol SeasonalScene: AmbientScene {
+    /// Seconds of the scene's own time in one of its years.
+    static var yearSeconds: Double { get }
+    /// Where it stands in its own year, 0 ..< 1, on its own calendar (the bonsai's 0 is late winter).
+    var sceneYear: Double { get }
+    /// Where it stands in a day of its own, 0 ..< 1 (0.5 noon); nil where it keeps none.
+    var sceneDay: Double? { get }
+    /// This size and seed built standing at `year` of its own year and `day` of its own day (nil: the seed's own).
+    /// Every draw is made as the plain initialiser makes it, so the same seed builds the same place.
+    init(size: PixelSize, seed: UInt64, year: Double?, day: Double?)
+}
+```
+
+The names avoid the scenes' own (`yearPhase`, `dayPhase`, `year`, `day`), which differ in type from scene to scene. The tea garden and the high country conform with the initialiser they have; the city forwards to its own; the wildflowers' gains `day:`; the bonsai's `init(size:seed:growAhead:)` gains `year:` (placed before its pregrowth, which reads the year); the valley gains a placing initialiser that draws exactly as its plain one does and overrides two numbers. Both the Director's rebuild and the web read and place only through it. `WebYear` keeps only what faces the page: the quarters mapping (`toPage`/`toScene`: the identity, and the bonsai's), the four season points, and which road a turn takes with its landing window. Its `read` closures, `RunOn.yearSeconds`, `RunOn.sceneYear` and the city's builder closure go. *Not proposed:* moving `WebYear`'s closures into one core table keyed by type, with the wildflowers added. It would be one table, but it keeps each scene's fields known outside the scene, and the valley and the bonsai would still need placing doors in their own files.
+
+### P2 — The Mac: the rebuild builds the scene standing where it stood
+
+`Director.Carry` gains `year` and `day` (the scene's own). The `Director` initialiser builds its start scene through the protocol when either is set, and through the plain initialiser otherwise. `rebuilt` reads them from the scene it starts on: the scene dissolving in when that is the start scene by name, else the scene on screen (P4). It draws exactly as today, so the seed, the cursor, the queue, the history, the off-scene rule and `stay` are untouched. The swap stays one transaction with its first frame (`rebuildPicture`), so the first picture is at the carried phase and no other season ever shows (rule 2).
+
+Measured (release, this Mac, an M3 Pro at a load of 3.7 to 4.0 on 12 cores; two runs, their medians within 0.4 ms of each other; scratch instruments, not committed). The act on the main thread is a new Director on the scene, which is what `rebuilt` builds, plus its first frame (`step(dt: 0)`). It was measured at five Director seeds per scene whose scene opens at 0.91 to 1.00 of its year: today's own code, standing late in the year. Each figure is the median of 15, with the maximum in brackets, in ms:
+
+| scene | 576 × 373 | 864 × 559 | the same act at any point (576 / 864) | the road not taken: run on 0.95 of a year, no drawing (576 / 864) |
+|---|---|---|---|---|
+| valley | 8.4 (9.2) | 17.4 (17.7) | 10.4 / 21.0 | 110 / 155 |
+| high-country | 15.4 (15.7) | 32.8 (33.8) | 15.5 / 33.2 | 61 / 81 |
+| bonsai | 3.3 (4.2) | 5.9 (6.1) | 4.2 / 5.4 | 29 / 47 |
+| tea-garden | 11.5 (11.7) | 24.7 (25.1) | 11.4 / 24.5 | 34 / 33 |
+| wildflowers | 4.1 (4.7) | 6.6 (7.2) | 1.2 / 2.0 | 44 / 61 |
+| city | 1.7 (1.8) | 3.3 (3.4) | 1.6 / 2.9 | 37 / 36 |
+
+For the four scenes that can be placed today, placed at 0.95 against their plain initialiser at the same seeds (576 / 864, median ms): tea-garden 10.8 against 10.7 / 23.1 against 23.0; high-country 14.8 against 15.0 / 31.5 against 32.2; city 0.7 against 0.7 / 1.2 against 1.1; wildflowers 3.6 against 2.1 / 5.6 against 3.3. A placement costs what a build costs today, because the warm-up is the same whatever the point. The one exception is the wildflowers, whose bed is grown up from the start of its year, so late in the year is its dearest point (at most 7.2 ms). The worst act, the high country at 2 points a pixel, is 34 ms, inside one frame at 12 fps (83 ms), as today's rebuild already is. Running on instead costs 3 to 13 times as much, all of it simulation on the main thread before the first frame. A first run under a load of 11 to 19 (another session compiling) read up to twice these figures; it is not used.
+
+### P3 — The page and the engine: the new show is built at the phase
+
+**The contract, recommended (W1′), additive, in `ambient-engine.d.ts` terms:**
+
+```ts
+createShow(o: {
+  // … as now, and:
+  /** A scene with a year: built standing at this point of it (0 … 1, as `yearPhase()` reads it), its first frame
+   *  already there — what a page hands the show it makes in place of one at another size (VX-1155). A non-number,
+   *  or none, is the seed's own point; a scene without a year ignores it. The same seed, size, box and phase make
+   *  the same scene. */
+  yearPhase?: number | null;
+  /** A scene with a day of its own (the tea garden, the valley, the high country): built at this hour of it
+   *  (0 … 1, 0.5 noon, as `dayPhase()` reads it). A non-number, or none, is the seed's own hour (by day); any other
+   *  scene ignores it. */
+  dayPhase?: number | null;
+}): AmbientShow;
+
+// AmbientShow:
+/** 0 … 1 through the scene's own day (0.5 noon), or null where it keeps none — the city (its sky is the visitor's
+ *  hour), the bonsai, every scene without a year. While a turn of the year has not yet arrived, the hour it will
+ *  land at: the middle of a day. */
+dayPhase(): number | null;
+```
+
+Under it: `ambient_show_create` takes two more numbers (NaN for none) and `ambient_show_day_phase` is new (-1 for none). The loader passes a value only when it is a finite number, so a `null` never becomes 0. `WebShow.init` maps the page phase to the scene's own through `WebYear.toScene` and hands both to the `Director` as its `Carry`, the same door the Mac's rebuild uses. The page's change is in `build()`, for a show remade in place of a live one of the same scene: `createShow({ …, yearPhase: old.yearPhase(), dayPhase: old.dayPhase() })`. `yearPhase()` already answers with the phase being turned to while a turn runs (rule 1). The stand-in learns both options, `dayPhase()`, and the part of the contract it does not keep today (A2's note). The site's `stage.ts` is byte-identical, so Unit F takes the same lines and the rebuilt `Web/dist`.
+
+**Rule 2 while it runs.** The refit stays one task: `createShow` (the scene built standing at the phase, its warm-up included), one step, the old show destroyed, the new frame painted. Until that task, the old picture stays, stretched to cover the box as today. No frame of another season exists to be painted. If `createShow` refuses (a size), the old show stays (today's rule).
+
+**The cost, measured in today's module** (`40d33e22…`, Node 22, this Mac, the same minutes, a load of 3.9). Build is the refit's one task, `createShow` plus its first step: 7 seeds, median with the maximum in brackets, in ms. A step is the median of 60 ordinary steps after it, at 576 × 373. The run-on road is the alternative, a show turned on unseen 0.9 of a year at the page's 6 ms budget, at 576 × 373:
+
+| scene | build 576 × 373 | 480 × 300 | 288 × 187 | 293 × 633 | a step | run on instead |
+|---|---|---|---|---|---|---|
+| tea-garden | 22.5 (35.8) | 13.4 (14.4) | 5.6 (6.3) | 17.8 (18.8) | 0.82 | 9 more steps, 55 ms, the longest 6.3; 0.30 s at 30 steps a second |
+| bonsai | 4.9 (6.4) | 3.8 (5.0) | 2.6 (3.9) | 4.0 (5.2) | 0.25 | 8 steps, 46 ms, 6.2; 0.27 s |
+| valley | 13.2 (17.4) | 8.6 (12.5) | 4.6 (6.4) | 14.4 (24.5) | 0.37 | 29 steps, 182 ms, 7.3; 0.97 s |
+| high-country | 23.8 (33.3) | 15.2 (19.6) | 6.7 (8.3) | 20.5 (29.0) | 0.84 | 16 steps, 95 ms, 6.2; 0.53 s |
+| city | 3.4 (3.8) | 1.8 (2.1) | 1.1 (1.2) | 2.0 (2.1) | 0.55 | 1 step, 3 ms (its turn builds afresh) |
+
+The build column is what a refit costs today. A build at a phase runs the same warm-up, so it costs the same. P2 shows this natively: placed against plain, equal within noise. The steps after it are untouched, so no step exceeds what one takes today (rule 6). PENDING: the placed build is re-measured on the rebuilt module in step 3, against this column.
+
+**Alternatives, for the ruling:**
+- **W1, minimal:** `yearPhase` only. The hour is the seed's own, and every web scene with a day opens by day (0.30 to 0.62 of it), so a resize at night brings morning or noon. It adds one field and no reader.
+- **W1c:** `show.remake({ width, height, keepClear }): AmbientShow`. The engine carries the scene, its year, its hour, the speed and the scenes' clock (reading 3), from a fresh seed; the page knows nothing of years. `WebShow` reuses `Director.rebuilt` outright, the Mac's own road. It is a second way to make a show, and the contract describes what carries.
+- **W2, run on behind the old show (not proposed):** the new show is built, then turned unseen while the old one keeps playing, and shown once it arrives. It costs the build plus 8 to 29 steps of 6 to 9 ms, with two shows alive for up to a second (the valley). It lands a little after the phase (at the next midday), not at it.
+
+I recommend W1′. It adds options to the one constructor every show already comes through (one way to make a show, the loader's handles, finalizer and box kept in one place), in the vocabulary the contract already has (`yearPhase()` and `seekYear`). The hour then carries on the web as it does on the Mac. If the ruling wants the scenes' clock carried too (reading 3), W1c is the shape that carries everything without the options growing one by one.
+
+### P4 — A rebuild during a dissolve, and during a turn of the year
+
+The rule: the rebuild carries the year (and the hour) of the scene it lands on. That is the scene dissolving in, when the rebuild lands on it by name; otherwise the scene on screen. Which scene it lands on is unchanged (the R2-1 rules). A scene that arrives because the old one went is a new scene and carries nothing of the old.
+
+| moment | the Mac (`Director.rebuilt`) | the page (refit → `createShow`) |
+|---|---|---|
+| at rest | the scene on screen: its year and hour | the same |
+| dissolving to another scene by the order (Space, →, a rotation, the queue) | lands on the scene on screen (today's rule: the dissolve is dropped) and carries its year | n/a: every move on the page is a `go` |
+| dissolving by `go` (Play, `scene NAME`; the page's next, previous and strip) | lands on the incoming scene (today's rule) and carries the point of its year it was dissolving in at | `show.scene` is the incoming scene; `yearPhase()` and `dayPhase()` read it (today's contract) |
+| dissolving into a fresh copy of the same scene (R; a rotation with one scene on) | carries the INCOMING copy's year, so R's new beginning is kept, not undone | R on the page: the same |
+| the scene on screen just turned off | unchanged: the incoming scene, or what `next()` chooses; nothing carried from the scene that went | n/a |
+| a turn of the year under way (running on, the city's fresh build, the turned year dissolving in, a turn waiting on a dissolve) | n/a: the Mac never turns | the phase being turned to (rule 1; `yearPhase()` already says so) and the hour the turn lands at, the middle of a day (`dayPhase()` answers 0.5 until the turned year arrives); the new show stands there at once and nothing is left turning |
+
+### P5 — The hour of a scene's own day (rule 5; PROVISIONAL, for her)
+
+| scene | its day | a road that places it today | the Mac, proposed | the web, proposed (W1′) |
+|---|---|---|---|---|
+| tea-garden | 96 s (`dayPhase`) | `init(size:seed:year:day:)` | carried exactly | carried through `dayPhase` |
+| high-country | 90 s (`dayPhase`) | `init(size:seed:year:day:)` | carried exactly | carried |
+| valley | 90 s (`dayPhase`) | none (drawn in the plain initialiser) | the placing initialiser adds `day:` → carried exactly | carried |
+| wildflowers | 150 s (`day`) | none (`year:` only) | `day:` added → carried exactly | not on the web |
+| city | none of its own: its sky is the scenes' clock | — | nothing to carry (the process's clock goes on) | nothing to carry at 1×; at another speed reading 3 |
+| bonsai | none | — | — | — |
+
+With the doors above, every scene with a day has a road that places it. The turn's rule (the middle of a day) applies only on the web, to a rebuild mid-turn, where that is the hour the turn was going to land at.
+
+### P6 — What step 3 adds, once ruled
+
+- Pins beside A1–A3: the hour carried, if ruled (the Mac within 1e-6, the page through the stand-in, the engine through `dayPhase`); each row of P4's table, on the Mac and on the page; the stand-in keeping the contract mid-turn.
+- The proof that nothing else moved. With no placement asked, every scene is what it was: `AmbientRender --frames` of the six at 576 × 373 and 195 × 422 (seed 7, 20 s, `--clock 16:30`), and the native harness dump of the five web year scenes (`spec-full.json`), each byte-identical before and after. `SeasonRebuildTests` keeps its own oracle, never the protocol it pins.
+- Words made true in place: the README's "newly seeded" passage, the Director's and `LiveChange`'s doc comments, `rebuildPicture`'s, the R line as ruled, `Web/README.md`'s contract and seasonal tables, `Web/playground/README.md` if any line there changes.
+
+### For the architect to rule
+
+1. **The one home:** P1's protocol (recommended), or `WebYear`'s closures moved into one core table.
+2. **The web's contract:** W1′ (recommended), W1, or W1c.
+3. **The hour:** carried on both (recommended; free on the Mac, one option and one reader on the web), or the year alone. PROVISIONAL either way, for her (rule 5).
+4. **During a dissolve:** P4's rule (recommended), in particular that R's fresh copy, caught mid-dissolve, keeps R's point rather than the old scene's.
+5. **R (reading 1):** (a) leave R as it behaves, a new seed anywhere in its year, and correct the README's R line in step 3; or (b) make R begin at the top of its year, as §4.3 first offered (one line through the one home, but R is its own act, so it is her word and its own ticket). Recommended: (a) in this unit, with (b) offered to her as a ticket. The clips' "top of its year" sentence goes the same way.
+6. **The scenes' clock on a web refit at speed (reading 3):** left as it is under W1 and W1′ (a new show runs on the true hour, as a new page does), listed for her; carried only under W1c.
+

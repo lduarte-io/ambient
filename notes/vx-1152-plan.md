@@ -670,11 +670,137 @@ Built to the brief's four pieces. Every claim not yet re-run in this session is 
 
 | Piece | Status |
 |---|---|
-| B4 — housekeeping: `__pycache__/` ignored | DONE (this commit) — `.gitignore`; a scratch `bin/githooks/__pycache__/` read `!!` (ignored) in `git status --ignored`, then removed |
-| B1 — VX-1144: the usage errors (`clip`'s missing values through `wants`; an unknown argument one line, exit 2; the header only for `help`, `-h`, `--help` (exit 0) and an unknown verb) | DONE (this commit) — `bin/ambient` (`header`, `unknown`, `clip`'s four options through `wants`); new `Tests/AmbientKitTests/CommandRoadUsageTests.swift`, four tests, 4 of 4 green (`swift test -c release --filter` the four, 14:11); README's exit-codes paragraph and AGENTS.md's opening line of "The command road" made true. Red-on-old: PENDING (B5) |
-| B2 — VX-1145: `on --stage-dir DIR` (passed to the app; the road's own gate reads DIR) | DONE (this commit) — `bin/ambient` `on`: `--stage-dir` through `wants`, made absolute against the road's folder, `LOCK` set to it and `--stage-dir` passed to the show; new `Tests/AmbientKitTests/CommandRoadStageDirTests.swift`, five tests (a non-`HOLD:` claim in DIR refuses and names the holder, DIR given absolute, relative, and relative from another folder; a `HOLD:` there does not refuse for the stage; a guard: without the option a claim elsewhere is nothing; the missing value; the show handed the same absolute DIR, seen by an `open` stub first on PATH that starts nothing), 5 of 5 green (14:18); AGENTS.md ("The command road", "Claims") and README ("The two doors", "Dev aids") say what is now true. Red-on-old: PENDING (B5) |
-| B3 — D4: Ambient's home (the app's pure rule and the road's bash rule; read both, write one; the docs) | DONE (this commit) — the app: new `Sources/AmbientKit/Host/AmbientHome.swift` (the pure rule `folder(home:variorumIsDirectory:)`, the disk's answer `variorumIsDirectory(home:)`, the four names), `Sources/Ambient/main.swift` `Options.home` decided once at launch, the log and the state file in it (the ask and the mark already sit beside the state file). The road: `bin/ambient` decides by `[ -d "$HOME/.variorum" ]` at each run; `counts`, `state_pid`, `state_file_of`, `pid_of`, `refusing_pid` and `clear_stale_state` read both homes (this run's first); a request is written beside the found show's state file (a show found by name, with none yet, is asked in this run's home); `log` reads the other home's where this one has none; the lock untouched. Pins: new `AmbientHomeTests` (3 tests, 8 cases: the rule both ways; the disk over six shapes of `.variorum`; the lock never moves — a guard) and `CommandRoadHomeTests` (6 tests, 11 cases: the road agrees with the app over the same six shapes; no `.variorum` — every verb finds the show in Ambient's own folder and `.variorum` is never made; the flip — `status`, `next`, `prev`, `scene`, `queue`, `log`, `off` after `.variorum` appears; a refusal mark in the other home; a stale file in either home; a request never makes `.variorum`). `swift test -c release --filter "AmbientHomeTests|CommandRoadTests"`: 42 tests in 2 suites passed (14:33), the existing `CommandRoadTests` among them unmodified. Docs: README ("Ambient's home" stated once in "The two doors"; every other mention points at it — the usage block, `on`, the asks, the files, rails 1 and 2, the guard's private list) and AGENTS.md ("The files": the table, the rule once, the heritage paragraph rewritten); doc comments in `StateFile.swift`, `AskFile.swift`, `StageClaim.swift`, `main.swift`. Red-on-old: PENDING (B5) |
+| B4 — housekeeping: `__pycache__/` ignored | DONE (`6fc3a30`) — `.gitignore`; a scratch `bin/githooks/__pycache__/` read `!!` (ignored) in `git status --ignored`, then removed |
+| B1 — VX-1144: the usage errors (`clip`'s missing values through `wants`; an unknown argument one line, exit 2; the header only for `help`, `-h`, `--help` (exit 0) and an unknown verb) | DONE (`f15e639`) — `bin/ambient` (`header`, `unknown`, `clip`'s four options through `wants`); new `Tests/AmbientKitTests/CommandRoadUsageTests.swift`, four tests, 4 of 4 green (`swift test -c release --filter` the four, 14:11); README's exit-codes paragraph and AGENTS.md's opening line of "The command road" made true. Red-on-old: DONE (B5) |
+| B2 — VX-1145: `on --stage-dir DIR` (passed to the app; the road's own gate reads DIR) | DONE (`ff0f64a`) — `bin/ambient` `on`: `--stage-dir` through `wants`, made absolute against the road's folder, `LOCK` set to it and `--stage-dir` passed to the show; new `Tests/AmbientKitTests/CommandRoadStageDirTests.swift`, five tests (a non-`HOLD:` claim in DIR refuses and names the holder, DIR given absolute, relative, and relative from another folder; a `HOLD:` there does not refuse for the stage; a guard: without the option a claim elsewhere is nothing; the missing value; the show handed the same absolute DIR, seen by an `open` stub first on PATH that starts nothing), 5 of 5 green (14:18); AGENTS.md ("The command road", "Claims") and README ("The two doors", "Dev aids") say what is now true. Red-on-old: DONE (B5) |
+| B3 — D4: Ambient's home (the app's pure rule and the road's bash rule; read both, write one; the docs) | DONE (`ea38a99`) — the app: new `Sources/AmbientKit/Host/AmbientHome.swift` (the pure rule `folder(home:variorumIsDirectory:)`, the disk's answer `variorumIsDirectory(home:)`, the four names), `Sources/Ambient/main.swift` `Options.home` decided once at launch, the log and the state file in it (the ask and the mark already sit beside the state file). The road: `bin/ambient` decides by `[ -d "$HOME/.variorum" ]` at each run; `counts`, `state_pid`, `state_file_of`, `pid_of`, `refusing_pid` and `clear_stale_state` read both homes (this run's first); a request is written beside the found show's state file (a show found by name, with none yet, is asked in this run's home); `log` reads the other home's where this one has none; the lock untouched. Pins: new `AmbientHomeTests` (3 tests, 8 cases: the rule both ways; the disk over six shapes of `.variorum`; the lock never moves — a guard) and `CommandRoadHomeTests` (6 tests, 11 cases: the road agrees with the app over the same six shapes; no `.variorum` — every verb finds the show in Ambient's own folder and `.variorum` is never made; the flip — `status`, `next`, `prev`, `scene`, `queue`, `log`, `off` after `.variorum` appears; a refusal mark in the other home; a stale file in either home; a request never makes `.variorum`). `swift test -c release --filter "AmbientHomeTests|CommandRoadTests"`: 42 tests in 2 suites passed (14:33), the existing `CommandRoadTests` among them unmodified. Docs: README ("Ambient's home" stated once in "The two doors"; every other mention points at it — the usage block, `on`, the asks, the files, rails 1 and 2, the guard's private list) and AGENTS.md ("The files": the table, the rule once, the heritage paragraph rewritten); doc comments in `StateFile.swift`, `AskFile.swift`, `StageClaim.swift`, `main.swift`. Red-on-old: DONE (B5) |
 | B5 — red-on-old for every new pin, by behavioural revert | DONE — **revert 1 (B1) DONE** on `f15e639`, touching `bin/ambient` only (replaced by `6fc3a30`'s, the road before VX-1144): the four tests 1 of 4 pass, 41 issues — `anOptionOfClipWithNoValueIsAOneLineUsageError` 24 (each of the 12 cases `exited 1` with nothing on stdout, at `CommandRoadUsageTests.swift:36` and `:38`), `anUnknownArgumentIsOneLineNamingTheVerbAndTheArgument` 14 (all seven cases: the line, then the header, at `:63` and `:64`), `helpPrintsTheHeaderAndExitsZero` 3 (`help exited 2`, `-h`, `--help`, at `:77`); `anUnknownVerbSaysSoThenPrintsTheHeader` green, as a guard is. Restored with `git checkout`; `git diff` empty (0 bytes). **Revert 2 (B2) DONE** on `ff0f64a`, touching `bin/ambient` only (replaced by `13cd858`'s: VX-1144's road, before `--stage-dir`): the five tests 1 of 5 pass, 12 issues — every case answered `ambient on: unknown argument '--stage-dir' (ambient help lists its options)`, exit 2: names the holder 6 (three DIR forms, at `CommandRoadStageDirTests.swift:58`/`:59`), not refused for a `HOLD:` 2 (`:73`/`:74`), the missing value 2 (`:96`), handed to the show 2 (`:120` exit, `:121` the stub never ran — no launch was reached); the guard (`onWithoutAStageDirIsUnchangedByAClaimElsewhere`) green, as a guard is. Restored with `git checkout`; `git diff` empty (0 bytes). **Revert 3a (B3, the road) DONE** on `ea38a99`, touching `bin/ambient` only (replaced by `1cc2dd0`'s: VX-1144's and VX-1145's road, every file in `~/.variorum`): `AmbientHomeTests` green (they pin the app, untouched); the six `CommandRoadHomeTests` all red, 29 issues — the road agrees with the app 4 (the four shapes that are no directory: `.none`, `.file`, `.linkToFile`, `.linkToNothing` read "(no ambient log yet)"; the directory and the link to one green — parity, as they must be), no `.variorum` 7 (`status` OFF, `next` and `scene` found no show, the ask never landed, `off` stopped nothing), the flip 11, the refusal mark in the other home 3 (`status` RUNNING of the alert, `off` sent it TERM), a stale file in either home 2, a request never makes `.variorum` 2 (the old road made `~/.variorum/ambient.ask`). Restored with `git checkout`; `git diff` empty (0 bytes). **Revert 3b (B3, the app's rule) DONE** — named in the record at `071528e` (committed before either revert began), touching `Sources/AmbientKit/Host/AmbientHome.swift` only (`folder(home:variorumIsDirectory:)` answering `~/.variorum` whatever the disk says — the app before D4): 14 issues — `theRuleIsVariorumWhereItIsADirectoryElseAmbientsOwnFolder` 1, `theDiskAnswersAsBashsDashDDoes` 4 (the four shapes that are no directory), `theRoadAgreesWithTheAppOnTheHome` 4 (the same four: the app and the road now disagree), `withNoVariorumEveryVerbFindsTheShowInAmbientsOwnFolder` 1 (its `#require` that the app's rule names its own folder), the flip 4 (the show placed where the app's rule says, `~/.variorum`, before the folder exists); green as they must be: `theDefaultLockNeverMoves` (a guard) and the three road tests that never consult the app's rule. Restored with `git checkout`; `git diff` empty (0 bytes). ALL REVERTS DONE |
-| B6 — the evidence: `swift test -c release`; the two-homes transcript; `git diff --stat` over `Tests/` | NOT-STARTED |
-| B7 — the closing record | NOT-STARTED |
+| B6 — the evidence: `swift test -c release`; the two-homes transcript; `git diff --stat` over `Tests/` | DONE — the closing record's evidence lines (the suite 872 of 872 at 14:59; the transcript; the stat) |
+| B7 — the closing record | DONE (this commit) |
 
+## UNIT B — CLOSING RECORD (built to the brief's four pieces; closed 2026-12-03)
+
+**Not done, first.** Nothing was built for VX-531 (the brief: no failing case). Nothing ran on a screen: no stage, no window, no `bin/ambient on` against the real home, no `bin/ambient install`. So two things are proven only short of the screen: (1) `--stage-dir` end to end is proven to the launch line — the road's gate reads DIR, and the show is handed the same absolute DIR (seen through an `open` stub that starts nothing) — while the show watching DIR is the app's existing `--stage-dir` (`Options.parse` → `StageClaim.read`), unchanged and not seen live; (2) the app's side of the home — `main.swift`'s `Options.home`, decided once at launch, the log and the state file in it — is proven by its pure rule's pins, the build, and reading: no show was launched, and a show on a home without `~/.variorum` cannot be seen on either of her Macs without moving her folder, which no one does (flag 4). Everything else the brief names is done and listed below.
+
+**What was built (one pointer per piece):**
+- B4 `6fc3a30` — `.gitignore`: `__pycache__/`.
+- B1 VX-1144 `f15e639` — `bin/ambient`: `header` (printed for `help`, `-h`, `--help`, exit 0, and after an unknown verb, exit 2), `unknown` (one line naming the verb and the argument, exit 2), `clip`'s four options through `wants`. README's exit-codes paragraph; AGENTS.md's "The command road" opening line.
+- B2 VX-1145 `ff0f64a` — `bin/ambient on --stage-dir DIR`: through `wants`, made absolute against the road's folder, `LOCK` set to it for the gate, `--stage-dir` passed to the show. AGENTS.md ("The command road", "Claims") and README ("The two doors", "Dev aids").
+- B3 D4 `ea38a99` — the app: `Sources/AmbientKit/Host/AmbientHome.swift` (the pure rule, the disk's answer, the four names), `Sources/Ambient/main.swift` (`Options.home`, decided once at launch). The road: `bin/ambient` (`[ -d "$HOME/.variorum" ]` at each run; `counts`, `state_pid`, `state_file_of`, `pid_of`, `refusing_pid`, `clear_stale_state` over both homes, this run's first; the request beside the found show's state file; `log` falling back to the other home). README ("Ambient's home", stated once in "The two doors"; every other mention points at it) and AGENTS.md ("The files": the table, the rule once, the heritage paragraph rewritten to the truth); doc comments in `StateFile.swift`, `AskFile.swift`, `StageClaim.swift`.
+- The record: `13cd858`, `1cc2dd0`, `071528e`, `bb1d419` and this commit.
+
+**The evidence:**
+- `swift test -c release` at the close (14:59, load 14–35): **872 tests in 81 suites passed, 0 failed** (Unit A closed on 854 in 80; the 18 new are this unit's: 4 usage, 5 stage-dir, 3 home rule, 6 road-and-home, in one new suite and three new files extending `CommandRoadTests`).
+- **No existing test was edited** — `git diff --stat 479e145 -- Tests/` shows only added files, and `--diff-filter=M` over `Tests/` shows none:
+
+  ```
+  Tests/AmbientKitTests/AmbientHomeTests.swift       |  78 +++++++++
+  Tests/AmbientKitTests/CommandRoadHomeTests.swift   | 178 +++++++++++++++++++++
+  .../AmbientKitTests/CommandRoadStageDirTests.swift | 142 ++++++++++++++++
+  Tests/AmbientKitTests/CommandRoadUsageTests.swift  |  93 +++++++++++
+  4 files changed, 491 insertions(+)
+  ```
+
+  The existing `CommandRoadTests` run under sandboxes that have `.variorum` whenever they place a state file, a mark, a lock or an ask; those without it (`withNoStateFile…`, `theRoadsOwnFallback…`, `withNoShowNothingIsAsked`) find no show by any file either way. All pass unmodified: rule 6's parity proof.
+- **Red-on-old, every new pin, by behavioural revert** (B5's line in the live status has the lines): revert 1 (the road before VX-1144) — 3 of 4 usage tests red, 41 issues, the unknown-verb guard green; revert 2 (the road before `--stage-dir`) — 4 of 5 red, 12 issues, the "without the option" guard green; revert 3a (the road before D4) — all 6 road-and-home tests red, 29 issues, `AmbientHomeTests` green (they pin the app); revert 3b (the app's rule before D4) — 14 issues across the rule, the disk, the agreement, the no-`.variorum` and the flip tests, the lock guard and the three road-only tests green. Each restored by `git checkout`, `git diff` 0 bytes.
+- **The two-homes transcript** — the real `bin/ambient` under scratch HOMEs, a stand-in show made as the suite makes one (a copy of `/bin/bash` named `Ambient`, ignoring USR1, living at most 60 s), the road held to the sandbox by `AMBIENT_TEST_BUNDLE`; the show's own writes at launch (its log line and its state file) placed where `AmbientHome`'s rule says. The script is scratch, never committed; its output, paths in `~` form:
+
+  ```
+  == HOME with-variorum (the app's rule: ~/.variorum)
+    Ambient's files under ~: ~/.variorum/ambient.log ~/.variorum/ambient.state 
+    ~/.variorum: exists
+  $ ambient status
+    RUNNING scene=valley pid=76187 since=2026-12-03T15:00:00Z bundle=~/stand-ins/bash/Ambient
+  $ ambient next
+    AMBIENT NEXT — dissolving (pid 76187)
+  $ ambient scene city
+    AMBIENT SCENE city — asked (pid 76187)
+    Ambient's files under ~: ~/.variorum/ambient.ask ~/.variorum/ambient.log ~/.variorum/ambient.state 
+    ~/.variorum: exists
+  $ ambient log
+    2026-12-03 15:00:00.000  ON      scene=valley door=command (the stand-in)
+  $ ambient off
+    AMBIENT OFF (stopped pid 76187 in 41 ms)
+    Ambient's files under ~: ~/.variorum/ambient.ask ~/.variorum/ambient.log 
+    ~/.variorum: exists
+  == HOME without-variorum (the app's rule: ~/Library/Application Support/Ambient)
+    Ambient's files under ~: ~/Library/Application Support/Ambient/ambient.log ~/Library/Application Support/Ambient/ambient.state 
+    ~/.variorum: absent
+  $ ambient status
+    RUNNING scene=valley pid=76318 since=2026-12-03T15:00:00Z bundle=~/stand-ins/bash/Ambient
+  $ ambient next
+    AMBIENT NEXT — dissolving (pid 76318)
+  $ ambient scene city
+    AMBIENT SCENE city — asked (pid 76318)
+    Ambient's files under ~: ~/Library/Application Support/Ambient/ambient.ask ~/Library/Application Support/Ambient/ambient.log ~/Library/Application Support/Ambient/ambient.state 
+    ~/.variorum: absent
+  $ ambient log
+    2026-12-03 15:00:00.000  ON      scene=valley door=command (the stand-in)
+  $ ambient off
+    AMBIENT OFF (stopped pid 76318 in 48 ms)
+    Ambient's files under ~: ~/Library/Application Support/Ambient/ambient.ask ~/Library/Application Support/Ambient/ambient.log 
+    ~/.variorum: absent
+  == HOME the-flip: a show up from a home without ~/.variorum; then the folder appears (a claim is set up)
+    Ambient's files under ~: ~/Library/Application Support/Ambient/ambient.log ~/Library/Application Support/Ambient/ambient.state 
+    ~/.variorum: absent
+    (mkdir ~/.variorum/stage.d, a HOLD: claim; the road now chooses ~/.variorum)
+  $ ambient status
+    RUNNING scene=valley pid=76450 since=2026-12-03T15:00:00Z bundle=~/stand-ins/bash/Ambient
+  $ ambient next
+    AMBIENT NEXT — dissolving (pid 76450)
+  $ ambient prev
+    AMBIENT PREV — asked (pid 76450)
+  $ ambient scene city
+    AMBIENT SCENE city — asked (pid 76450)
+  $ ambient queue rain
+    AMBIENT QUEUE rain — asked (pid 76450)
+    Ambient's files under ~: ~/Library/Application Support/Ambient/ambient.ask ~/Library/Application Support/Ambient/ambient.log ~/Library/Application Support/Ambient/ambient.state 
+    ~/.variorum: exists
+  $ ambient log
+    2026-12-03 15:00:00.000  ON      scene=valley door=command (the stand-in)
+  $ ambient off
+    AMBIENT OFF (stopped pid 76450 in 48 ms)
+    Ambient's files under ~: ~/Library/Application Support/Ambient/ambient.ask ~/Library/Application Support/Ambient/ambient.log 
+    ~/.variorum: exists
+  == HOME refusing, without ~/.variorum: an Ambient refusing to start (the icon door's alert) marks itself
+    Ambient's files under ~: ~/Library/Application Support/Ambient/ambient.refusing 
+    ~/.variorum: absent
+  $ ambient status
+    OFF
+    (then ~/.variorum appears)
+  $ ambient status
+    OFF
+  $ ambient off
+    AMBIENT OFF (wasn't running)
+    Ambient's files under ~: ~/Library/Application Support/Ambient/ambient.refusing 
+    ~/.variorum: exists
+    (the alert's stand-in ended by this script)
+  ```
+
+  Read: with `~/.variorum`, every file in it as before. Without it, all four land in `~/Library/Application Support/Ambient/` and `~/.variorum` never appears. Across the flip, `status`, `next`, `prev`, `scene`, `queue`, `log` and `off` all reach the show in the home it decided on, and every request lands beside its state file. A refusal's mark in the other home still hides the alert's process. (`ambient.state` is gone after `off` because the stand-in, unlike the show, does not remove its own: the road removed it as stale. The ask stays because no stand-in takes it.)
+
+**The proposed refusal wordings (public copy, for the architect; each one line on stdout, exit 2):**
+
+| case | words |
+|---|---|
+| `clip` option without a value | `ambient clip: --seconds needs a number` · `ambient clip: --speed needs a number` · `ambient clip: --size needs small, medium, large or 4k` · `ambient clip: --fps needs 30 or 60` (the old `${2:?…}` messages' own words, now on stdout) |
+| unknown argument to `on` or `clip` | `ambient on: unknown argument '--sene' (ambient help lists its options)` · the same shape for `clip` |
+| an argument to `prev` | `ambient prev: unknown argument 'now' (prev takes none)` (was "ambient prev: takes no arguments" and the header) |
+| a second word to `scene` or `queue` | `ambient scene: unknown argument 'rain' (scene takes one scene's name)` · the same for `queue` (was "ambient scene: one scene's name" and the header) |
+| `on --stage-dir` without a value | `ambient on: --stage-dir needs a directory` |
+
+`help`, `-h` and `--help` now exit 0. An unknown verb keeps its words and its header, exit 2.
+
+**Readings and PROVISIONALs (for the architect):**
+1. **"An unknown argument to any verb"** is read as every verb whose documented exits include a usage code: `on`, `clip`, `prev`, `scene`, `queue`. `off`, `status`, `next`, `list`, `log`, `build` and `install` keep ignoring extra words, as today: their documented exits have no 2 (`status` "always 0", `off` "0 · 1" — README and AGENTS.md), and an `off` that refused on a stray word would leave the show over a screen an agent needs. `which` takes an optional path (its own tests). PROVISIONAL; the other reading is a one-line `unknown` arm per verb.
+2. **Stale files are tidied in both homes** (`clear_stale_state`, on `on` and `off`). Rule 4 names the reads and the request's write; a stale state file or mark is no one's, so the road removes it in either home as it always removed it in the one. On her Macs the other home never holds one. Pinned (`aStaleStateFileInEitherHomeIsAsIfThereWereNone`).
+3. **A show found by its name alone** (up, no state file yet) is asked in this run's home: rule 4 says "beside the state file of the show it found", and with none yet, that is the home it is writing by the same rule. Pinned (`aRequestNeverMakesVariorum`).
+4. **`.variorum` as a link to a directory** counts as having it; a file, a link to a file and a link to nothing do not — bash's `[ -d ]` and `FileManager.fileExists(atPath:isDirectory:)` agree; pinned on both sides over all six shapes.
+5. **`--stage-dir` relative** is made absolute against the road's folder before it is handed on (the show starts in `/` under LaunchServices). Pinned. With `--allow-claimant` the allowed claimant applies to DIR's claim as to the default's (by reading; not separately pinned).
+
+**Flags for the architect:**
+1. Reading 1 above.
+2. **`on`'s "its log:" suffix** reads this run's home's log. If `~/.variorum` appears in the instant between the road's choice and the show's own launch, the show writes its first lines in the other home and the suffix can miss them; the refusal and its exit are unaffected. A race, not pinned.
+3. **The pre-push guard's starter** (`bin/githooks/private-tokens.example`: `mkdir -p ~/.variorum && cp …`) makes `~/.variorum` on a contributor's Mac and so moves Ambient's four files there from the next launch — the ruling's own consequence, and rule 2 keeps the list out of this; the README says so in one parenthesis. The example's pointer (AGENTS.md, "The files") still lands on the heritage paragraph.
+4. **The app's side of the stranger's path is not seen live.** Her Macs both have `~/.variorum`, so the second live look sees parity only. Seeing a show write into `~/Library/Application Support/Ambient/` would take a macOS user account without the folder (or a Mac without it); it is hers to say whether that look is wanted. Unit E's first-open rule reads both homes through `AmbientHome.variorumFolder` / `ownFolder`.
+5. **Two homes, one source of the home directory each:** the road reads `$HOME`, the app `FileManager.homeDirectoryForCurrentUser` — the same in every real launch (the existing code had the same split for the lock and the files).

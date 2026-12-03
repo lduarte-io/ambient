@@ -1143,3 +1143,20 @@ Counts: **visible 3** (rows 1, 2, 10 — rows 1 and 10 keep their words as acces
 - The stills read by eye (`notes/vx-1152-unit-c-screens/`, drawn without a window): Scenes under All, before and after — every row gains its group and the scene's own summary under the title in the row's quiet type, cut to two lines; the footer gains "Double-click a picture to play its scene and close this panel."; Scenes under the Seasons chip — no handle and no menu, "Choose All to change the order." beside the chips. The list shows a little less than a row fewer at the panel's size, from the footer's added line.
 - Dispositions: the six-step walk is owed and is the second live look's first item; the caption's length (only 3 of 25 whole in two lines) and the three visible wordings are hers (V1 of the closing record), held; the keys a held, not-yet-lifted press now reaches (a second Esc closes the panel; ⌘, turns it to Settings) — ACCEPTED, the same rules as outside a press; events the tracking loop does not read waiting for the release (a ⌘Tab with the button held acts at the release) — ACCEPTED, the standard AppKit tracking shape; a click on the handle selecting its row — ACCEPTED; summaries shown verbatim — ACCEPTED; VoiceOver's reading of the moved hints — an Accessibility read at the live look if the window allows it, otherwise listed.
 
+
+## UNIT D — LIVE STATUS (the implementer's record; kept current in every commit)
+
+**Not done by this session, and not to be:** no window, no stage claim, no `bin/ambient on` or `install`; nothing in `.build/Ambient.app`; the valley not touched. Every unverified claim below is PENDING.
+
+**The instruments (scratch, never committed):** the base commit `20ca622` exported with `git archive` into a scratch folder and built there in release (`swift build -c release --product AmbientRender`, 359 s under a load of 17 → 70), so the before and the after run side by side, interleaved, in the same hour. The byte-identity proof compares frame hashes made by that base build's `AmbientRender --frames` against the worktree build's, run for run.
+
+| Piece | Status |
+|---|---|
+| D0 — the instruments (the base build beside the worktree's; the comparison script) | IN-PROGRESS — the base build DONE; the comparison script and the worktree build remain |
+| D1 — the "before" numbers: the soak's bench commands for the four scenes at 1×, 16× and 32× (and the sand garden two hours in), one at a time, load at start and end | NOT-STARTED |
+| D2 — the profile: where the time goes, written here before any optimisation | NOT-STARTED |
+| D3 — the optimisations, one commit per finding, each under rule 1's proof | NOT-STARTED |
+| D4 — the sand garden's creep: an hour of looking | NOT-STARTED |
+| D5 — the "after" numbers, interleaved with the base build's | NOT-STARTED |
+| D6 — `Web/dist` rebuilt the shipping way (starlings and the sand garden are among the web's fifteen) and both node suites | NOT-STARTED |
+| D7 — the closing record | NOT-STARTED |

@@ -299,7 +299,7 @@ The architect's rules for the edges:
 | 5 | Unit A — the season survives a rebuild | BUILT and ORCHESTRATOR-VERIFIED 2026-12-03 (`41763e6` … `6d3539b`; the verification is the file's last section). Open: the pixel-size change seen on the real screen (the second live look) and one quiet-machine measurement (PENDING, instruments ready). For the ladder |
 | 6 | Unit B — the command road and the files' home | BUILT and ORCHESTRATOR-VERIFIED 2026-12-03 (`6fc3a30` … `439aaa7`). Open: `--stage-dir` and the app's home seen end to end only on a screen (the second live look covers `--stage-dir`; the home without `~/.variorum` cannot be seen on her Macs). For the ladder |
 | 7 | Unit C — the panel | BRIEFED 2026-12-03 — next |
-| 7a | F-A1 — `WebRemakeTests` races other suites on the process-wide environment (found by the architect's run; the section below) | OPEN — a small fix session before Unit C |
+| 7a | F-A1 — `WebRemakeTests` races other suites on the process-wide environment (found by the architect's run; the section below) | FIXED and ORCHESTRATOR-VERIFIED 2026-12-03 (`4ede3b9` … `a3d950a`): test-side only, nothing under `Sources/`; the pin red on old three of three; the architect's own full run 873 of 873. For the ladder |
 | 8 | Unit D — the heavy scenes | BRIEFED 2026-12-03 |
 | 9 | Unit E — the download | BRIEFED 2026-12-03 |
 | 10 | Unit F — the site | NOT STARTED |
@@ -1020,3 +1020,8 @@ could part.
    on the live wall clock, a few milliseconds apart; a minute turning between the two would part the billboards. Never
    seen, not this race, no pin: recorded only. Pinning the shared clock for that test (inside its door) would close it,
    if it ever shows.
+
+## F-A1 — THE ARCHITECT'S VERIFICATION (2026-12-03)
+
+The tree clean and pushed at `a3d950a`. `git diff bd04e7c -- Sources/` is empty. Over `Tests/`, beside the two new files (the trait and the pin), every change is one word added to an attribute (`.sharedEnvironment`) on seven places — no assertion and no test body changed, read line by line. `swift test -c release` re-run by the orchestrator: **873 tests in 82 suites passed**, 0 issues, load 10.4. The fix session's two corrections to the finding's text (`SceneTests` writes only a private environment; the valley reads none of it) are accepted; the finding's text above is left as written and this section corrects it. Its two recorded-not-fixed items (wildflowers' `defer` leaves `now` pinned until the next writer; the placing-initialiser test could see a minute turn between two city builds) are accepted as recorded: neither fails, neither has a red pin, both are named for the ladder.
+

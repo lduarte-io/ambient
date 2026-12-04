@@ -1711,4 +1711,10 @@ Build, in one session, in this order: the nine dispositions above (F1–F9), eac
 
 **What only the screen can prove (for the orchestrator's look):** that the caption's AppKit view takes the click before the row's tap (the handle's precedent says it does): a click on a caption unfolds it and does not outline the row; a click on the title still selects; scrolling the list with the pointer over a caption (the view forwards the wheel up the responder chain by NSView's default — unproven here); a right-click on a row below an open caption opens that row's menu, beside it; a drag past an open caption (reading 1).
 
-**Evidence:** PENDING — the full `swift test -c release`, the stills, `Web/build.sh --opt --thumbs`, both node suites, `Web/playground/build.sh --check`.
+**Evidence:**
+- `swift build -c release`: complete, no warning (233 s at a load of 21.5 from other sessions).
+- `swift test -c release`, the whole suite on `bb8b68c`'s tree: `✔ Test run with 913 tests in 92 suites passed after 67.053 seconds.` — 0 issues; 904 before this session, 9 new (`WebRemakeTests` 1, `CaptionFoldTests` 4, `ListPitchTests` 3, `CaptionClickTests` 1); load 28.3 → 77.7 (other sessions).
+- Existing tests changed: `HandleTrackingTests.swift` (F2: one regex check narrowed to the `.keyDown` case's body, plus docs), `CommandRoadVersionTests.swift` (F3: one literal line dropped, plus its doc), `Web/test/engine.test.mjs` (F9: the bare remake destroyed; and F1's twin, a new test); `WebRemakeTests.swift` only gained a test. No assertion weakened.
+- Red on old by behavioural revert: RF1–RF3, R5–R7, each named before it ran and restored with `git diff` 0 bytes (the results, above); F1's engine twin red against the module as committed (`not ok 29 …`, "tea-garden: remade at 0.125; the newer ask 0.375").
+- The stills: above.
+- PENDING (the third quiet window): `Web/build.sh --opt --thumbs`; `node --test Web/test/`; `node --test Web/playground/test/`; `Web/playground/build.sh --check`.

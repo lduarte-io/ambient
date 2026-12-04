@@ -82,7 +82,13 @@ approve).
 **Scenes** — every registered scene is a row, in the play order: a handle (≡), a small still picture of
 the scene, its title and, under it, its group and what the scene is (its summary, two quiet lines at
 most, cut short where it runs longer — `BrowserRules.caption`), its own minutes on screen (empty = the
-usual time), its on/off switch, **Play**, **Next** and its menu (**…**).
+usual time), its on/off switch, **Play**, **Next** and its menu (**…**). A click on a row's caption shows
+the whole of it in place, the row growing to fit; a second click on it, or a click on another row's
+caption, folds it back — one open at a time, never saved. That click does nothing else: it selects
+nothing, plays nothing, opens no menu and lifts nothing (`CaptionFold`; `CaptionClick.swift` takes the
+press). The list's arithmetic reads the rows as drawn, the open one taller (`ListPitch`): a right-click
+anywhere on a row opens that row's menu, and the menu sits by it. A row lifted by its handle folds its own
+caption first.
 
 - **Play** dissolves to that scene now — on or off, she asked for it — and the order goes on from it; the
   panel stays open. A double-click on the picture plays it and closes the panel (a quiet line under the

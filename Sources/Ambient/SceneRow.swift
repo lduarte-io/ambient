@@ -10,11 +10,14 @@ import SwiftUI
 // No hover hints (VX-1043): a system tooltip draws beneath the show, so none is ever seen. What a hint
 // said that the face did not — what the scene is — is the row's caption, and the tab says what a
 // double-click on a picture does; each hint's words stay on their control as its accessibility hint, for
-// VoiceOver.
+// VoiceOver. The caption is cut at two lines; a click on it shows the whole of it, the row growing to fit,
+// and does nothing else (CaptionFold; CaptionClick.swift takes the click).
 
 struct SceneRow: View {
     @ObservedObject var model: PanelModel
     let name: String
+    /// Its caption unfolded: shown whole, the row as tall as it needs.
+    var captionOpen = false
 
     private static let number = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1)).grouping(.never)
 
@@ -38,9 +41,11 @@ struct SceneRow: View {
                     Text(title).fontWeight(isNow ? .semibold : .regular).lineLimit(1)
                 }
                 // Its group and what it is (BrowserRules.caption): two quiet lines at most, in the row's
-                // own height.
+                // own height — or, unfolded by a click on it, the whole of it.
                 Text(BrowserRules.caption(name)).font(.caption).foregroundStyle(.secondary)
-                    .lineLimit(2).truncationMode(.tail)
+                    .lineLimit(captionOpen ? nil : 2).truncationMode(.tail)
+                    .fixedSize(horizontal: false, vertical: captionOpen)
+                    .overlay { CaptionClick(model: model, name: name) }
             }
             .foregroundStyle(on ? Color.primary : Color.secondary)
             Spacer(minLength: 8)
@@ -82,6 +87,7 @@ struct SceneRow: View {
             .accessibilityHint("Move \(title): to the top, up, down or to the bottom")
         }
         .padding(.horizontal, 8)
+        .padding(.vertical, captionOpen ? 6 : 0) // grown, it keeps the room a still keeps above and below
         .frame(maxHeight: .infinity)
         .background { background(isNow: isNow, lifted: lifted, selected: model.selected == name) }
         .scaleEffect(lifted ? 1.012 : 1)

@@ -51,6 +51,7 @@ extension PanelModel {
         if lifted {
             selected = name
             menuRow = nil
+            captions.lifted(name) // its own open caption folds: a lift travels at the list's pitch
             startAutoScroll()
             onLift(name)
         }
@@ -170,7 +171,7 @@ extension PanelModel {
         guard new != config else { return }
         withAnimation(.easeOut(duration: 0.18)) { config = new }
         if let i = rows.firstIndex(of: name),
-           let y = BrowserRules.scrollToShow(row: i, rowHeight: rowHeight, scroll: scroll.offset,
+           let y = BrowserRules.scrollToShow(row: i, pitch: pitch, scroll: scroll.offset,
                                              viewport: scroll.viewport, content: scroll.content) {
             withAnimation(.easeOut(duration: 0.18)) { scrollPosition.scrollTo(y: y) }
         }
@@ -182,11 +183,12 @@ extension PanelModel {
     }
 
     /// A mouse-down at a point of the panel (top-left coordinates), as `BrowserRules.panelClick` reads it
-    /// from the tab, the chip and the list as it stands: the left button's passes, the right button's
-    /// opens its row's menu on a row of the Scenes tab under All and is swallowed everywhere else.
+    /// from the tab, the chip and the list as it is drawn (an open caption's row taller): the left button's
+    /// passes, the right button's opens its row's menu on a row of the Scenes tab under All and is
+    /// swallowed everywhere else.
     func click(atPanelPoint p: CGPoint, rightButton: Bool) -> BrowserRules.PanelClick {
         BrowserRules.panelClick(rightButton: rightButton, at: p, onScenesTab: tab == .scenes, group: filter,
-                                listFrame: listFrame, scroll: scroll.offset, rowHeight: rowHeight, count: rows.count)
+                                listFrame: listFrame, scroll: scroll.offset, pitch: pitch, count: rows.count)
     }
 
     /// A right-click's row (its index under All): that row's menu.

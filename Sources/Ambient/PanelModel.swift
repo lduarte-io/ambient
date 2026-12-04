@@ -75,6 +75,9 @@ final class PanelModel: ObservableObject {
     @Published var menuRow: String?
     /// Where the list is scrolled to: a lift near an edge and a moved row scroll it.
     @Published var scrollPosition = ScrollPosition(edge: .top)
+    /// The row whose caption a click has unfolded, and how much taller it is drawn (CaptionFold; her S2-6).
+    /// Never saved: it lasts as long as the panel.
+    @Published var captions = CaptionFold()
     /// The list's scroll as it last was, and its frame in the panel (top-left, as the pointer is read).
     var scroll = ListScroll()
     var listFrame = CGRect.zero
@@ -133,6 +136,21 @@ final class PanelModel: ObservableObject {
     }
 
     func queuePlace(_ name: String) -> Int? { BrowserRules.queuePlace(name, queue: live.queue) }
+
+    /// The list as it is drawn: every row one pitch tall, the open caption's row taller (ListPitch).
+    var pitch: ListPitch {
+        ListPitch(rowHeight: rowHeight, open: captions.open.flatMap { rows.firstIndex(of: $0) }, extra: captions.extra)
+    }
+
+    /// A click on a row's caption (CaptionClick): it unfolds or folds, and nothing else happens.
+    func captionClicked(_ name: String) { captions.clicked(name) }
+
+    /// A row's height as drawn; only the open caption's row counts, and an unchanged one changes nothing.
+    func captionMeasured(_ name: String, height: Double) {
+        var c = captions
+        c.measured(name, height: height, pitch: rowHeight)
+        if c != captions { captions = c }
+    }
 
     /// "When a scene's minutes are up": go to the next (true) or stay until Space.
     var movesOn: Binding<Bool> {

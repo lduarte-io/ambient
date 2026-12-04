@@ -36,8 +36,15 @@ struct ScenesTab: View {
             VStack(spacing: 0) {
                 ForEach(Array(model.rows.enumerated()), id: \.element) { index, name in
                     let lifted = model.lift?.name == name
-                    SceneRow(model: model, name: name)
-                        .frame(height: model.rowHeight)
+                    let unfolded = model.captions.open == name
+                    // One pitch tall, but the row whose caption is open grows to fit it (CaptionFold); its
+                    // height as drawn is what the list's arithmetic reads (ListPitch).
+                    SceneRow(model: model, name: name, captionOpen: unfolded)
+                        .frame(height: unfolded ? nil : CGFloat(model.rowHeight))
+                        .frame(minHeight: model.rowHeight)
+                        .onGeometryChange(for: Double.self) { Double($0.size.height) } action: {
+                            model.captionMeasured(name, height: $0)
+                        }
                         .offset(y: model.lift?.offset(ofRow: index) ?? 0)
                         .zIndex(lifted ? 1 : 0)
                         // The rows standing aside slide; the lifted one follows the pointer as it is.
@@ -68,9 +75,9 @@ struct ScenesTab: View {
                         .onTapGesture { model.closeMenu() }
                     RowMenu(model: model, name: name)
                         .offset(x: max(4, geo.size.width - RowMenu.width - 12),
-                                y: BrowserRules.menuTop(rowTop: Double(index) * model.rowHeight - model.scroll.offset,
-                                                        rowHeight: model.rowHeight, menuHeight: RowMenu.height,
-                                                        listHeight: geo.size.height))
+                                y: BrowserRules.menuTop(rowTop: model.pitch.top(ofRow: index) - model.scroll.offset,
+                                                        rowHeight: model.pitch.height(ofRow: index),
+                                                        menuHeight: RowMenu.height, listHeight: geo.size.height))
                 }
             }
         }

@@ -184,8 +184,13 @@ public enum BrowserRules {
     /// The scroll that brings the row at `index` wholly into view, or nil when it already is (a row moved
     /// by the menu or the keys stays where she can see it).
     public static func scrollToShow(row index: Int, rowHeight: Double, scroll: Double, viewport: Double, content: Double) -> Double? {
-        guard index >= 0, rowHeight > 0, viewport > 0 else { return nil }
-        let top = Double(index) * rowHeight, bottom = top + rowHeight
+        scrollToShow(row: index, pitch: ListPitch(rowHeight: rowHeight), scroll: scroll, viewport: viewport, content: content)
+    }
+
+    /// The same, in the list as it is drawn (an open caption's row taller: `ListPitch`).
+    public static func scrollToShow(row index: Int, pitch: ListPitch, scroll: Double, viewport: Double, content: Double) -> Double? {
+        guard index >= 0, pitch.rowHeight > 0, viewport > 0 else { return nil }
+        let top = pitch.top(ofRow: index), bottom = top + pitch.height(ofRow: index)
         let want: Double
         if top < scroll { want = top } else if bottom > scroll + viewport { want = bottom - viewport } else { return nil }
         let y = clampedScroll(want, content: content, viewport: viewport)
@@ -195,10 +200,7 @@ public enum BrowserRules {
     /// The row under a point `y` points below the list's top edge, the list scrolled `scroll` points (a
     /// right-click opens that row's menu); nil past the last row.
     public static func rowIndex(atY y: Double, scroll: Double, rowHeight: Double, count: Int) -> Int? {
-        guard y.isFinite, scroll.isFinite, rowHeight > 0, y >= 0 else { return nil }
-        let at = ((y + scroll) / rowHeight).rounded(.down)
-        guard at >= 0, at < Double(count) else { return nil }
-        return Int(at)
+        ListPitch(rowHeight: rowHeight).row(atY: y, scroll: scroll, count: count)
     }
 
     /// What a mouse-down in the panel is, before AppKit hears it (ladder round 1, m2). The left button's
@@ -211,9 +213,17 @@ public enum BrowserRules {
 
     public static func panelClick(rightButton: Bool, at point: CGPoint, onScenesTab: Bool, group: SceneGroup?,
                                   listFrame: CGRect, scroll: Double, rowHeight: Double, count: Int) -> PanelClick {
+        panelClick(rightButton: rightButton, at: point, onScenesTab: onScenesTab, group: group, listFrame: listFrame,
+                   scroll: scroll, pitch: ListPitch(rowHeight: rowHeight), count: count)
+    }
+
+    /// The same, in the list as it is drawn (an open caption's row taller: `ListPitch`), so a right-click
+    /// below an open caption opens the menu of the row under the pointer.
+    public static func panelClick(rightButton: Bool, at point: CGPoint, onScenesTab: Bool, group: SceneGroup?,
+                                  listFrame: CGRect, scroll: Double, pitch: ListPitch, count: Int) -> PanelClick {
         guard rightButton else { return .pass }
         guard onScenesTab, canReorder(group: group), listFrame.contains(point),
-              let row = rowIndex(atY: point.y - listFrame.minY, scroll: scroll, rowHeight: rowHeight, count: count)
+              let row = pitch.row(atY: point.y - listFrame.minY, scroll: scroll, count: count)
         else { return .swallow }
         return .openRowMenu(row)
     }

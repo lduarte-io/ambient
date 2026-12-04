@@ -163,7 +163,7 @@ extension Murmuration {
                         let dx = x - px[j], dy = y - py[j], dz = z - pz[j]
                         let d2 = dx * dx + dy * dy + dz * dz
                         nearX[kept] = dx; nearY[kept] = dy; nearZ[kept] = dz; nearD2[kept] = d2
-                        kept &+= d2 < rSep2 && d2 > 1e-9 ? 1 : 0
+                        kept &+= (d2 < rSep2 ? 1 : 0) & (d2 > 1e-9 ? 1 : 0)
                     }
                     yy += 1
                 }

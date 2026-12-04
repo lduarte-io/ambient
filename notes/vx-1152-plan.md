@@ -306,6 +306,7 @@ The architect's rules for the edges:
 | 11 | The second live look | DONE 2026-12-03 17:07–17:08, GREEN (its section below): VX-1042, the season at a new pixel size, `--stage-dir` end to end |
 | 11a | The third live look | DONE 2026-12-03 22:52–22:53 (its section below): the first-open line on the real screen; the image's window |
 | 11b | The fourth live look | DONE 2026-12-04 04:44–04:45 (its section below): the caption unfolds, scrolls, right-clicks and drags as built; one finding, L4-1 (a caption click selects its row), for round 2's fix session |
+| 11c | The fifth live look | DONE 2026-12-04 05:45–05:46 (its section below): L4-1 fixed on the screen; R2-2 and R2-3(a) hollow on the screen too |
 | 12 | The ladder | CLOSED at round 2 (round 1: 0 · 0 · 4 MINOR · 5 NIT, fixed; round 2: 0 · 0 · 3 MINOR · 4 NIT, to the last fix session, the orchestrator's line-by-line check and a fifth look) |
 | 13 | The attended tail: the release run, the upload, the installs, the site deploy | HELD for her word |
 | 14 | Held for her next sitting: VX-531's disposition · what R means for a seasonal scene, and where a clip of one begins (R-A5) · the hour riding along with the season (R-A3, PROVISIONAL) · the Settings caption "A new pixel size starts the scene afresh.", which now says less than the truth (the place is drawn anew; the season and the hour are kept) — her words | SITTING 2 (2026-12-04) RULED the first three and VX-1127 (below); the caption and the other wordings are still hers |
@@ -2014,4 +2015,18 @@ Read against each finding, in the diff `b687d09...654f816` (ten files, 89 in and
 | winter | 9.0 (9.5) | 17.8 (18.3) |
 
 Summer and autumn both cost about twice spring and winter; the worst, autumn at 2 points a pixel, stays inside one frame at 12 fps (83 ms). VX-1224 carries it. The module's own quiet figure was not taken (its scratch instrument is not in the repo); the earlier under-load table stands for the web, and VX-1224 is the place for a quiet one.
+
+## THE FIFTH LIVE LOOK (2026-12-04 05:45:29–05:46:16, the Pro, the coordinator's GO, claim `vx-1152`)
+
+The worktree's own bundle (build 1136, ad-hoc, from `654f816`'s sources) opened by the icon door with `--allow-claimant vx-1152` and a scratch `--user-config` (`{}`), the valley, the panel with Tab. Every check the last fix session named:
+
+| Check | What the screen showed |
+|---|---|
+| A click on a caption unfolds it and leaves NO outline on its row (L4-1) | **FIXED.** Bonsai's caption unfolded to its whole summary; no row was outlined; nothing in the log. |
+| A second click folds it, still no outline | **HOLDS.** Folded; no outline. |
+| The control: a click on another row's title outlines that row | **HOLDS.** Tea garden outlined. |
+| With a row's menu open, a click on another row's caption closes the menu and does not unfold that caption (R2-3(a)) | **HOLDS** (hollow, as its pin said). Wildflowers' "…" opened its menu; a click on City's caption closed the menu; City's caption stayed folded. |
+| A press in an open row's handle column lifts it (R2-2) | **HOLDS** (hollow, as its pin said). With Bonsai's caption open, a press near the top of its handle column: `LIFT    bonsai lifted` (the row's own caption folded on the lift, as ruled); a raw Esc with the button down: `LIFT    key 53 down during the press`, `LIFT    bonsai put back (esc)`; the release landed nothing; the scratch config still `{}`. |
+
+**Afterwards:** `bin/ambient off`, the stage released; `ambient status` OFF, no Ambient process, no state file, the terminal in front; her `~/Library/Application Support/Ambient/` unchanged. That closes the screen work of this run.
 

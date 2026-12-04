@@ -154,20 +154,31 @@ extension SandGarden {
         return (off * 1.12, 1 - 0.1 * off * off, 0.36 - 0.035 * abs(off))
     }
 
+    /// Each lobe's direction as its cosine and sine, worked out once (`leafMargin` used to work them out
+    /// for every pixel it was asked about).
+    static let lobeTurn: [(c: Double, s: Double)] = lobes.map { (cos($0.dir), sin($0.dir)) }
+
     /// How far inside a maple leaf of radius `r` a point is (`along` the middle lobe, `across` it), in
     /// pixels to the nearest edge (negative outside), and which lobe it is on (-1: the palm).
     @inline(__always)
     static func leafMargin(_ along: Double, _ across: Double, _ r: Double) -> (margin: Double, lobe: Int, b: Double) {
         let rr = (along * along + across * across).squareRoot()
         var best = 0.36 * r - rr, lobe = -1, bOut = 0.0
-        for (k, l) in lobes.enumerated() {
-            let ca = cos(l.dir), sa = sin(l.dir)
+        let lobes = SandGarden.lobes, turn = SandGarden.lobeTurn
+        for k in 0..<lobes.count {
+            let l = lobes[k]
+            let ca = turn[k].c, sa = turn[k].s
             let a = along * ca + across * sa, b = -along * sa + across * ca
             let len = l.length * r
             guard a > 0, a < len else { continue }
             // Lanceolate: widest a little way out, tapering to a point.
             let u = a / len
-            let hw = l.width * r * min(1, 0.6 + 1.4 * u) * pow(1 - u, 0.75)
+            let widest = l.width * r * min(1, 0.6 + 1.4 * u)
+            // The taper, `pow(1 - u, 0.75)`, is never more than 1, so the lobe is never wider here than
+            // `widest`: where even that could not beat the best so far, the lobe cannot, and the taper
+            // is not worked out.
+            guard min(widest - abs(b), (len - a) * 0.6) > best else { continue }
+            let hw = widest * pow(1 - u, 0.75)
             let m = min(hw - abs(b), (len - a) * 0.6)
             if m > best { best = m; lobe = k; bOut = b }
         }
@@ -187,6 +198,7 @@ extension SandGarden {
         let c = cos(angle), s = sin(angle)
         let cx = ifloor(center.x), cy = ifloor(center.y)
         let px = canvas.pixels, w = canvas.width, h = canvas.height
+        let shading = self.shading
         let lx = Double(shading.lx), ly = Double(shading.ly)
         let flat = max(0.3, (lx * lx + ly * ly).squareRoot())
         // Pass 1: inside or out, for the box and a pixel round it.
@@ -239,10 +251,15 @@ extension SandGarden {
     /// Scratch for drawing a leaf, made once: big enough for the largest leaf, falling and near.
     final class LeafTile {
         static let side = 104
-        var inside = [Bool](repeating: false, count: side * side)
-        var near = [Bool](repeating: false, count: side * side)
-        var vein = [Bool](repeating: false, count: side * side)
-        var stem = [Bool](repeating: false, count: side * side)
+        let inside = LeafTile.flags(), near = LeafTile.flags(), vein = LeafTile.flags(), stem = LeafTile.flags()
+
+        static func flags() -> UnsafeMutablePointer<Bool> {
+            let p = UnsafeMutablePointer<Bool>.allocate(capacity: side * side)
+            p.initialize(repeating: false, count: side * side)
+            return p
+        }
+
+        deinit { for p in [inside, near, vein, stem] { p.deallocate() } }
     }
 
     func drawSpecks(into canvas: Canvas) {

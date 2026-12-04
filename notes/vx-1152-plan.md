@@ -1649,8 +1649,8 @@ Build, in one session, in this order: the nine dispositions above (F1–F9), eac
 | F4 — `RowLift.swift`'s docs (no gesture left): `RowLift`'s header, `HandlePress`'s doc, `gestureGone`'s doc (the name kept: a rename would edit existing pins); the same retired word in `BrowserRules.panelKey`'s doc ("mid-gesture" → "mid-press"). Docs only, no rule touched | DONE (`dcc25d3`) |
 | F5 — `birdNoise`: a slot is bound to one seed, said in its doc, with the four call sites' slots (comment only; byte identity) | DONE (`96d327f`) |
 | F6 — where the first-open mark lives: README names `~/Library/Application Support/Ambient/` outright (never the `--user-config` folder); `FirstOpen.Disk.hasRun`'s doc names the folder it checks | DONE (`5216fac`) |
-| F7 — rail 2 and `StateFile.swift`: the qualifier for a show started before `~/.variorum` existed (its state file is in Ambient's own folder; the hook does not look there; the poll alone ends it) | DONE (this commit) |
-| F8 — AGENTS.md: an unknown command prints its line and the usage | NOT-STARTED |
+| F7 — rail 2 and `StateFile.swift`: the qualifier for a show started before `~/.variorum` existed (its state file is in Ambient's own folder; the hook does not look there; the poll alone ends it) | DONE (`bc51374`) |
+| F8 — AGENTS.md: an unknown command prints its line and then the whole usage (exit 2); `help` exit 0 | DONE (this commit) |
 | F9 — the engine test destroys the bare remake it makes | NOT-STARTED |
 | Red on old — F1, F2's guard, F3, each by behavioural revert (named below before it runs) | NOT-STARTED — needs QUIET OFF |
 | C2 piece 1 — the caption that expands on a click: the pure value, its pin red on old, the face, stills drawn without a window | NOT-STARTED |

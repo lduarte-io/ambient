@@ -21,7 +21,8 @@ point your agent at `bin/ambient`, and give it the block at the end of this page
 ## The command road
 
 Each command but `list` and `log` prints one line on stdout that says what happened; so does a usage
-error (exit 2), which names the command and what was wrong. `bin/ambient help` prints the whole usage.
+error (exit 2), which names the command and what was wrong — but an unknown command, which prints its one
+line and then the whole usage (exit 2). `bin/ambient help` prints the whole usage (exit 0).
 
 | command | what it does | exit |
 |---|---|---|

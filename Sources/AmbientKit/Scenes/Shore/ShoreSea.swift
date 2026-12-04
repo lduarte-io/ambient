@@ -78,8 +78,11 @@ final class ShoreSea {
     /// each column's own).
     let thin: UnsafeMutablePointer<Float>
     let thinRaw: UnsafeMutablePointer<Float>
-    /// `measureEdges`' scratch: each column's furthest water while the waves are walked.
+    /// `measureEdges`' scratch: each column's furthest water while the waves are walked, and the rows
+    /// the water covers in it now (`wetFrom` past `wetTo` where it covers none).
     private let reachNow: UnsafeMutablePointer<Float>
+    private let wetFrom: UnsafeMutablePointer<UInt16>
+    private let wetTo: UnsafeMutablePointer<UInt16>
 
     // Per pixel.
     /// The bed's relief (the bar, the ripples), in 1/16 rows of depth.
@@ -215,6 +218,8 @@ final class ShoreSea {
         }
         shoreY = floats(W); shoreF = ints(W); edge = floats(W); edgeVel = floats(W); front1 = floats(W)
         thin = floats(W); thinRaw = floats(W); reachNow = floats(W)
+        wetFrom = .allocate(capacity: W); wetFrom.initialize(repeating: 0, count: W)
+        wetTo = .allocate(capacity: W); wetTo.initialize(repeating: 0, count: W)
         let n = W * H
         bed = .allocate(capacity: n)
         bed.initialize(repeating: 0, count: n)
@@ -423,6 +428,7 @@ final class ShoreSea {
 
     deinit {
         for p in [shoreY, edge, edgeVel, front1, thin, thinRaw, reachNow] { p.deallocate() }
+        wetFrom.deallocate(); wetTo.deallocate()
         for p in [shoreF, rowAmp, chop, rowBedMin, rowBedMax] { p.deallocate() }
         for p in [grain, foam, wet, lut1, lut2, sandLUT, lace, froth, caustA, caustB] { p.deallocate() }
         bed.deallocate()
@@ -823,17 +829,27 @@ final class ShoreSea {
             }
         }
         var lowest = 0
+        var top = H, bottom = -1
         for x in 0..<W {
             let shore = shoreY[x]
             var f2 = reachNow[x]
             if f2 < shore { f2 = shore }
             edgeVel[x] = dt > 0 ? (f2 - edge[x]) / dt : 0
             edge[x] = f2
-            // Whatever the water covers is wet.
             let y0 = max(0, Int(shore) - 2), y1 = min(H - 1, Int(f2))
-            if y0 <= y1 { for y in y0...y1 { wet[y * W + x] = 255 } }
+            if y0 <= y1 {
+                wetFrom[x] = UInt16(y0)
+                wetTo[x] = UInt16(y1)
+                top = min(top, y0)
+                bottom = max(bottom, y1)
+            } else {
+                wetFrom[x] = .max
+                wetTo[x] = 0
+            }
             if y1 > lowest { lowest = y1 }
         }
+        // Whatever the water covers is wet: row by row, sixteen columns at a time.
+        if top <= bottom { Self.wetCovered(wet, width: W, rows: top...bottom, from: wetFrom, to: wetTo) }
         // How far each sheet has drained, eased along the beach (a running box seventeen columns wide), so
         // the film's colours never change at a column's edge.
         let r = 8
@@ -950,6 +966,30 @@ final class ShoreSea {
         while i < n {
             if p[i] > 238 { p[i] &-= kg }
             i += 1
+        }
+    }
+
+    /// Sets to 255 every byte of `wet` whose row lies in its column's `from[x] ... to[x]`.
+    static func wetCovered(_ wet: UnsafeMutablePointer<UInt8>, width W: Int, rows: ClosedRange<Int>,
+                           from lo: UnsafeMutablePointer<UInt16>, to hi: UnsafeMutablePointer<UInt16>) {
+        typealias Rows = SIMD16<UInt16>
+        let all = Rows(repeating: .max), none = Rows(repeating: 0)
+        for y in rows {
+            let row = wet + y * W
+            let y16 = UInt16(y), yv = Rows(repeating: y16)
+            var x = 0
+            while x + 16 <= W {
+                let a = UnsafeRawPointer(lo + x).loadUnaligned(as: Rows.self)
+                let b = UnsafeRawPointer(hi + x).loadUnaligned(as: Rows.self)
+                let covered = none.replacing(with: all, where: a .<= yv) & none.replacing(with: all, where: yv .<= b)
+                let r = UnsafeMutableRawPointer(row + x)
+                r.storeBytes(of: r.loadUnaligned(as: Bytes.self) | Bytes(truncatingIfNeeded: covered), as: Bytes.self)
+                x += 16
+            }
+            while x < W {
+                if lo[x] <= y16, y16 <= hi[x] { row[x] = 255 }
+                x += 1
+            }
         }
     }
 

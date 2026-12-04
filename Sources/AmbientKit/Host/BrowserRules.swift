@@ -143,7 +143,7 @@ public enum BrowserRules {
     }
 
     /// What a key-down in the panel means before `KeyRule.pane` hears it. While a row is lifted, Esc puts
-    /// it back and every other key waits (no tab change, no close, mid-gesture); while a row's menu is
+    /// it back and every other key waits (no tab change, no close, mid-press); while a row's menu is
     /// open, Esc closes the menu, not the panel; ⌥↑ and ⌥↓ move the selected row (held, they repeat) —
     /// unless she is typing in a field, where they are the field's. Anything else is `KeyRule.pane`'s.
     public enum PanelKeyAct: Equatable, Sendable { case cancelLift, swallow, closeMenu, moveRow(RowMove), pass }

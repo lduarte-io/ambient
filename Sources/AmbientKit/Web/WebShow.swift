@@ -153,14 +153,17 @@ public final class WebShow {
     /// carries what a rebuild carries — the scene this show is on (while one dissolves in by `go` or
     /// `restart`, that one), its place in its year and its hour — and this show's config (the speed, the frame
     /// rate, the dissolve) and its scenes' clock. A turn of the year under way is finished by it: the new show
-    /// stands at the phase being turned to (what `yearPhase()` reads now), at the middle of a day, with nothing
-    /// left turning. Fresh: the seed, the pointer (it has not met the new show), `keepClear` (the box for the
-    /// new size, nil for none). This show is untouched. Nil for a size outside `minimumSide … maximumSide`.
+    /// stands at the last phase asked, at the middle of a day, with nothing left turning. Fresh: the seed, the
+    /// pointer (it has not met the new show), `keepClear` (the box for the new size, nil for none). This show
+    /// is untouched. Nil for a size outside `minimumSide … maximumSide`.
     public func remake(size: PixelSize, seed: UInt64, keepClear: SceneBox?) -> WebShow? {
         guard (WebShow.minimumSide...WebShow.maximumSide).contains(size.width),
               (WebShow.minimumSide...WebShow.maximumSide).contains(size.height) else { return nil }
         var turningTo: (year: Double, day: Double?)?
-        if seeking, let year = webYear, let phase = yearPhase() {
+        // The last phase asked: a season asked while the last turn still dissolves in waits behind it
+        // (`pendingSeek`) and is where the turn under way was going in the end. Not `yearPhase()`, which
+        // answers the landing turn's phase first — what the page lights while that turn lands.
+        if let year = webYear, let phase = pendingSeek ?? seek?.target {
             turningTo = (year.toScene(phase), 0.5)
         }
         return WebShow(remaking: self, size: size, seed: seed, keepClear: keepClear, turningTo: turningTo)

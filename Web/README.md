@@ -128,8 +128,8 @@ to keep clear (below), default none.
   its hour where it keeps a day of its own (the tea garden, the valley, the high country); and this show's
   `speed`, frame rate and dissolve, and its scenes' clock (at another speed it runs ahead of the true time:
   the koi pond's light, the reef's and the city's sky). A turn of the year under way is finished by it: the
-  new show stands at the phase being turned to, at the middle of a day, with nothing turning and nothing
-  dissolving. The seed is fresh (random unless given: the same seed, size, box and place make the same
+  new show stands at the last phase asked (a season asked while the last turn still dissolves in, not the
+  turn landing), at the middle of a day, with nothing turning and nothing dissolving. The seed is fresh (random unless given: the same seed, size, box and place make the same
   scene), the pointer has not met the new show, and `keepClear` is the box for the new size (none unless
   given). This show is untouched and alive until the page destroys it, so a refusal — a side outside
   `minSide … maxSide` (a RangeError), or a destroyed show (an Error) — leaves it standing. A page rebuilding

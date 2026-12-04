@@ -1637,3 +1637,25 @@ No BLOCKER or MAJOR, so by the ladder's rule this round earns no round 2 for its
 
 Build, in one session, in this order: the nine dispositions above (F1–F9), each bug-class fix with its red-on-old pin by behavioural revert (F1, F2's guard, F3); then Unit C2 exactly as its brief above (the caption that expands on a click; the README's R line; the chip line only if her words have landed in this file). If any F-fix touches `Web/` sources compiled into the module (F1 does: `WebShow.swift`), rebuild `Web/dist` the shipping way (`Web/build.sh --opt --thumbs`) as the session's last piece and re-run both node suites. Record: a `ROUND 1 FIXES + UNIT C2 — LIVE STATUS` section and a closing record.
 
+## ROUND 1 FIXES + UNIT C2 — LIVE STATUS (the fix session's record; kept current in every commit)
+
+**Not done by this session, and not to be:** no window, no stage claim, no GUI launch, no `bin/ambient on`, `install` or `release`. The session began inside another session's quiet window: until the architect's "QUIET OFF" no build, test, Web build or node run is made, so the fixes and pins below are committed first and every run against them is PENDING until then.
+
+| Piece | Status |
+|---|---|
+| F1 — a remake carries the last season asked (`WebShow.remake`: `pendingSeek ?? seek?.target`, `yearPhase()` unchanged); the pin `WebRemakeTests.aRemakeWithASeasonAskedWhileATurnLandsStandsAtTheNewerAsk` over the five year scenes; the contract's sentence in `ambient-engine.d.ts` (both copies, identical) and `Web/README.md` | IN-PROGRESS — committed in this commit; the pin's run and its red on old by behavioural revert PENDING (QUIET OFF) |
+| F2 — the source guard narrowed to the `.keyDown` case's own body; R1's sentence in Unit C's record corrected in place | NOT-STARTED |
+| F3 — the version word's second homes: the test's `"1.0"` literal, README's `Ambient-1.0.dmg` | NOT-STARTED |
+| F4 — `RowLift.swift`'s docs (no gesture left) | NOT-STARTED |
+| F5 — `birdNoise`: a slot is bound to one seed, said in its doc (comment only; byte identity) | NOT-STARTED |
+| F6 — where the first-open mark lives (README, `FirstOpen.swift`) | NOT-STARTED |
+| F7 — rail 2 and `StateFile.swift`: the qualifier for a show started before `~/.variorum` existed | NOT-STARTED |
+| F8 — AGENTS.md: an unknown command prints its line and the usage | NOT-STARTED |
+| F9 — the engine test destroys the bare remake it makes | NOT-STARTED |
+| Red on old — F1, F2's guard, F3, each by behavioural revert (named below before it runs) | NOT-STARTED — needs QUIET OFF |
+| C2 piece 1 — the caption that expands on a click: the pure value, its pin red on old, the face, stills drawn without a window | NOT-STARTED |
+| C2 piece 2 — the README's R line (S2-1) | NOT-STARTED |
+| C2 piece 3 — the chip line, only if her words have landed in this file by the end of piece 1 | NOT-STARTED |
+| The full `swift test -c release` | NOT-STARTED — needs QUIET OFF |
+| LAST — `Web/dist` rebuilt the shipping way (`Web/build.sh --opt --thumbs`; F1 changes `WebShow.swift`), both node suites | NOT-STARTED — needs QUIET OFF |
+

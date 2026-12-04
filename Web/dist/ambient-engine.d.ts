@@ -134,8 +134,9 @@ export interface AmbientShow {
    *   garden, the valley, the high country);
    * - this show's `speed`, frame rate and dissolve, and its scenes' clock (at another speed than 1× it runs
    *   ahead of the true time: the hour the koi pond's light, the reef's and the city's sky follow).
-   * A turn of the year under way (`seeking`) is finished by it: the new show stands at the phase being turned
-   * to, at the middle of a day, with nothing left turning. The new show is not dissolving.
+   * A turn of the year under way (`seeking`) is finished by it: the new show stands at the last phase asked (a
+   * season asked while the last turn still dissolves in, not the turn landing), at the middle of a day, with
+   * nothing left turning. The new show is not dissolving.
    * Fresh: the seed (random unless given; the same seed, size, box and place make the same scene), the pointer
    * (it has not met the new show), and `keepClear` — the box for the new size, as `createShow` takes it
    * (none unless given). This show is untouched and stays alive until it is destroyed, so a refusal leaves it

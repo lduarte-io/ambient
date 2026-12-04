@@ -136,6 +136,37 @@ import Testing
         }
     }
 
+    /// A season asked while the last turn still dissolves in waits for that landing; a remake in that window
+    /// stands at the newer ask, which the old show would have gone on to (round 1's F1). RED ON OLD: the remake
+    /// read `yearPhase()`, which answers the landing turn's phase first, so the newer ask was dropped and the
+    /// remade show stood at the turn that was landing.
+    @Test func aRemakeWithASeasonAskedWhileATurnLandsStandsAtTheNewerAsk() {
+        for name in Self.yearScenes {
+            let s = WebGlueTests.show(name, seed: 7)
+            s.step(dt: 1.0 / 12)
+            guard let now = s.yearPhase() else { Issue.record("\(name): no year"); continue }
+            // the middle of the season after next, then the middle of the one after that
+            let first = ((Double(Int(now * 4)) + 2.5) / 4).truncatingRemainder(dividingBy: 1)
+            let newer = (first + 0.25).truncatingRemainder(dividingBy: 1)
+            s.seekYear(first)
+            s.step(dt: 1.0 / 12) // built or run on at once; dissolving in
+            #expect(s.dissolving, "\(name): the turned year dissolving in")
+            s.seekYear(newer)
+            #expect(s.seeking && s.dissolving, "\(name): the newer ask waits behind the landing")
+            guard let r = s.remake(size: Self.tall, seed: 15, keepClear: nil) else {
+                Issue.record("\(name): no remake")
+                continue
+            }
+            #expect(!r.seeking && !r.dissolving, "\(name): nothing left turning")
+            if let p = r.yearPhase() {
+                #expect(SeasonRebuildTests.apart(p, newer) <= 1e-9,
+                        "\(name): remade at \(p); the newer ask \(newer), the landing turn \(first)")
+            } else {
+                Issue.record("\(name): the remade show has no year")
+            }
+        }
+    }
+
     /// A turn asked while a `go` dissolves in waits for it to land; a remake before then stands on the scene
     /// dissolving in, at the phase it will turn to.
     @Test func aRemakeWithATurnWaitingOnADissolveStandsWhereTheTurnWillGo() {

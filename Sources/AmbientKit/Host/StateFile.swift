@@ -5,12 +5,12 @@ import Foundation
 // 1× (VX-1035; the readers — `bin/ambient` and Variorum's `Tools/stage` hook — read the lines they know by
 // name, so a fifth is nothing to them). `bin/ambient` waits for it before it says ON and reads the scene
 // and the speed from it, and Variorum's `Tools/stage` hook keys on it (in `~/.variorum`, which is Ambient's
-// home on any Mac that has that tool, for a show started once the folder existed: a show already up when the
-// first claim ever made it keeps its file in Ambient's own folder, and only the claim poll ends it). It belongs to the process its `PID=` line names: only that process
-// removes it (the old StageAmbient writes the same file, and a second Ambient may be refusing while the
-// first is up). `bin/ambient` keeps the rule from its side: it removes the file
-// only once the pid it names is no live Ambient or StageAmbient — a stale file, a pid reused by another
-// program (`clear_stale_state`).
+// home on any Mac that has that tool, for a show started once the folder existed: a show already up when
+// the first claim ever made it keeps its file in Ambient's own folder, and only the claim poll ends it). It
+// belongs to the process its `PID=` line names: only that process removes it (the old StageAmbient writes
+// the same file, and a second Ambient may be refusing while the first is up). `bin/ambient` keeps the rule
+// from its side: it removes the file only once the pid it names is no live Ambient or StageAmbient — a
+// stale file, a pid reused by another program (`clear_stale_state`).
 
 public enum StateFile {
     /// The file's text, as the show writes it. `speed` as the show runs it; a line only when it is not 1.

@@ -22,8 +22,8 @@ public enum FirstOpen {
 
     /// What the disk says at launch.
     public struct Disk: Equatable, Sendable {
-        /// Any of Ambient's four files in `~/.variorum`, or Ambient's own folder
-        /// (`~/Library/Application Support/Ambient`) there at all.
+        /// Any of Ambient's four files in `~/.variorum`, or Ambient's own folder,
+        /// `~/Library/Application Support/Ambient`, existing at all.
         public var hasRun: Bool
         /// The owed mark is there.
         public var owed: Bool

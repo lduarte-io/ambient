@@ -98,8 +98,9 @@ public struct HandlePress: Equatable, Sendable {
         return (held.start, to)
     }
 
-    /// The press ended without its release reaching the handle (the panel closed, or its Scenes tab went,
-    /// under it — `PanelModel.handlePressLost`): the row goes back. A hold Esc set stays with the press.
+    /// The press ended without a release the handle could place (the panel closed, or its Scenes tab went,
+    /// under it; or the release came with no point in the panel to read — `PanelModel.handlePressLost`): the
+    /// row goes back. A hold Esc set stays with the press.
     /// True when a row went back.
     @discardableResult
     public mutating func gestureGone() -> Bool {

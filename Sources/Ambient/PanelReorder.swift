@@ -94,9 +94,9 @@ extension PanelModel {
         onPutBack(name)
     }
 
-    /// The handle's press ended without its release reaching the handle (the panel closed under it, or its
-    /// Scenes tab went — RowHandle): a row still lifted goes back, and nothing lands. A hold Esc set stays
-    /// with the press (VX-1042).
+    /// The handle's press ended without a release it could place (the panel closed under it, or its Scenes
+    /// tab went, or the release came with no point in the panel to read — RowHandle): a row still lifted
+    /// goes back, and nothing lands. A hold Esc set stays with the press (VX-1042).
     func handlePressLost() {
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {

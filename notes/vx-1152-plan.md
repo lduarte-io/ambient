@@ -1275,3 +1275,16 @@ So the key-down IS delivered during a press handled by AppKit's own tracking loo
 - The before/after table is the closing record's; one interleaved round ran at a load of 4.5 to 7, the rest under 12 to 90, each figure carrying its load. The improvement is real but modest for the flock (about a fifth at speed; the remaining cost is fixed by the order the pushes are summed in, which rule 1 forbids changing) and larger for the shore and the sand garden (about 40 to 45% at 32×).
 - **Dispositions:** flag 1, the sand garden's extra 1.1 MB for its deferred shading buffers at 576 × 373 — ACCEPTED (a fixed size, allocated once); flag 2, the bench's per-update figure no longer includes the sand garden's shading — ACCEPTED, noted in its record; flag 3, the SIMD trap caught by the after-profile — a lesson, recorded; flag 4, the shared 1-bit dither at about a tenth of the sand garden's 1× frame — left alone, out of the unit's three scenes; flag 5, `Web/README.md`'s timing tables not re-taken — ACCEPTED, they describe the module's measurements and still read as dated; the creep's finding (malloc's free space, not live bytes; the system takes it back under pressure) — ACCEPTED as the answer to rule 5, nothing to fix.
 
+## UNIT E — LIVE STATUS (the implementer's record; kept current in every commit)
+
+**Not done by this session, and not to be:** nothing sent to Apple and nothing uploaded, in any mode; no window, no stage claim, no `bin/ambient on` or `install` against the real home, nothing written in `/Applications`. The first-open line's look is proposed with stills and returned to the architect before it is built. Every unverified claim below is PENDING.
+
+| Piece | Status |
+|---|---|
+| E1 — the version word in one place (`VERSION`, D2: `1.0`) and the build number (1000 + the public commit count); `build` and `install` use both | DONE (this commit) — `VERSION`; `bin/ambient` (`version_word`, `BUILD_BASE`, `build_number`, `info_plist` reading both, `assemble`/`build`/`install` refusing a missing or malformed word); new `Tests/AmbientKitTests/CommandRoadVersionTests.swift` (2 tests). `swift test -c release --filter CommandRoadTests`: 41 tests passed (21:25, load 13). Red-on-old: NOT-STARTED (E3) |
+| E2 — `bin/ambient release` (preflight · build and test · assemble and sign for distribution · notarize the app · the disk image · verify as a stranger's Mac would · the result) with `--dry-run` and `--skip-tests`; its pins | NOT-STARTED |
+| E3 — red-on-old for every new pin, by behavioural revert | NOT-STARTED |
+| E4 — the dry run end to end, its transcript and verification lines | NOT-STARTED |
+| E5 — D3's first-open line: THE PROPOSAL, with stills, returned before it is built | NOT-STARTED |
+| E6 — D3 built to the ruling; README's rail 5 and "Installing" | NOT-STARTED (waits on the ruling) |
+| E7 — the closing record, ending with the attended run's checklist | NOT-STARTED |

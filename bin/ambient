@@ -277,7 +277,19 @@ make_icon() {
   rm -rf "$tmp"; echo "the icon could not be made" >&2; return 1
 }
 
-build_number() { git -C "$REPO" rev-list --count HEAD 2>/dev/null || echo 1; }
+# The version word lives in one place, the repo's VERSION file: the Info.plist and the release read it
+# there. A word that is not N.N or N.N.N is refused, never written into a bundle.
+version_word() {
+  local v re='^[0-9]+\.[0-9]+(\.[0-9]+)?$'
+  v=$(tr -d '[:space:]' < "$REPO/VERSION" 2>/dev/null)
+  [[ "$v" =~ $re ]] || { echo "the version word in VERSION is missing or not N.N or N.N.N" >&2; return 1; }
+  echo "$v"
+}
+
+# The build number never goes backwards: a fixed base above every build the private history made (the last
+# one installed from it was 627), plus the public repo's commit count.
+BUILD_BASE=1000
+build_number() { echo $(( BUILD_BASE + $(git -C "$REPO" rev-list --count HEAD 2>/dev/null || echo 0) )); }
 
 # A "Developer ID Application" identity in her keychain, by its SHA-1; empty for none (then ad-hoc).
 developer_id() {
@@ -285,7 +297,9 @@ developer_id() {
 }
 
 info_plist() {
-  local build; build=$(build_number)
+  local version build
+  version=$(version_word) || return 1
+  build=$(build_number)
   cat <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -298,7 +312,7 @@ info_plist() {
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$build</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
@@ -319,7 +333,7 @@ assemble() {
   mkdir -p "$dest/Contents/MacOS" "$dest/Contents/Resources" || return 1
   cp "$BIN/$NAME" "$dest/Contents/MacOS/$NAME" || return 1
   cp "$BIN/$HELPER" "$dest/Contents/MacOS/$HELPER" || return 1
-  info_plist > "$dest/Contents/Info.plist"
+  info_plist > "$dest/Contents/Info.plist" || return 1
   cp "$CONFIG" "$dest/Contents/Resources/ambient.json" || return 1
   cp "$ICNS" "$dest/Contents/Resources/AppIcon.icns" || return 1
   sign_one() { # $1 = what to sign
@@ -337,7 +351,7 @@ assemble() {
 # goes into it changed. Ad-hoc signed. KEPT says it was left as it was because a show runs from it.
 KEPT=""
 build() {
-  build_products && make_icon || return 1
+  build_products && make_icon && version_word >/dev/null || return 1
   local inputs
   inputs=$( { shasum -a 256 "$BIN/$NAME" "$BIN/$HELPER" "$CONFIG" "$ICNS"; info_plist | shasum -a 256; } | awk '{ print $1 }')
   if [ -x "$APP/Contents/MacOS/$NAME" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$inputs" ] \
@@ -613,7 +627,7 @@ case "$cmd" in
         echo "AMBIENT INSTALL REFUSED — $INSTALLED is another app (${there:-no bundle id}); it was left alone"; exit 1
       fi
     fi
-    { build_products && make_icon; } || { echo "AMBIENT INSTALL REFUSED — the build failed (above)"; exit 1; }
+    { build_products && make_icon && version_word >/dev/null; } || { echo "AMBIENT INSTALL REFUSED — the build failed (above)"; exit 1; }
     identity=""
     [ -n "${AMBIENT_TEST_APPLICATIONS:-}" ] || identity=$(developer_id)
     tmp=$(mktemp -d -t ambient-install) || exit 1

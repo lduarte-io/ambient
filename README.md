@@ -448,7 +448,9 @@ lands in the run's `hdiutil-attach.txt`.
    keeps the coordinator's own renewals from ending it (`StageWatch`, pinned). Variorum's `Tools/stage claim`
    also stops the show before it returns, for any reason that isn't `HOLD:`, however it was opened: its hook
    stops the process `~/.variorum/ambient.state` names — the show's own state file, since a Mac with that
-   tool has `~/.variorum` and so it is Ambient's home — while that process is named `Ambient` (VX-459,
+   tool has `~/.variorum` and so it is Ambient's home for any show started once the folder existed (a show
+   already up when the first claim ever made the folder keeps its state in Ambient's own folder, where the
+   hook does not look, and the poll alone ends it) — while that process is named `Ambient` (VX-459,
    VX-997, lduarte-io/Variorum#8) — TERM, and KILL about 3 s later if it is still there — sending TERM only
    once the claim is on disk, and the coordinator's checks look for `Ambient`. On a Mac without that tool,
    the poll is all that takes the show down (`AGENTS.md` has the claim convention for anyone writing a

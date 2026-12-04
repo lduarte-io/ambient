@@ -1648,8 +1648,8 @@ Build, in one session, in this order: the nine dispositions above (F1–F9), eac
 | F3 — the version word's second homes: `theBundleCarriesTheVersionWordAndABuildNumberThatNeverGoesBackwards` drops its `#expect(word == "1.0")` (the plist is still checked against whatever `VERSION` says); README's `Ambient-1.0.dmg` becomes `Ambient-<version>.dmg` | DONE (`b2d4cc4`) — the red on old (a scratch `VERSION` of 1.1) PENDING (QUIET OFF) |
 | F4 — `RowLift.swift`'s docs (no gesture left): `RowLift`'s header, `HandlePress`'s doc, `gestureGone`'s doc (the name kept: a rename would edit existing pins); the same retired word in `BrowserRules.panelKey`'s doc ("mid-gesture" → "mid-press"). Docs only, no rule touched | DONE (`dcc25d3`) |
 | F5 — `birdNoise`: a slot is bound to one seed, said in its doc, with the four call sites' slots (comment only; byte identity) | DONE (`96d327f`) |
-| F6 — where the first-open mark lives: README names `~/Library/Application Support/Ambient/` outright (never the `--user-config` folder); `FirstOpen.Disk.hasRun`'s doc names the folder it checks | DONE (this commit) |
-| F7 — rail 2 and `StateFile.swift`: the qualifier for a show started before `~/.variorum` existed | NOT-STARTED |
+| F6 — where the first-open mark lives: README names `~/Library/Application Support/Ambient/` outright (never the `--user-config` folder); `FirstOpen.Disk.hasRun`'s doc names the folder it checks | DONE (`5216fac`) |
+| F7 — rail 2 and `StateFile.swift`: the qualifier for a show started before `~/.variorum` existed (its state file is in Ambient's own folder; the hook does not look there; the poll alone ends it) | DONE (this commit) |
 | F8 — AGENTS.md: an unknown command prints its line and the usage | NOT-STARTED |
 | F9 — the engine test destroys the bare remake it makes | NOT-STARTED |
 | Red on old — F1, F2's guard, F3, each by behavioural revert (named below before it runs) | NOT-STARTED — needs QUIET OFF |

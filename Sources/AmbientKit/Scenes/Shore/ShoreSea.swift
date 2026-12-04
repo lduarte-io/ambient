@@ -885,20 +885,24 @@ final class ShoreSea {
     }
 
     // The three byte passes of `decay`, sixteen bytes at a time (the rest one by one, by the same rule):
-    // each byte comes out exactly as the plain loop beside it makes it, with no branch on its value.
+    // each byte comes out exactly as the plain loop beside it makes it, with no branch on its value. (Every
+    // comparison is of two vectors: one against a lone number compiles lane by lane.)
+
+    typealias Bytes = SIMD16<UInt8>
 
     /// `steps` twenty-fourths of a second of the foam's fade: quickly from solid white into lace, then
     /// slowly away — each step takes `v` to `v − (v >> 6) − 1`, never below 0.
     static func fadeFoam(_ p: UnsafeMutablePointer<UInt8>, count n: Int, steps: Int) {
         let raw = UnsafeMutableRawPointer(p)
+        let six = Bytes(repeating: 6), one = Bytes(repeating: 1), zero = Bytes(repeating: 0)
         var i = 0
         while i + 16 <= n {
-            var v = raw.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)
+            var v = raw.loadUnaligned(fromByteOffset: i, as: Bytes.self)
             for _ in 0..<steps {
-                let d = (v &>> 6) &+ 1
-                v = (v &- d).replacing(with: 0, where: v .< d)
+                let d = (v &>> six) &+ one
+                v = (v &- d).replacing(with: zero, where: v .< d)
             }
-            raw.storeBytes(of: v, toByteOffset: i, as: SIMD16<UInt8>.self)
+            raw.storeBytes(of: v, toByteOffset: i, as: Bytes.self)
             i += 16
         }
         while i < n {
@@ -916,11 +920,13 @@ final class ShoreSea {
     /// never below 0.
     static func drySand(_ p: UnsafeMutablePointer<UInt8>, count n: Int, by k: UInt8, glassyBy kg: UInt8) {
         let raw = UnsafeMutableRawPointer(p)
+        let glassy = Bytes(repeating: 238), dry = Bytes(repeating: k), wetter = Bytes(repeating: kg)
+        let zero = Bytes(repeating: 0)
         var i = 0
         while i + 16 <= n {
-            let v = raw.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)
-            let d = SIMD16<UInt8>(repeating: k).replacing(with: kg, where: v .> 238)
-            raw.storeBytes(of: (v &- d).replacing(with: 0, where: v .<= d), toByteOffset: i, as: SIMD16<UInt8>.self)
+            let v = raw.loadUnaligned(fromByteOffset: i, as: Bytes.self)
+            let d = dry.replacing(with: wetter, where: v .> glassy)
+            raw.storeBytes(of: (v &- d).replacing(with: zero, where: v .<= d), toByteOffset: i, as: Bytes.self)
             i += 16
         }
         while i < n {
@@ -934,10 +940,11 @@ final class ShoreSea {
     /// Only the glassy moment running down: each byte over 238 loses `kg`; the rest stay.
     static func dimGlass(_ p: UnsafeMutablePointer<UInt8>, count n: Int, by kg: UInt8) {
         let raw = UnsafeMutableRawPointer(p)
+        let glassy = Bytes(repeating: 238), down = Bytes(repeating: kg), zero = Bytes(repeating: 0)
         var i = 0
         while i + 16 <= n {
-            let v = raw.loadUnaligned(fromByteOffset: i, as: SIMD16<UInt8>.self)
-            raw.storeBytes(of: v.replacing(with: v &- kg, where: v .> 238), toByteOffset: i, as: SIMD16<UInt8>.self)
+            let v = raw.loadUnaligned(fromByteOffset: i, as: Bytes.self)
+            raw.storeBytes(of: v &- zero.replacing(with: down, where: v .> glassy), toByteOffset: i, as: Bytes.self)
             i += 16
         }
         while i < n {

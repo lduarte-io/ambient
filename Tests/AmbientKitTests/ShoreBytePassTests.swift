@@ -2,9 +2,9 @@ import Testing
 @testable import AmbientKit
 
 /// The shore's three byte passes — the foam's fade, the sand drying, the glassy moment running down —
-/// work sixteen bytes at a time (VX-1044). Each byte must come out exactly as the plain loop they
-/// replaced made it: every byte value, in every lane of a sixteen-byte block and in the one-by-one tail,
-/// for the amounts the scene asks.
+/// work sixteen bytes at a time (VX-1044). Each byte must come out exactly as the code they replaced
+/// made it: every byte value, in every lane of a sixteen-byte block and in the one-by-one tail, for the
+/// amounts the scene asks.
 @Suite struct ShoreBytePassTests {
     /// Every byte value in every lane: block `k` of 256 is the values shifted by `k`, over sixteen
     /// blocks, and a ragged tail of seven.

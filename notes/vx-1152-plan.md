@@ -305,6 +305,7 @@ The architect's rules for the edges:
 | 10 | Unit F — the site | NOT STARTED |
 | 11 | The second live look | DONE 2026-12-03 17:07–17:08, GREEN (its section below): VX-1042, the season at a new pixel size, `--stage-dir` end to end |
 | 11a | The third live look | DONE 2026-12-03 22:52–22:53 (its section below): the first-open line on the real screen; the image's window |
+| 11b | The fourth live look | DONE 2026-12-04 04:44–04:45 (its section below): the caption unfolds, scrolls, right-clicks and drags as built; one finding, L4-1 (a caption click selects its row), for round 2's fix session |
 | 12 | The ladder | ROUND 1 DONE (0 BLOCKER · 0 MAJOR · 4 MINOR · 5 NIT, all fixed); ROUND 2 over the fix session's diff next |
 | 13 | The attended tail: the release run, the upload, the installs, the site deploy | HELD for her word |
 | 14 | Held for her next sitting: VX-531's disposition · what R means for a seasonal scene, and where a clip of one begins (R-A5) · the hour riding along with the season (R-A3, PROVISIONAL) · the Settings caption "A new pixel size starts the scene afresh.", which now says less than the truth (the place is drawn anew; the season and the hour are kept) — her words | SITTING 2 (2026-12-04) RULED the first three and VX-1127 (below); the caption and the other wordings are still hers |
@@ -1736,3 +1737,17 @@ Build, in one session, in this order: the nine dispositions above (F1–F9), eac
 - **Owed to the screen (a fourth live look, requested of the coordinator):** the caption's click taking the press before the row's own tap (no outline on the row); scrolling with the pointer over a caption; a right-click below an open caption opening that row's menu; a drag past an open caption.
 - Next: ladder round 2 over `26655af...489597a`.
 
+## THE FOURTH LIVE LOOK (2026-12-04 04:44:54–04:45:56, the Pro, the coordinator's GO, claim `vx-1152`)
+
+The worktree's own bundle (build 1123, ad-hoc, rebuilt from `6180fd3`) opened by the icon door with `--allow-claimant vx-1152` and a scratch `--user-config` (`{}`), `--scene valley --stay`; the panel opened with Tab. Pointer and clicks by `cliclick`; the scroll by a scratch tool posting line-scroll events at the HID tap; the raw Esc by the scratch key tool. Region captures are local, in the session scratchpad.
+
+| What the fix session could not prove headless | What the screen showed |
+|---|---|
+| A click on a caption takes the press, so it does nothing a row click does (select, play, menu, lift) | **PARTLY.** The Bonsai caption unfolded in place (three lines, the whole summary, "…unseen shears, regrowth"); nothing played (no `GOTO`, no `ORDER` in the log); no menu opened; nothing lifted. **But the Bonsai row came out outlined — selected.** Before the click no row was outlined. Finding **L4-1** below. |
+| Scrolling the list with the pointer over a caption still scrolls | **HOLDS.** Four line-scrolls with the pointer over the open caption moved the list (the Valley row went off the top, Reef came into view); four back restored it. |
+| A right-click below an open caption opens THAT row's menu, beside it | **HOLDS.** A right-click on the lower part of the Tea garden row, just below Bonsai's open caption, opened Tea garden's menu (Move to top · Move up · Move down · Move to bottom) beside it, Tea garden outlined; a raw Esc closed the menu and the panel stayed open. |
+| How a drag past an open caption looks (the fix session's choice 1) | **HOLDS.** The high country's handle, pressed and moved 133 points down past Bonsai's open caption: `LIFT    high-country lifted`; mid-drag the lifted row was drawn below Tea garden with the others closed up; on release `ORDER   hers (panel)`, the scratch config's order valley · bonsai · tea-garden · high-country · …, the row landed where it was drawn. |
+
+**L4-1 (MINOR) — a click on a caption selects its row.** The brief (Unit C2, piece 1): "The click must not do anything else a click on the row does today (select it, play it, open its menu, lift it)." Selecting is the one that leaked; the outline and ⌥↑/⌥↓ then act on that row. Mechanism not yet traced (the likeliest reading: the panel's own mouse-down handling — `Panel.sendEvent` or the row's tap — runs before or beside the caption's AppKit view and selects the row under the pointer). It goes to round 2's fix session with a pin red on the old code if the selection can be reached headless, and the screen as its proof otherwise.
+
+**Afterwards:** `bin/ambient off`, the stage released; `ambient status` OFF, no Ambient process, no state file, the terminal in front; her `~/Library/Application Support/Ambient/` unchanged (`config.json` and `last.json` with their earlier stamps).

@@ -1152,11 +1152,32 @@ Counts: **visible 3** (rows 1, 2, 10 — rows 1 and 10 keep their words as acces
 
 | Piece | Status |
 |---|---|
-| D0 — the instruments (the base build beside the worktree's; the comparison script) | IN-PROGRESS — the base build DONE; the comparison script and the worktree build remain |
-| D1 — the "before" numbers: the soak's bench commands for the four scenes at 1×, 16× and 32× (and the sand garden two hours in), one at a time, load at start and end | NOT-STARTED |
-| D2 — the profile: where the time goes, written here before any optimisation | NOT-STARTED |
+| D0 — the instruments (the base build beside the worktree's; the comparison script) | DONE — the matrix below; the base's 108 runs IN-PROGRESS in the background |
+| D1 — the "before" numbers: the soak's bench commands for the four scenes at 1×, 16× and 32× (and the sand garden two hours in), one at a time, load at start and end | DONE as a first pass, under a load of 17 to 70 (below); to be re-taken interleaved with the after (D5) |
+| D2 — the profile: where the time goes, written here before any optimisation | DONE (below) |
 | D3 — the optimisations, one commit per finding, each under rule 1's proof | NOT-STARTED |
 | D4 — the sand garden's creep: an hour of looking | NOT-STARTED |
 | D5 — the "after" numbers, interleaved with the base build's | NOT-STARTED |
 | D6 — `Web/dist` rebuilt the shipping way (starlings and the sand garden are among the web's fifteen) and both node suites | NOT-STARTED |
 | D7 — the closing record | NOT-STARTED |
+
+**The byte-identity matrix (D0).** Per run, `AmbientRender --config ambient.json --scene S --stay --seed N --size WxH --speed X --skip K --seconds T --every 1 --scale 1 --pointer wander --clock 12:00 --frames DIR/`, then one SHA-256 per frame, in frame order; the base build's list against the worktree build's, run for run (`cmp`). 108 runs, every frame kept: the four scenes × seeds 1, 2, 7 × 576 × 373 (the Pro) and 490 × 319 (the Air) × 1×, 16×, 32×, from the start, 20 s (240 frames); and "two hours in" read as two hours of the scene's own time — `--skip 7200` at 1×, `450` at 16×, `225` at 32× — 10 s (120 frames), seed 1 at both sizes and seed 2 at 576 × 373. `--clock 12:00` is today's date, so each base/after pair is run on the same day. A trial pair (shore, seed 1, 576 × 373, 32×, 36 frames, the two builds of the same code) gave 36 of 36 equal, every frame distinct.
+
+**D1 — the first "before" pass** (base build `20ca622`, the soak's commands: seed 1, 576 × 373, `--clock 12:00`, `--pointer wander`, 60 s; 1× with `--skip 600`; ms a frame · ms an update; the 1-minute load at start → end). Taken under other sessions' load; these figures are noise-limited and are re-taken interleaved with the after (D5):
+
+| scene | 1× (10 min in) | 16× | 32× |
+|---|---|---|---|
+| starlings | 1.280 · 0.399 (59 → 66) | 8.993 · 0.346 (66 → 68) | 14.117 · 0.261 (68 → 70) |
+| murmuration | 0.561 · 0.258 (70 → 60) | 4.793 · 0.254 (60 → 56) | 9.724 · 0.251 (56 → 52) |
+| sand garden | 0.757 · 0.189 (52 → 49) | 4.503 · 0.158 (49 → 46) | 8.630 · 0.155 (46 → 42) |
+| shore | 0.530 · 0.080 (42 → 36) | 1.970 · 0.076 (36 → 36) | 3.552 · 0.080 (36 → 36) |
+
+The sand garden two hours in (`--skip 7200`): 1.144 ms a frame · 0.512 ms an update (load 36 → 17).
+
+**D2 — the profile (the finding, before any change).** `sample` of the base build's `AmbientRender --bench` at 32× (12 s each; the sand garden also at 1× during its two-hour skip), main-thread samples by top of stack, under a load of about 20 to 35 — the shares are what counts:
+
+- **The flock** (murmuration; starlings the same simulation): `Murmuration.steer` 55 % (the per-bird body, inlined: each bird's place in the body, the frights, the elbow-room walk over the grid); `Flock.buildGrid` 13 % — every steer zeroes and prefix-sums all ~15,600 grid cells (the canvas and its margin at the separation radius) for ~1,100 birds, with a store-to-load chain through the array; `pow` 11 % (two a bird a steer); `Noise.smooth` 7.5 % (four a bird, not inlined); `sin` 4.7 %; Swift's dynamic exclusivity checks 3 % (class properties read inside the per-bird loop); `integrate` 1.5 %; the 1-bit sky's repaint in every `update` 0.8 % (a pure function of the time, read only when drawing); drawing about 3 %. Starlings: `steer` 50 %, `buildGrid` 13.5 %, `pow` 9 %, `sin` 5 %, `Noise.smooth` 4.6 %, and its own sky's backdrop repaint 10 % (from 16× on every row of the sky is repainted every frame — drawing, not the simulation).
+- **The sand garden**: `Sand.shadeRow` 90 % at 32×. Each row is re-shaded about once a simulated second, and the shading also ages the grooves (`soften`). At 16× each row is shaded ~1.3 times per drawn frame, at 32× ~2.7 times: the earlier shadings of a row are overwritten before any frame shows them (about a quarter of the shading work at 16×, three fifths at 32×), while their softening of the grooves is real state. At 1× two hours in, the fallen leaf is about half of the frame (`leafShape`: per pixel of its box, five lobes × `cos`/`sin` of constant angles and a `pow`, plus Swift's array checks on every write to its scratch tile), `shadeRow` about a third, the Director's dither a tenth.
+- **The shore**: stepping the waves 31 % (`writeFoam`, the depth, `sqrtf`); `measureEdges` 25 %, nearly all of it retain/release — its per-column loop walks the live waves' array, retaining and releasing each wave once per column; `decay` 25 % — the foam's fade (a byte table lookup over every foam row, 12 %), the sand's drying (8 %) and the glassy moment (4 %), three byte loops the compiler left scalar and branchy (read in the disassembly); `spreadBreak` 4 %; `absorb` 2 %.
+
+What can move without moving a pixel, by construction — the same operations on the same values in the same order, or work whose result is never read: the flock's grid built over the occupied cells only (integer counts, identical arrays wherever they are read); class properties read once outside the per-bird loop; the 1-bit sky's repaint moved from `update` to `draw` (its state is a pure function of the time); the shore's edge pass with its two loops swapped (each column still meets the waves in the same order); its three byte loops as branchless 16-byte vector code computing the same bytes (the fade table replaced by the arithmetic it was built from); the leaf's constant trigonometry computed once, its `pow` skipped only where a bound proves the lobe cannot win, its scratch tile written through raw buffers; and the sand garden's overwritten shadings never computed (the softening still applied at once; a row's shading computed when it can next be seen). `pow`, `sin` and the noise cannot be made cheaper without changing their results: they stay.

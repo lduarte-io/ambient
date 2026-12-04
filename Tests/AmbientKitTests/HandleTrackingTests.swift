@@ -64,8 +64,10 @@ private struct ModelStandIn {
     /// the button still down — the row goes back and the key is logged; a further 30 points down with the
     /// button still down, then let go inside the list — nothing lifts and nothing lands (no ORDER). Then a
     /// fresh press on the same handle, 60 points, let go: it lifts and lands two places down.
-    /// RED ON OLD (behavioural revert): a press that does not hear its key-downs — what the looks saw —
-    /// lands the row after the Esc.
+    /// RED ON OLD (behavioural revert), through this stand-in's routing of the press's `.key` act to the
+    /// rule: a press whose key-downs never reach the rule — what the looks saw — lands the row after the Esc.
+    /// The app hands every key-down of the press on whatever the act says; that road is pinned by the source
+    /// guard below (`HandleFollowsItsOwnPressTests`) and was proven on the real screen at the second live look.
     @Test func escapeWithTheButtonHeldPutsTheRowBackAndTheReleaseLandsNothing() {
         var model = ModelStandIn()
         let start = Self.handle
@@ -157,8 +159,10 @@ private struct ModelStandIn {
 /// VX-1042's road, and rail 4: the handle follows its own press in AppKit — no SwiftUI drag gesture is
 /// left in the app, and the handle's mouse-down reads the drags, the release and the key-downs from the
 /// application's own queue and hands each key on to the panel's own key handling — while nothing in the
-/// app taps, monitors, posts or reads the keyboard from the system. A guard over the sources. RED ON OLD:
-/// the handle was a `DragGesture`, and no press read its own keys.
+/// app taps, monitors, posts or reads the keyboard from the system. A guard over the sources, and the one
+/// automated pin of the app's own key routing (the stand-in above routes the press's `.key` act itself).
+/// RED ON OLD: the handle was a `DragGesture`, and no press read its own keys; and a `.keyDown` case that
+/// reads the key and never hands it on.
 @Suite struct HandleFollowsItsOwnPressTests {
     static let sources = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -177,9 +181,21 @@ private struct ModelStandIn {
         for file in app {
             #expect(!file.text.contains("DragGesture"), "\(file.name) has a SwiftUI drag gesture")
         }
-        let loop = #"override func mouseDown\(with event: NSEvent\)[\s\S]*?nextEvent\(matching: \[[^\]]*\.keyDown[^\]]*\][\s\S]*?NSApp\.sendEvent\("#
-        let readers = app.filter { $0.text.range(of: loop, options: .regularExpression) != nil }.map(\.name)
+        let readers = app.filter { Self.handsItsKeysOn($0.text) }.map(\.name)
         #expect(readers == ["RowHandle.swift"], "the handle's press reads its key-downs and hands them on: \(readers)")
+    }
+
+    /// A handle's press loop reads key-downs from the app's own queue, and its `.keyDown` case — from its label
+    /// to the next `case` or `default:` — hands the key on (`NSApp.sendEvent(next)`). Only that case's own body
+    /// counts: another `sendEvent` of the loop (the panel-gone guard's, the default case's) is not the key's road,
+    /// so a loop that reads its keys and never hands them on is caught (round 1's F2).
+    static func handsItsKeysOn(_ text: String) -> Bool {
+        let loop = #"override func mouseDown\(with event: NSEvent\)[\s\S]*?nextEvent\(matching: \[[^\]]*\.keyDown[^\]]*\]"#
+        guard let reads = text.range(of: loop, options: .regularExpression),
+              let label = text.range(of: "case .keyDown:", range: reads.upperBound..<text.endIndex) else { return false }
+        let body = text[label.upperBound...]
+        let end = body.range(of: #"\n\s*(case |default:)"#, options: .regularExpression)?.lowerBound ?? body.endIndex
+        return body[..<end].contains("NSApp.sendEvent(next)")
     }
 
     @Test func nothingTapsMonitorsPostsOrReadsTheKeyboardFromTheSystem() throws {

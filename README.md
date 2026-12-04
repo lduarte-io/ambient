@@ -392,8 +392,10 @@ stdout with its own exit code:
    keychain; the notary credential answers — the keychain profile named by `AMBIENT_NOTARY_PROFILE` (made
    once with `xcrun notarytool store-credentials`; the name is hers and is never written into the repo);
    and no image of this version already in the output folder: a published name is never rebuilt over.
-2. **Build and test** (4): `swift build -c release`, then `swift test -c release` — a release is cut from a
-   green tree. `--skip-tests` skips the tests and says so in the result line.
+2. **Test and build** (4): `swift test -c release`, then `swift build -c release` — a release is cut from a
+   green tree, and from the release build: the tests rebuild the same products with testing enabled, so the
+   build comes after them and its products are what is assembled. `--skip-tests` skips the tests and says so
+   in the result line.
 3. **Assemble and sign for distribution** (5): the same `assemble` as `install` — the clip helper, then the
    app over it — with the hardened runtime and a secure timestamp. No entitlements.
 4. **Notarize the app** (6): a zip made with `ditto`, submitted with `notarytool`, the wait, the staple, the

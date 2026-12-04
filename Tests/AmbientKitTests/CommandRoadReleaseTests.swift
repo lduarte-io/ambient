@@ -62,6 +62,15 @@ extension CommandRoadTests {
         for tool in unreachableTools {
             scripts[tool] = "#!/bin/bash\necho \"\(tool) $*\" >> \"$STANDIN_TRACE\"\nexit 97\n"
         }
+        // `swift test` passes when a case says so (STANDIN_SWIFT_TEST=pass); any other `swift` fails.
+        scripts["swift"] = #"""
+            #!/bin/bash
+            echo "swift $*" >> "$STANDIN_TRACE"
+            if [ "$1" = test ] && [ "${STANDIN_SWIFT_TEST:-}" = pass ]; then
+              echo "✔ Test run with 1 test in 1 suite passed after 0.001 seconds."; exit 0
+            fi
+            exit 97
+            """#
         for (name, script) in scripts {
             let file = tools.appendingPathComponent(name)
             try Data(script.utf8).write(to: file)
@@ -167,7 +176,7 @@ extension CommandRoadTests {
         let box = try Sandbox()
         defer { box.cleanup() }
         let word = try Self.versionWord()
-        let r = try Self.release(box, ["--dry-run"], environment: [
+        let r = try Self.release(box, ["--dry-run", "--skip-tests"], environment: [
             "STANDIN_BRANCH": "vx-1", "STANDIN_DIRTY": "?? notes.txt\\n", "STANDIN_REMOTE": String(repeating: "2", count: 40)])
         #expect(r.status == 4, "\(r.out)\n\(r.err)")
         #expect(Self.lines(r.out) == 1, "\(r.out)")
@@ -188,6 +197,23 @@ extension CommandRoadTests {
         let run = box.home.appendingPathComponent("tmp/\(scratch[0])")
         let left = try FileManager.default.subpathsOfDirectory(atPath: run.path)
         #expect(!left.contains { $0.hasSuffix(".dmg") || $0.hasSuffix("/work") || $0 == "work" }, "\(left)")
+    }
+
+    /// The release is cut from a green tree AND from the release build: the tests run first, then the build,
+    /// whose products are assembled — `swift test -c release` rebuilds the same products with testing enabled
+    /// (measured: the app's executable 13.5 MB and some 57,000 exported symbols, against the release build's
+    /// 8.3 MB and 26,000), so a build before the tests would ship the test build. Here `swift test` passes and
+    /// `swift build` stops the run, so the trace shows the order. RED ON OLD (`3bc73f2`'s step 2, the build
+    /// first): the build was the first `swift` called, and the tests never ran.
+    @Test func aReleaseBuildsAfterItTestsSoTheTestBuildIsNeverShipped() throws {
+        let box = try Sandbox()
+        defer { box.cleanup() }
+        let r = try Self.release(box, ["--dry-run"], environment: ["STANDIN_SWIFT_TEST": "pass"])
+        #expect(r.status == 4, "\(r.out)")
+        #expect(r.out.hasPrefix("AMBIENT RELEASE REFUSED — the release build failed ("), "\(r.out)")
+        let swift = r.trace.filter { $0.hasPrefix("swift ") }
+        #expect(swift.count == 2 && swift[0].hasPrefix("swift test -c release ") && swift[1].hasPrefix("swift build -c release "), "\(swift)")
+        #expect(r.err.contains("release: the tests: ✔ Test run with 1 test in 1 suite passed"), "\(r.err)")
     }
 
     /// Even a dry run signs, so it refuses without the signing identity, as a real run does.

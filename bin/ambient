@@ -44,11 +44,11 @@
 #                                        shortcut on the Desktop (refuses while Ambient is running)
 #   ambient release [--dry-run] [--skip-tests]
 #                                        her attended road from merged main to Ambient-<VERSION>.dmg:
-#                                        preflight, build and test, sign for distribution, notarize,
+#                                        preflight, test and build, sign for distribution, notarize,
 #                                        the disk image, verify as a stranger's Mac would. Progress on
 #                                        stderr; the result (or one refusal) on stdout. --dry-run asks
 #                                        nothing of Apple and writes into a scratch folder. Exit: 0 done,
-#                                        2 usage, 3 preflight, 4 build or tests, 5 signing, 6 the app's
+#                                        2 usage, 3 preflight, 4 tests or build, 5 signing, 6 the app's
 #                                        notarization, 7 the disk image, 8 the verification.
 #
 # prev, scene and queue reach the show by one line in ambient.ask, beside its state file (written
@@ -437,7 +437,7 @@ scene_name() { # $1 = the verb, $2 = the name
 # MARK: The release (VX-1153; README, "The release")
 #
 # Her attended road from merged main to Ambient-<VERSION>.dmg, in seven steps, each refusing in one line on
-# stdout with its own exit code: 3 preflight, 4 build and test, 5 assemble and sign, 6 notarize the app,
+# stdout with its own exit code: 3 preflight, 4 test and build, 5 assemble and sign, 6 notarize the app,
 # 7 the disk image, 8 verify. The image is made and checked in a work folder and moved into the output
 # folder only once it has passed every check, so a refusal leaves no image behind; the work folder is
 # removed whatever happens, its app copies unregistered first (they carry her app's bundle id). Every
@@ -573,12 +573,10 @@ release() { # $1 = dry run (non-empty), $2 = skip the tests (non-empty)
   trap release_cleanup EXIT
   release_say "$NAME $version (build $build), commit ${head:0:12}; every tool's output: $RUN_LOGS"
 
-  # 2. Build and test: a release is cut from a green tree.
-  release_say "2. build and test"
-  swift build -c release --package-path "$REPO" > "$RUN_LOGS/build.txt" 2>&1 \
-    || release_refuse 4 "the release build failed ($RUN_LOGS/build.txt)"
-  BIN=$(swift build -c release --package-path "$REPO" --show-bin-path 2>/dev/null)
-  [ -x "$BIN/$NAME" ] && [ -x "$BIN/$HELPER" ] || release_refuse 4 "the build left no $NAME or $HELPER in ${BIN:-its products}"
+  # 2. Test, then build: a release is cut from a green tree, and from the release build. The tests come
+  #    first because `swift test -c release` rebuilds the same products with testing enabled (larger, every
+  #    internal symbol exported); the build after it puts the release products back, and those are assembled.
+  release_say "2. test and build"
   if [ -n "$skip_tests" ]; then
     release_say "the tests: SKIPPED (--skip-tests)"; tests_note="; tests skipped (--skip-tests)"
   else
@@ -586,6 +584,10 @@ release() { # $1 = dry run (non-empty), $2 = skip the tests (non-empty)
       || release_refuse 4 "the tests failed ($RUN_LOGS/test.txt)"
     release_say "the tests: $(grep -E 'Test run with' "$RUN_LOGS/test.txt" | tail -1)"
   fi
+  swift build -c release --package-path "$REPO" > "$RUN_LOGS/build.txt" 2>&1 \
+    || release_refuse 4 "the release build failed ($RUN_LOGS/build.txt)"
+  BIN=$(swift build -c release --package-path "$REPO" --show-bin-path 2>/dev/null)
+  [ -x "$BIN/$NAME" ] && [ -x "$BIN/$HELPER" ] || release_refuse 4 "the build left no $NAME or $HELPER in ${BIN:-its products}"
   make_icon > "$RUN_LOGS/icon.txt" 2>&1 || release_refuse 4 "the icon could not be made ($RUN_LOGS/icon.txt)"
 
   # 3. Assemble and sign for distribution: the hardened runtime, inside out, and a secure timestamp.

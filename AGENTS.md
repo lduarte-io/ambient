@@ -44,7 +44,7 @@ count of seconds since the last keystroke, click or pointer move, read and nothi
 line naming why (`AMBIENT REFUSED — someone is using the Mac (HID idle 31 s < 120 s)`); it is the normal
 answer when someone is there, not an error to retry in a loop.
 
-Which app `on` runs: `/Applications/Ambient.app` when `bin/ambient install` put one there, else the repo's
+Which app `on` runs: `/Applications/Ambient.app` when one is there (the download, or `bin/ambient install`), else the repo's
 own build, `.build/Ambient.app`, built first. The first `on` in a fresh clone therefore builds the
 package, which takes a few minutes; `bin/ambient build` does that ahead of time. The show is launched
 through LaunchServices, so it outlives the shell that started it.

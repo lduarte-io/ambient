@@ -245,6 +245,8 @@ bin/ambient which         # the bundle on would run — "installed PATH" or "rep
 bin/ambient clip NAME [--seconds S] [--speed N] [--size small|medium|large|4k] [--fps 30|60]
                           # save a clip to ~/Movies/Ambient, no show needed; prints the saved path
 bin/ambient install       # build, sign and install Ambient.app (below)
+bin/ambient release [--dry-run] [--skip-tests]
+                          # her attended road from merged main to the signed, notarized download (below)
 ```
 
 `clip` is the Clips tab from the command line: it runs the clip helper directly — the one inside the
@@ -262,7 +264,7 @@ the show it starts, made absolute, so the show watches the same lock (VX-1145); 
 bundle it runs is PROVISIONAL P-997-4 (`notes/plan.md` §11.4): the INSTALLED app, `/Applications/Ambient.app`,
 whenever it is there and is ours (bundle id `io.lduarte.Ambient`) — the same bundle her icon opens, with
 its own bundled config, so there is nothing to build and no SwiftPM lock to wait behind, and what runs
-is what `install` last put there; only when nothing of ours is installed does it build the package,
+is what `install` or the download last put there; only when nothing of ours is installed does it build the package,
 assemble `.build/Ambient.app` (ad-hoc signed) and run that, with the repo's `ambient.json`. Either way it
 launches through LaunchServices with `--command`, so the show outlives the calling shell and knows which
 door it came by. The show it then knows is the pid its state file names (Ambient's home, below; rail 1).
@@ -334,7 +336,12 @@ Variorum's `Tools/stage` hook stops either door's show, and the coordinator's ch
 
 ## Installing, on this Mac or a second one
 
-On a Mac with Xcode (Swift 6.2, macOS 26 or later):
+**The download** (a Mac with Apple silicon, macOS 26 or later): `Ambient-1.0.dmg`, from Ambient's page on
+[stargazing.tech](https://stargazing.tech). It is signed with a Developer ID and notarized by Apple, so it
+opens without a warning: open the image, drag Ambient to Applications, and open it from there. There is no
+updater; a new version is found on the page.
+
+**Building from source**, on a Mac with Xcode (Swift 6.2, macOS 26 or later):
 
 ```
 git clone https://github.com/lduarte-io/ambient.git ~/dev/ambient
@@ -343,8 +350,9 @@ bin/ambient install
 ```
 
 `install` builds release, draws the icon (`AmbientIcon` writes the iconset, `iconutil` packs it),
-assembles `Ambient.app` (the icon, an Info.plist with bundle id `io.lduarte.Ambient` and `LSUIElement`,
-the default config, and the clip helper `AmbientRender` in `Contents/MacOS/` beside the app's executable),
+assembles `Ambient.app` (the icon, an Info.plist with bundle id `io.lduarte.Ambient` and `LSUIElement`, the
+version word from the repo's `VERSION` file and the build number — both below, "The release" — the
+default config, and the clip helper `AmbientRender` in `Contents/MacOS/` beside the app's executable),
 signs it with a "Developer ID Application" identity when the keychain has one (the
 first time, macOS may ask to let `codesign` use the key) and ad-hoc otherwise — the helper first, then
 the bundle over it, so the whole verifies `codesign --verify --deep --strict` — verifies the signature,
@@ -367,6 +375,46 @@ names the remedy: `git fetch`, then push again. When the remote cannot be asked 
 does not answer — the push refuses rather than go unchecked.
 `bin/githooks/guard.py` says exactly what it reads, `private-tokens.example` beside it how to start a list,
 and `bin/githooks/test.sh` tests it.
+
+## The release (VX-1153)
+
+`bin/ambient release` is her attended road from merged `main` to the download, `Ambient-<version>.dmg`.
+The real run is hers; a session proves the road with `--dry-run` only. The version word lives in one
+place, the repo's `VERSION` file (the Info.plist reads it there); the build number is 1000 plus the public
+repo's commit count, so it never goes backwards past the builds of the private history (the last installed
+from it was 627). `install` and `build` write the same two facts. Seven steps, each refusing in one line on
+stdout with its own exit code:
+
+1. **Preflight** (exit 3): on `main`; the tree clean; `HEAD` equal to `origin`'s `main` as the remote
+   itself answers (`git ls-remote`, never a tracking ref); a "Developer ID Application" identity in the
+   keychain; the notary credential answers — the keychain profile named by `AMBIENT_NOTARY_PROFILE` (made
+   once with `xcrun notarytool store-credentials`; the name is hers and is never written into the repo);
+   and no image of this version already in the output folder: a published name is never rebuilt over.
+2. **Build and test** (4): `swift build -c release`, then `swift test -c release` — a release is cut from a
+   green tree. `--skip-tests` skips the tests and says so in the result line.
+3. **Assemble and sign for distribution** (5): the same `assemble` as `install` — the clip helper, then the
+   app over it — with the hardened runtime and a secure timestamp. No entitlements.
+4. **Notarize the app** (6): a zip made with `ditto`, submitted with `notarytool`, the wait, the staple, the
+   validation. On a refusal, Apple's log is kept beside the run's other output and its issues are printed.
+5. **The disk image** (7): plain `hdiutil`, read-only and compressed, the volume named Ambient, the app
+   beside a link to `/Applications` — no Finder scripting, no background picture, nothing that needs the
+   screen. Signed, notarized, stapled, validated.
+6. **Verify as a stranger's Mac would** (8): Gatekeeper's verdict on the image and on the app inside it,
+   mounted read-only and never browsed — both "accepted, source=Notarized Developer ID" —
+   `codesign --verify --deep --strict`, the link, the version and the build; then a copy of the image
+   given a quarantine mark, as a browser saves it, assessed again, and the app copied out of it, assessed
+   again.
+7. **The result**: only now is the image moved into `~/Library/Developer/Ambient/Releases/<version>/`, so a
+   refusal leaves no image behind; every tool's output stays in the run's own folder beside it, and the work
+   folder is removed (its app copies unregistered from LaunchServices first: they carry her app's bundle
+   id). One line on stdout — the version, the build, the image's path, its size and its SHA-256 — then the
+   next step in words: the upload, which is the site's own runbook, never this command's.
+
+Progress goes to stderr. `--dry-run` asks nothing of Apple — no notarization, no staple, no secure
+timestamp, no Gatekeeper verdict (on an unnotarized app that verdict is itself a question to Apple) —
+says each check a real run's preflight would refuse and goes on, still signs with the Developer ID (so it
+refuses without one), writes into a scratch folder under `$TMPDIR`, and says DRY RUN in its result line;
+its image is for looking at only. Exit 0 done, 2 usage.
 
 ## The rails (README's eight, as amended by her rulings)
 

@@ -42,6 +42,14 @@
 #                                        saved path on stdout. Ctrl-C cancels it and leaves nothing.
 #   ambient install                      build, sign and copy Ambient.app to /Applications, with a
 #                                        shortcut on the Desktop (refuses while Ambient is running)
+#   ambient release [--dry-run] [--skip-tests]
+#                                        her attended road from merged main to Ambient-<VERSION>.dmg:
+#                                        preflight, build and test, sign for distribution, notarize,
+#                                        the disk image, verify as a stranger's Mac would. Progress on
+#                                        stderr; the result (or one refusal) on stdout. --dry-run asks
+#                                        nothing of Apple and writes into a scratch folder. Exit: 0 done,
+#                                        2 usage, 3 preflight, 4 build or tests, 5 signing, 6 the app's
+#                                        notarization, 7 the disk image, 8 the verification.
 #
 # prev, scene and queue reach the show by one line in ambient.ask, beside its state file (written
 # atomically; the show reads and removes it within about a quarter of a second; an unknown scene is logged
@@ -203,7 +211,7 @@ clear_stale_state() {
 
 # P-997-4 (PROVISIONAL): which bundle `on` runs. The INSTALLED app when it is there and is ours (its bundle
 # id is io.lduarte.Ambient, its executable present) — the same bundle her icon opens: nothing to build, no
-# SwiftPM lock to wait behind, and what runs is what `install` last put there. The repo's own bundle,
+# SwiftPM lock to wait behind, and what runs is what `install` or the download last put there. The repo's own bundle,
 # built first, only when nothing of ours is installed. Prints "installed" or "repo".
 launch_choice() { # $1 = the installed app's path to judge
   local id
@@ -324,11 +332,14 @@ PLIST
 }
 
 # Puts a fresh, signed Ambient.app at $1. $2 = a signing identity (a certificate's SHA-1), or empty
-# for ad-hoc. The default config rides in the bundle, so the icon door needs no repo; so does the clip
-# helper, beside the app's executable (Contents/MacOS/AmbientRender, ClipHelper.swift): signed first, with
-# the same identity, then the bundle over it — inside out, so `codesign --verify --deep --strict` holds.
+# for ad-hoc. $3 = "secure" for the release's secure timestamp, which notarization requires (a request to
+# Apple's timestamp server); otherwise none, as install signs. The default config rides in the bundle, so
+# the icon door needs no repo; so does the clip helper, beside the app's executable
+# (Contents/MacOS/AmbientRender, ClipHelper.swift): signed first, with the same identity, then the bundle
+# over it — inside out, so `codesign --verify --deep --strict` holds.
 assemble() {
-  local dest="$1" identity="${2:-}" signed
+  local dest="$1" identity="${2:-}" timestamp=--timestamp=none signed
+  [ "${3:-}" = secure ] && timestamp=--timestamp
   rm -rf "$dest"
   mkdir -p "$dest/Contents/MacOS" "$dest/Contents/Resources" || return 1
   cp "$BIN/$NAME" "$dest/Contents/MacOS/$NAME" || return 1
@@ -338,7 +349,7 @@ assemble() {
   cp "$ICNS" "$dest/Contents/Resources/AppIcon.icns" || return 1
   sign_one() { # $1 = what to sign
     if [ -n "$identity" ]; then
-      codesign --force --options runtime --timestamp=none --sign "$identity" "$1" 2>&1
+      codesign --force --options runtime "$timestamp" --sign "$identity" "$1" 2>&1
     else
       codesign --force --sign - "$1" 2>&1
     fi
@@ -421,6 +432,266 @@ scene_name() { # $1 = the verb, $2 = the name
     '') echo "ambient $1: which scene? (ambient list names them)"; exit 2 ;;
     *[!A-Za-z0-9._-]*) echo "ambient $1: '$2' is not a scene's name (ambient list names them)"; exit 2 ;;
   esac
+}
+
+# MARK: The release (VX-1153; README, "The release")
+#
+# Her attended road from merged main to Ambient-<VERSION>.dmg, in seven steps, each refusing in one line on
+# stdout with its own exit code: 3 preflight, 4 build and test, 5 assemble and sign, 6 notarize the app,
+# 7 the disk image, 8 verify. The image is made and checked in a work folder and moved into the output
+# folder only once it has passed every check, so a refusal leaves no image behind; the work folder is
+# removed whatever happens, its app copies unregistered first (they carry her app's bundle id). Every
+# tool's output stays in the run's own folder beside the image. A dry run asks nothing of Apple: no
+# notarization, no staple, no secure timestamp, no Gatekeeper verdict (on an unnotarized app that verdict
+# is a question to Apple); what a real run's preflight would refuse it says and goes on; it writes into a
+# scratch folder.
+
+RELEASES="$HOME/Library/Developer/Ambient/Releases"
+RUN_LOGS=""; WORK=""; MOUNTED=""
+
+release_say() { echo "release: $*" >&2; }
+release_refuse() { echo "AMBIENT RELEASE REFUSED — $2"; exit "$1"; } # $1 = the step's exit code, $2 = why
+
+release_cleanup() {
+  local a
+  [ -z "$MOUNTED" ] || release_unmount
+  if [ -n "$WORK" ] && [ -d "$WORK" ]; then
+    find "$WORK" -type d -name '*.app' -prune -print 2>/dev/null \
+      | while IFS= read -r a; do "$LSREGISTER" -u "$a" >/dev/null 2>&1; done
+    rm -rf "$WORK"
+  fi
+}
+
+# The image $1 mounted read-only at $2: never browsed, never opened in a window.
+release_mount() {
+  mkdir -p "$2" && hdiutil attach -nobrowse -noautoopen -readonly -mountpoint "$2" "$1" >> "$RUN_LOGS/hdiutil-attach.txt" 2>&1 \
+    && MOUNTED="$2"
+}
+release_unmount() {
+  "$LSREGISTER" -u "$MOUNTED/$NAME.app" >/dev/null 2>&1
+  hdiutil detach "$MOUNTED" >> "$RUN_LOGS/hdiutil-attach.txt" 2>&1 \
+    || hdiutil detach -force "$MOUNTED" >> "$RUN_LOGS/hdiutil-attach.txt" 2>&1 || return 1
+  MOUNTED=""
+}
+
+# What a distribution signature must say (codesign -d): a Developer ID Application authority; the hardened
+# runtime unless $2 says the thing signed is an image; a secure timestamp unless $3 is none. WHY says what
+# is missing.
+WHY=""
+signed_for_distribution() { # $1 = what was signed, $2 = app | image, $3 = secure | none
+  local d; d=$(codesign -d --verbose=2 "$1" 2>&1)
+  grep -q '^Authority=Developer ID Application:' <<<"$d" || { WHY="no Developer ID Application authority"; return 1; }
+  [ "$2" = image ] || grep -qE '^CodeDirectory .*flags=0x[0-9a-f]+\([^)]*runtime' <<<"$d" || { WHY="no hardened runtime"; return 1; }
+  [ "$3" = none ] || grep -q '^Timestamp=' <<<"$d" || { WHY="no secure timestamp"; return 1; }
+}
+
+# Gatekeeper's verdict on $2 as type $1 (open for an image, exec for an app), into the log $3: true only
+# when it reads accepted, from a Notarized Developer ID.
+gatekeeper_accepts() {
+  local args=(-a -vv -t "$1")
+  [ "$1" = open ] && args+=(--context context:primary-signature)
+  spctl "${args[@]}" "$2" > "$RUN_LOGS/$3" 2>&1
+  grep -q ': accepted' "$RUN_LOGS/$3" && grep -q 'source=Notarized Developer ID' "$RUN_LOGS/$3"
+}
+
+# Submits $1 (the $2) to Apple's notary service with her keychain profile and waits for the answer; keeps
+# the answer and Apple's log in the run's folder. Not accepted: Apple's issues on stderr, and the refusal
+# with exit $3.
+notarize() {
+  local json="$RUN_LOGS/notary-$2.json" log="$RUN_LOGS/notary-$2-log.json" status id i path message
+  release_say "notarizing the $2 ($(basename "$1")): submitted, waiting for Apple's answer"
+  xcrun notarytool submit "$1" --keychain-profile "$AMBIENT_NOTARY_PROFILE" --wait --timeout 6h \
+    --output-format json > "$json" 2> "$RUN_LOGS/notary-$2.err"
+  status=$(plutil -extract status raw -o - "$json" 2>/dev/null)
+  id=$(plutil -extract id raw -o - "$json" 2>/dev/null)
+  [ -z "$id" ] || xcrun notarytool log "$id" --keychain-profile "$AMBIENT_NOTARY_PROFILE" "$log" >/dev/null 2>&1
+  if [ "$status" != Accepted ]; then
+    i=0
+    while message=$(plutil -extract "issues.$i.message" raw -o - "$log" 2>/dev/null); do
+      path=$(plutil -extract "issues.$i.path" raw -o - "$log" 2>/dev/null)
+      release_say "  Apple: ${path:-?}: $message"
+      i=$(( i + 1 ))
+    done
+    [ -n "$status" ] || release_refuse "$3" "the $2 got no answer from Apple's notary service ($RUN_LOGS/notary-$2.err)"
+    release_refuse "$3" "Apple did not accept the $2 ($status, submission $id); Apple's log: $log"
+  fi
+  release_say "Apple accepted the $2 (submission $id)"
+}
+
+# Staples the ticket Apple issued to $1 (the $2) and validates it; exit $3 if it cannot.
+staple() {
+  { xcrun stapler staple "$1" && xcrun stapler validate "$1"; } > "$RUN_LOGS/staple-$2.txt" 2>&1 \
+    || release_refuse "$3" "the $2's ticket could not be stapled and validated ($RUN_LOGS/staple-$2.txt)"
+  release_say "the $2's ticket stapled and validated"
+}
+
+plist_value() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Contents/Info.plist" 2>/dev/null; } # $1 = an app, $2 = a key
+
+release() { # $1 = dry run (non-empty), $2 = skip the tests (non-empty)
+  local dry="$1" skip_tests="$2" version head build branch porcelain changes remote identity out ts=secure
+  local tests_note="" app dmg mark copied final bytes sha
+  # In a dry run, what a real run's preflight would refuse is said and the run goes on.
+  would() { if [ -n "$dry" ]; then release_say "DRY RUN — a real run would refuse here: $1"; else release_refuse 3 "$1"; fi; }
+
+  # 1. Preflight.
+  release_say "1. preflight${dry:+ — DRY RUN: nothing is sent to Apple}"
+  version=$(version_word 2>/dev/null) || release_refuse 3 "the version word in VERSION is missing or not N.N or N.N.N"
+  head=$(git -C "$REPO" rev-parse HEAD 2>/dev/null) || release_refuse 3 "the repo is not a git checkout"
+  build=$(build_number)
+  branch=$(git -C "$REPO" symbolic-ref --short -q HEAD 2>/dev/null)
+  [ "$branch" = main ] || would "not on main (HEAD is ${branch:-detached}): a release is cut from merged main"
+  porcelain=$(git -C "$REPO" status --porcelain 2>/dev/null) || release_refuse 3 "git could not read the tree's status"
+  changes=$(printf '%s' "$porcelain" | grep -c .)
+  [ "$changes" -eq 0 ] || would "the tree has $changes uncommitted change(s): a release is one commit's build"
+  # Asked of the remote itself, never of a tracking ref the clone last fetched.
+  remote=$(GIT_TERMINAL_PROMPT=0 git -C "$REPO" ls-remote origin refs/heads/main 2>/dev/null | awk 'NR == 1 { print $1 }')
+  if [ -z "$remote" ]; then
+    would "origin's main could not be asked (git ls-remote origin refs/heads/main)"
+  elif [ "$remote" != "$head" ]; then
+    would "HEAD ${head:0:7} is not origin's main ${remote:0:7}, as the remote answers: push or pull first"
+  fi
+  identity=$(developer_id)
+  [ -n "$identity" ] || release_refuse 3 "no \"Developer ID Application\" identity in the keychain (security find-identity -v -p codesigning)"
+  if [ -z "${AMBIENT_NOTARY_PROFILE:-}" ]; then
+    would "AMBIENT_NOTARY_PROFILE is not set: set it to the name of your notarytool keychain profile (xcrun notarytool store-credentials makes one)"
+  elif [ -n "$dry" ]; then
+    release_say "the notary credential: not asked (a dry run asks nothing of Apple)"
+  else
+    xcrun notarytool history --keychain-profile "$AMBIENT_NOTARY_PROFILE" >/dev/null 2>&1 \
+      || release_refuse 3 "the notary credential did not answer (xcrun notarytool history --keychain-profile \"\$AMBIENT_NOTARY_PROFILE\")"
+  fi
+  if [ -n "$dry" ]; then
+    ts=none
+    out=$(mktemp -d "${TMPDIR:-/tmp}/ambient-release-dry-run.XXXXXX") || release_refuse 3 "no scratch folder could be made"
+  else
+    out="$RELEASES/$version"
+    [ ! -e "$out/$NAME-$version.dmg" ] || release_refuse 3 "$out/$NAME-$version.dmg already exists: a published name is never rebuilt over"
+  fi
+  RUN_LOGS="$out/run-$(date -u +%Y%m%dT%H%M%SZ)"; WORK="$RUN_LOGS/work"
+  mkdir -p "$WORK" || release_refuse 3 "$RUN_LOGS could not be made"
+  trap release_cleanup EXIT
+  release_say "$NAME $version (build $build), commit ${head:0:12}; every tool's output: $RUN_LOGS"
+
+  # 2. Build and test: a release is cut from a green tree.
+  release_say "2. build and test"
+  swift build -c release --package-path "$REPO" > "$RUN_LOGS/build.txt" 2>&1 \
+    || release_refuse 4 "the release build failed ($RUN_LOGS/build.txt)"
+  BIN=$(swift build -c release --package-path "$REPO" --show-bin-path 2>/dev/null)
+  [ -x "$BIN/$NAME" ] && [ -x "$BIN/$HELPER" ] || release_refuse 4 "the build left no $NAME or $HELPER in ${BIN:-its products}"
+  if [ -n "$skip_tests" ]; then
+    release_say "the tests: SKIPPED (--skip-tests)"; tests_note="; tests skipped (--skip-tests)"
+  else
+    swift test -c release --package-path "$REPO" > "$RUN_LOGS/test.txt" 2>&1 \
+      || release_refuse 4 "the tests failed ($RUN_LOGS/test.txt)"
+    release_say "the tests: $(grep -E 'Test run with' "$RUN_LOGS/test.txt" | tail -1)"
+  fi
+  make_icon > "$RUN_LOGS/icon.txt" 2>&1 || release_refuse 4 "the icon could not be made ($RUN_LOGS/icon.txt)"
+
+  # 3. Assemble and sign for distribution: the hardened runtime, inside out, and a secure timestamp.
+  release_say "3. assemble and sign for distribution"
+  app="$WORK/$NAME.app"
+  assemble "$app" "$identity" "$ts" > "$RUN_LOGS/assemble.txt" 2>&1 \
+    || release_refuse 5 "the app could not be assembled and signed ($RUN_LOGS/assemble.txt)"
+  codesign --verify --deep --strict --verbose=2 "$app" > "$RUN_LOGS/verify-app.txt" 2>&1 \
+    || release_refuse 5 "the signed app does not verify ($RUN_LOGS/verify-app.txt)"
+  signed_for_distribution "$app/Contents/MacOS/$HELPER" app "$ts" || release_refuse 5 "the clip helper is not signed for distribution: $WHY"
+  signed_for_distribution "$app" app "$ts" || release_refuse 5 "the app is not signed for distribution: $WHY"
+  release_say "signed: Developer ID Application, the hardened runtime, $([ "$ts" = secure ] && echo "a secure timestamp" || echo "no secure timestamp (DRY RUN: that is a request to Apple)") — the clip helper, then the app; codesign --verify --deep --strict: valid"
+  release_say "the app: $(lipo -archs "$app/Contents/MacOS/$NAME" 2>/dev/null), macOS $(plist_value "$app" LSMinimumSystemVersion) or later, $NAME $(plist_value "$app" CFBundleShortVersionString) (build $(plist_value "$app" CFBundleVersion))"
+
+  # 4. Notarize the app (a zip made with ditto), wait, staple, validate.
+  if [ -n "$dry" ]; then
+    release_say "4. notarize the app — SKIPPED (DRY RUN): no submission, no wait, no staple"
+  else
+    release_say "4. notarize the app"
+    ditto -c -k --keepParent "$app" "$WORK/$NAME-app.zip" || release_refuse 6 "the app could not be zipped for Apple"
+    notarize "$WORK/$NAME-app.zip" app 6
+    staple "$app" app 6
+  fi
+
+  # 5. The disk image: read-only and compressed, the volume named Ambient, the app beside a link to
+  #    /Applications — plain hdiutil, nothing that needs a screen. Signed, notarized, stapled, validated.
+  release_say "5. the disk image"
+  dmg="$WORK/$NAME-$version.dmg"
+  { mkdir -p "$WORK/image" && ditto "$app" "$WORK/image/$NAME.app" && ln -s /Applications "$WORK/image/Applications"; } \
+    || release_refuse 7 "the image's folder could not be made"
+  hdiutil create -volname "$NAME" -srcfolder "$WORK/image" -fs HFS+ -format UDZO -imagekey zlib-level=9 "$dmg" \
+    > "$RUN_LOGS/hdiutil-create.txt" 2>&1 || release_refuse 7 "hdiutil could not make the image ($RUN_LOGS/hdiutil-create.txt)"
+  { codesign --sign "$identity" "$([ "$ts" = secure ] && echo --timestamp || echo --timestamp=none)" "$dmg" \
+      && codesign --verify --verbose=2 "$dmg"; } > "$RUN_LOGS/sign-image.txt" 2>&1 \
+    || release_refuse 7 "the image could not be signed ($RUN_LOGS/sign-image.txt)"
+  signed_for_distribution "$dmg" image "$ts" || release_refuse 7 "the image is not signed for distribution: $WHY"
+  release_say "$NAME-$version.dmg: read-only, compressed (UDZO), volume $NAME; signed (Developer ID Application, $([ "$ts" = secure ] && echo "a secure timestamp" || echo "no secure timestamp — DRY RUN"))"
+  if [ -n "$dry" ]; then
+    release_say "the image's notarization — SKIPPED (DRY RUN): no submission, no wait, no staple"
+  else
+    notarize "$dmg" image 7
+    staple "$dmg" image 7
+  fi
+
+  # 6. Verify as a stranger's Mac would: Gatekeeper on the image and on the app inside it, mounted
+  #    read-only and never browsed; then the image as a browser saves it — a quarantine mark — assessed
+  #    again, and the app dragged out of it, assessed again.
+  release_say "6. verify as a stranger's Mac would"
+  if [ -n "$dry" ]; then
+    release_say "Gatekeeper: not asked (DRY RUN — on an unnotarized image or app its verdict is a question to Apple)"
+  else
+    gatekeeper_accepts open "$dmg" spctl-image.txt \
+      || release_refuse 8 "Gatekeeper does not accept the image as Notarized Developer ID ($RUN_LOGS/spctl-image.txt)"
+    release_say "the image: Gatekeeper accepted, source=Notarized Developer ID"
+  fi
+  release_mount "$dmg" "$WORK/mounted" || release_refuse 8 "the image could not be mounted ($RUN_LOGS/hdiutil-attach.txt)"
+  [ "$(readlink "$MOUNTED/Applications")" = /Applications ] || release_refuse 8 "the image's Applications link does not point at /Applications"
+  codesign --verify --deep --strict --verbose=2 "$MOUNTED/$NAME.app" > "$RUN_LOGS/verify-mounted-app.txt" 2>&1 \
+    || release_refuse 8 "the app inside the image does not verify ($RUN_LOGS/verify-mounted-app.txt)"
+  [ "$(plist_value "$MOUNTED/$NAME.app" CFBundleShortVersionString)" = "$version" ] \
+    && [ "$(plist_value "$MOUNTED/$NAME.app" CFBundleVersion)" = "$build" ] \
+    || release_refuse 8 "the app inside the image is not $NAME $version (build $build)"
+  if [ -z "$dry" ]; then
+    gatekeeper_accepts exec "$MOUNTED/$NAME.app" spctl-mounted-app.txt \
+      || release_refuse 8 "Gatekeeper does not accept the app inside the image as Notarized Developer ID ($RUN_LOGS/spctl-mounted-app.txt)"
+  fi
+  release_unmount || release_refuse 8 "the image would not detach"
+  release_say "mounted read-only, never browsed: $NAME.app and Applications → /Applications; the app verifies (--deep --strict)$([ -z "$dry" ] && echo ", Gatekeeper accepted it, source=Notarized Developer ID"), $NAME $version (build $build); detached"
+  cp "$dmg" "$WORK/downloaded.dmg" \
+    && xattr -w com.apple.quarantine "0081;$(printf %x "$(date +%s)");Safari;" "$WORK/downloaded.dmg" \
+    || release_refuse 8 "a quarantined copy of the image could not be made"
+  if [ -z "$dry" ]; then
+    gatekeeper_accepts open "$WORK/downloaded.dmg" spctl-downloaded-image.txt \
+      || release_refuse 8 "Gatekeeper does not accept the quarantined image as Notarized Developer ID ($RUN_LOGS/spctl-downloaded-image.txt)"
+  fi
+  release_mount "$WORK/downloaded.dmg" "$WORK/downloaded" || release_refuse 8 "the quarantined image could not be mounted ($RUN_LOGS/hdiutil-attach.txt)"
+  copied="$WORK/copied/$NAME.app"
+  { mkdir -p "$WORK/copied" && ditto "$MOUNTED/$NAME.app" "$copied"; } || release_refuse 8 "the app could not be copied out of the quarantined image"
+  release_unmount || release_refuse 8 "the quarantined image would not detach"
+  mark=$(xattr -p com.apple.quarantine "$copied" 2>/dev/null)
+  codesign --verify --deep --strict --verbose=2 "$copied" > "$RUN_LOGS/verify-copied-app.txt" 2>&1 \
+    || release_refuse 8 "the app copied out of the quarantined image does not verify ($RUN_LOGS/verify-copied-app.txt)"
+  if [ -z "$dry" ]; then
+    gatekeeper_accepts exec "$copied" spctl-copied-app.txt \
+      || release_refuse 8 "Gatekeeper does not accept the app copied out of the quarantined image ($RUN_LOGS/spctl-copied-app.txt)"
+  fi
+  release_say "a quarantined copy of the image$([ -z "$dry" ] && echo ": Gatekeeper accepted it, source=Notarized Developer ID"); the app copied out of it ${mark:+(carrying the quarantine mark) }verifies$([ -z "$dry" ] && echo ", and Gatekeeper accepted it, source=Notarized Developer ID")"
+
+  # 7. The result: the image moved into the output folder only now, having passed every check.
+  final="$out/$NAME-$version.dmg"
+  mv "$dmg" "$final" || release_refuse 8 "the image could not be moved to $final"
+  bytes=$(stat -f %z "$final"); sha=$(shasum -a 256 "$final" | awk '{ print $1 }')
+  { echo "version: $NAME $version (build $build)"
+    echo "commit: $head"
+    echo "image: $NAME-$version.dmg, $bytes bytes, sha256 $sha"
+    if [ -n "$dry" ]; then echo "mode: dry run (signed, not notarized; nothing was sent to Apple)"; else echo "mode: release"; fi
+    if [ -n "$skip_tests" ]; then echo "tests: skipped (--skip-tests)"
+    else echo "tests: $(grep -E 'Test run with' "$RUN_LOGS/test.txt" 2>/dev/null | tail -1)"; fi
+    echo "made: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  } > "$RUN_LOGS/RELEASE-INFO.txt"
+  if [ -n "$dry" ]; then
+    echo "AMBIENT RELEASE DRY RUN — $NAME $version (build $build): $final, $bytes bytes, sha256 $sha; signed, not notarized: nothing was sent to Apple$tests_note"
+    echo "Next: nothing. A dry run's image is for looking at only; it is never uploaded."
+  else
+    echo "AMBIENT RELEASE — $NAME $version (build $build): $final, $bytes bytes, sha256 $sha$tests_note"
+    echo "Next: the upload, by the site's own runbook, under exactly this name; this command uploads nothing."
+  fi
 }
 
 cmd="${1:-status}"; shift || true
@@ -651,6 +922,20 @@ case "$cmd" in
       note="; ~/Desktop/$NAME is something else, so no shortcut was made"
     fi
     echo "AMBIENT INSTALLED — $INSTALLED, build $(build_number), $([ -n "$identity" ] && echo "signed with Developer ID" || echo "ad-hoc signed")${note:-}"
+    ;;
+
+  release)
+    # Her attended road (above, "The release"): the real run is hers, after the merge; a session proves
+    # the road with --dry-run only.
+    dry=""; skip=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --dry-run) dry=1; shift ;;
+        --skip-tests) skip=1; shift ;;
+        *) unknown release "$1" "ambient help lists its options" ;;
+      esac
+    done
+    release "$dry" "$skip"
     ;;
 
   -h|--help|help) header; exit 0 ;;

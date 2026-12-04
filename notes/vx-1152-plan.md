@@ -1932,3 +1932,19 @@ No BLOCKER or MAJOR: **the ladder closes with this round.** Its fixes, with the 
 
 The table above, row by row, in its order. Each bug-class fix with its pin red on old by behavioural revert; each SPECULATIVE row pin-first. No existing assertion weakened. Evidence: `swift test -c release` and, from a clean build, no warning in the test target. Record: a `ROUND 2 FIXES — LIVE STATUS` section and closing record. Then the fifth live look (the orchestrator's): a caption click leaves no outline; with a menu open, a caption click closes it; the handle presses anywhere in an open row's handle column.
 
+## ROUND 2 FIXES — LIVE STATUS (the last fix session's record; kept current in every commit)
+
+**Not done by this session, and not to be:** nothing on the screen — no window shown, no stage claim, no GUI launch, no `bin/ambient on`, `install` or `release`. What only the screen can show is the architect's fifth live look.
+
+| Piece | Status |
+|---|---|
+| L4-1 + R2-3(b) — a caption's click follows its own press in `mouseDown` (the drags and the release read from the app's own queue, as the handle does), so the release never passes through `Panel.sendEvent`; the pin red on old by behavioural revert (headless if the selection can be reached; else said plainly) | NOT-STARTED |
+| R2-1 — the comments and README lines C2 made untrue, reworded in place; reading 1 (a lift reads the pitch alone) stated; the three readings marked PROVISIONAL in the README | NOT-STARTED |
+| R2-2 — SPECULATIVE: the pin FIRST (a hit test in an open row's handle column, through a scratch instrument hosting `PanelView`); red → the handle's floor is the pitch; green → hollow, no fix | NOT-STARTED |
+| R2-3(a) — SPECULATIVE: with a row's menu open, does a click on another row's caption reach the caption? Pin first if the hit test can be reached headless; red → `captionClicked` closes an open menu and does nothing else; green → hollow | NOT-STARTED |
+| R2-4 — the `rowHeight:` forms of `scrollToShow`, `rowIndex` and `panelClick` become `internal`, their docs saying they are the pitch-alone forms the pins read | NOT-STARTED |
+| R2-5 — `FirstOpen`'s "there at all"; `StateFile`'s long line rewrapped; the third way into `gestureGone` and `handlePressLost` named | NOT-STARTED |
+| R2-6 — README and AGENTS.md say what is true of VX-531 now | NOT-STARTED |
+| R2-7 — `let p = plain`; a clean build of the test target with no warning | NOT-STARTED |
+| The whole `swift test -c release`, at the END | NOT-STARTED |
+| `Web/dist` | Not to be touched: every change planned is outside what the module compiles (`Web/build.sh` leaves out `Sources/AmbientKit/Host/`; the app's sources and the tests are not in it) |

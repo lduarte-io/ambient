@@ -305,7 +305,7 @@ The architect's rules for the edges:
 | 10 | Unit F — the site | NOT STARTED |
 | 11 | The second live look | DONE 2026-12-03 17:07–17:08, GREEN (its section below): VX-1042, the season at a new pixel size, `--stage-dir` end to end |
 | 11a | The third live look | DONE 2026-12-03 22:52–22:53 (its section below): the first-open line on the real screen; the image's window |
-| 12 | The ladder | NOT STARTED |
+| 12 | The ladder | ROUND 1 DONE (0 BLOCKER · 0 MAJOR · 4 MINOR · 5 NIT, all fixed); ROUND 2 over the fix session's diff next |
 | 13 | The attended tail: the release run, the upload, the installs, the site deploy | HELD for her word |
 | 14 | Held for her next sitting: VX-531's disposition · what R means for a seasonal scene, and where a clip of one begins (R-A5) · the hour riding along with the season (R-A3, PROVISIONAL) · the Settings caption "A new pixel size starts the scene afresh.", which now says less than the truth (the place is drawn anew; the season and the hour are kept) — her words | SITTING 2 (2026-12-04) RULED the first three and VX-1127 (below); the caption and the other wordings are still hers |
 | 15 | To mint at closeout (Low, Improvement, Performance): the valley's build costs about twice as much in its autumn as in its other seasons (Unit A's closing record, R-A7's tables) | OWED at closeout |
@@ -1727,3 +1727,12 @@ Build, in one session, in this order: the nine dispositions above (F1–F9), eac
 3. `f04641d` carried only its record line — the engine twin's edit had been refused because the file changed under my read; the test itself is `17f120d`. Nothing else was lost.
 4. Three quiet windows (01:04–02:28, 03:04–04:06, 04:11–04:30): the build of 04:11 was stopped mid `wasm-opt` and its half-made `ambient.wasm` restored from HEAD before anything was committed; the module in the tree is the 04:29 build's, made from the start.
 5. Loads were high through the night (other sessions); every timing in this record carries its load.
+
+## ROUND 1 FIXES + UNIT C2 — THE ARCHITECT'S VERIFICATION AND RULINGS (2026-12-04, before dawn)
+
+- The tree clean and pushed at `489597a`. `swift test -c release` re-run by the orchestrator: **913 tests in 92 suites passed** (load 18). The three existing tests the session changed (`CommandRoadVersionTests`, `HandleTrackingTests`, `WebRemakeTests`) are F3's dropped literal, F2's narrowed guard (strictly stronger) and F1's added pin, each named in its closing record.
+- The stills looked at (`notes/vx-1152-unit-c2-screens/`): with Valley's caption open, its row grows by one line and shows the whole summary; nothing above it moves. Under the Seasons chip the line reads "To change the order, go back to All." (PROVISIONAL, option (a), on her overnight word).
+- **Its four choices, ruled (each PROVISIONAL, listed for her):** (1) a drag past another row's open caption leaves that caption open, the dragged row drawn up to the caption's extra height from its gap until it lands, where it lands unchanged — ACCEPTED, better than the lifted row jumping away from the pointer; (2) a right-click on a caption opens the row's menu as anywhere on the row — ACCEPTED, "the click" in her ask is the ordinary one; (3) a double-click on a caption opens and folds it, no animation, no cursor of its own, unfolds under a chip too — ACCEPTED; (4) `ListPitch` and the pitch-aware `panelClick`/`scrollToShow` beyond "a pure value" — ACCEPTED, the session showed (R6) that without them a right-click below an open caption opened the next row's menu.
+- **Owed to the screen (a fourth live look, requested of the coordinator):** the caption's click taking the press before the row's own tap (no outline on the row); scrolling with the pointer over a caption; a right-click below an open caption opening that row's menu; a drag past an open caption.
+- Next: ladder round 2 over `26655af...489597a`.
+

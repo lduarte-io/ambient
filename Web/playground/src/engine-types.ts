@@ -5,11 +5,14 @@
 // refusal (a size under the engine's minimum, a scene the engine lacks) can be
 // exercised without the real module. Type-only: nothing here reaches a bundle.
 
-import type { AmbientEngine, loadAmbient } from '../../dist/ambient-engine.js';
+import type { AmbientEngine, AmbientShow, loadAmbient } from '../../dist/ambient-engine.js';
 
 export type { AmbientEngine, AmbientShow, ClockOptions, KeepClear, SceneInfo } from '../../dist/ambient-engine.js';
 
 /** What `createShow` takes. */
 export type ShowOptions = Parameters<AmbientEngine['createShow']>[0];
+
+/** What a show's `remake` takes. */
+export type RemakeOptions = Parameters<AmbientShow['remake']>[0];
 
 export type LoadAmbient = typeof loadAmbient;

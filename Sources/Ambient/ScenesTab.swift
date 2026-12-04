@@ -6,9 +6,14 @@ import SwiftUI
 // chips above and, below, what is true now and the two choices. Only the face: what each control does
 // is PanelModel's binding to BrowserRules, and the host carries out the moves.
 //
-// The list is a plain scroll view of rows one pitch tall, never a List with `onMove`: nothing here starts
-// a system drag, whose image the window server draws beneath the show (the live look's V1-1). A row is
-// re-ordered inside the panel instead — PanelReorder.swift.
+// The list is a plain scroll view of rows one pitch tall — but the row whose caption is open, which is
+// taller (CaptionFold) — never a List with `onMove`: nothing here starts a system drag, whose image the
+// window server draws beneath the show (the live look's V1-1). A row is re-ordered inside the panel
+// instead — PanelReorder.swift.
+//
+// No hover hints (VX-1043: a system tooltip draws beneath the show). Two things only a hint said are on
+// the face: under a group chip, why there is no handle; and, below the choices, what a double-click on a
+// picture does. Every hint's words stay on their control as its accessibility hint.
 
 struct ScenesTab: View {
     @ObservedObject var model: PanelModel
@@ -32,8 +37,17 @@ struct ScenesTab: View {
             VStack(spacing: 0) {
                 ForEach(Array(model.rows.enumerated()), id: \.element) { index, name in
                     let lifted = model.lift?.name == name
-                    SceneRow(model: model, name: name)
-                        .frame(height: model.rowHeight)
+                    let unfolded = model.captions.open == name
+                    // One pitch tall, but the row whose caption is open grows to fit it (CaptionFold); its
+                    // height as drawn is what a right-click's row, the menu's place and a moved row's scroll
+                    // read (ListPitch). A lift reads the pitch alone (RowLift): a row dragged past an open
+                    // caption is drawn up to its extra height off the gap it lands in (PROVISIONAL).
+                    SceneRow(model: model, name: name, captionOpen: unfolded)
+                        .frame(height: unfolded ? nil : CGFloat(model.rowHeight))
+                        .frame(minHeight: model.rowHeight)
+                        .onGeometryChange(for: Double.self) { Double($0.size.height) } action: {
+                            model.captionMeasured(name, height: $0)
+                        }
                         .offset(y: model.lift?.offset(ofRow: index) ?? 0)
                         .zIndex(lifted ? 1 : 0)
                         // The rows standing aside slide; the lifted one follows the pointer as it is.
@@ -64,9 +78,9 @@ struct ScenesTab: View {
                         .onTapGesture { model.closeMenu() }
                     RowMenu(model: model, name: name)
                         .offset(x: max(4, geo.size.width - RowMenu.width - 12),
-                                y: BrowserRules.menuTop(rowTop: Double(index) * model.rowHeight - model.scroll.offset,
-                                                        rowHeight: model.rowHeight, menuHeight: RowMenu.height,
-                                                        listHeight: geo.size.height))
+                                y: BrowserRules.menuTop(rowTop: model.pitch.top(ofRow: index) - model.scroll.offset,
+                                                        rowHeight: model.pitch.height(ofRow: index),
+                                                        menuHeight: RowMenu.height, listHeight: geo.size.height))
                 }
             }
         }
@@ -78,6 +92,12 @@ struct ScenesTab: View {
         HStack(spacing: 6) {
             chip("All", nil)
             ForEach(SceneGroup.allCases, id: \.self) { group in chip(group.title, group) }
+            // Under a chip the handles and menus are gone (a filtered list cannot say where a row lands).
+            if model.filter != nil {
+                Text("To change the order, go back to All.")
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .padding(.leading, 4)
+            }
             Spacer(minLength: 12)
             Button {
                 model.resetOrder()
@@ -86,7 +106,7 @@ struct ScenesTab: View {
             }
             .controlSize(.small)
             .disabled(!model.hasOwnOrder)
-            .help(model.hasOwnOrder ? "Back to the default order, grouped." : "The scenes are in the default order.")
+            .accessibilityHint(model.hasOwnOrder ? "Back to the default order, grouped." : "The scenes are in the default order.")
         }
     }
 
@@ -97,7 +117,7 @@ struct ScenesTab: View {
             .controlSize(.small)
             .tint(chosen ? .accentColor : nil)
             .foregroundStyle(chosen ? Color.primary : Color.secondary)
-            .help(group == nil ? "Every scene. Drag a row by its handle, or use its … menu, to change the order." : "Only \(title). Choose All to change the order.")
+            .accessibilityHint(group == nil ? "Every scene. Drag a row by its handle, or use its … menu, to change the order." : "Only \(title). To change the order, go back to All.")
     }
 
     // MARK: Footer
@@ -123,7 +143,7 @@ struct ScenesTab: View {
                             }
                             .buttonStyle(.borderless)
                             .foregroundStyle(.secondary)
-                            .help("Take \(BrowserRules.title(name)) out of the queue")
+                            .accessibilityHint("Take \(BrowserRules.title(name)) out of the queue")
                         }
                     }
                 }
@@ -142,6 +162,8 @@ struct ScenesTab: View {
             }
             .pickerStyle(.radioGroup)
             .horizontalRadioGroupLayout()
+            Text("Double-click a picture to play its scene and close this panel.")
+                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
         .font(.callout)
     }

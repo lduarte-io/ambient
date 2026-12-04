@@ -97,7 +97,14 @@ public final class CityScene: AmbientScene {
     var pal = [RGB](repeating: .black, count: 10)
 
     public convenience init(size: PixelSize, seed: UInt64) {
-        self.init(size: size, seed: seed, environment: .shared, timeZone: AmbientEnvironment.shared.timeZone, twelveHour: nil)
+        self.init(size: size, seed: seed, year: nil, day: nil)
+    }
+
+    /// `SeasonalScene`'s door: the city on the host's environment, its year placed at `year` (nil: the seed's
+    /// own). The city keeps no day of its own (its sky is the scenes' clock), so `day` is not read.
+    convenience init(size: PixelSize, seed: UInt64, year: Double?, day: Double?) {
+        self.init(size: size, seed: seed, environment: .shared, timeZone: AmbientEnvironment.shared.timeZone, twelveHour: nil,
+                  yearPhase: year)
     }
 
     /// A test hands in its own clock and temperature, time zone and clock style, so nothing it sees
@@ -384,4 +391,11 @@ public final class CityScene: AmbientScene {
         drawWeather(c)
         drawMoth(c)
     }
+}
+
+/// Its year, as the rebuild and the web read it (SceneYear.swift); its hour is the scenes' clock, not its own.
+extension CityScene: SeasonalScene {
+    static var yearSeconds: Double { CityYear.length }
+    var sceneYear: Double { year.phase }
+    var sceneDay: Double? { nil }
 }

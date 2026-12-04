@@ -1,7 +1,7 @@
 import Foundation
 
-/// One row lifted by its handle (V1-1): the gesture's whole state, as a value. The view feeds it the
-/// pointer's travel and the list's scrolling and reads where every row is drawn; the drop is its
+/// One row lifted by its handle (V1-1): the lift's whole state, as a value. The handle's press feeds it the
+/// pointer's travel and the list its scrolling, and the view reads where every row is drawn; the drop is its
 /// `landing`, or nothing when it is let go outside the list.
 public struct RowLift: Equatable, Sendable {
     public let name: String
@@ -42,11 +42,13 @@ public struct RowLift: Equatable, Sendable {
 
 /// The handle's whole PRESS, from the mouse button going down in the panel to the next time it does, and
 /// the lift it may carry (VX-1042). Esc while a row is lifted puts it back and holds the rest of that
-/// press: nothing lifts and nothing lands until a new press begins, however the gesture behind it goes
-/// on, ends, or begins again. The hold belongs to the press, never to the gesture — at the second live
-/// look a raw Esc posted with the button held left the panel open, as it should, but the release still
-/// dropped the row and saved her order: the old hold was let go when the gesture ended (and at the
-/// release), so a gesture that ended and began again inside the one press lifted the row afresh.
+/// press: nothing lifts and nothing lands until a new press begins, whatever the pointer does before the
+/// button goes down again. The hold belongs to the press and is let go only by a new one (`began`) — when
+/// the handle was a SwiftUI drag gesture, a raw Esc posted with the button held at the second live look
+/// left the panel open, as it should, but the release still dropped the row and saved her order: the old
+/// hold was let go when that gesture ended (and at the release), so a gesture that ended and began again
+/// inside the one press lifted the row afresh. The handle's press is now followed by AppKit itself
+/// (`HandleTracking`).
 public struct HandlePress: Equatable, Sendable {
     /// The row lifted by its handle, while one is.
     public private(set) var lift: RowLift?
@@ -96,8 +98,10 @@ public struct HandlePress: Equatable, Sendable {
         return (held.start, to)
     }
 
-    /// The gesture is over and its release never reached us (the system cancelled it): the row goes
-    /// back. A hold Esc set stays with the press. True when a row went back.
+    /// The press ended without a release the handle could place (the panel closed, or its Scenes tab went,
+    /// under it; or the release came with no point in the panel to read — `PanelModel.handlePressLost`): the
+    /// row goes back. A hold Esc set stays with the press.
+    /// True when a row went back.
     @discardableResult
     public mutating func gestureGone() -> Bool {
         guard lift != nil else { return false }

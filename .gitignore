@@ -3,5 +3,7 @@
 /out/
 .DS_Store
 /Web/tools/node_modules/
+# Python's bytecode cache: the pre-push guard (bin/githooks/guard.py) leaves one beside itself
+__pycache__/
 # walk captures (screenshots, stills) stay local: the pre-push guard reads no binary file
 notes/*-screens/

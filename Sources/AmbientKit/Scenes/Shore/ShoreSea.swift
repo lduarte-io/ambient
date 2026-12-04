@@ -78,6 +78,11 @@ final class ShoreSea {
     /// each column's own).
     let thin: UnsafeMutablePointer<Float>
     let thinRaw: UnsafeMutablePointer<Float>
+    /// `measureEdges`' scratch: each column's furthest water while the waves are walked, and the rows
+    /// the water covers in it now (`wetFrom` past `wetTo` where it covers none).
+    private let reachNow: UnsafeMutablePointer<Float>
+    private let wetFrom: UnsafeMutablePointer<UInt16>
+    private let wetTo: UnsafeMutablePointer<UInt16>
 
     // Per pixel.
     /// The bed's relief (the bar, the ripples), in 1/16 rows of depth.
@@ -104,7 +109,6 @@ final class ShoreSea {
     let lut1Max: Int32
     let lut2: UnsafeMutablePointer<UInt8>
     let sandLUT: UnsafeMutablePointer<UInt8>
-    let foamFade: UnsafeMutablePointer<UInt8>
     let chop: UnsafeMutablePointer<Int32>
     let lace: UnsafeMutablePointer<UInt8>
     /// The foam field's texture: rafts and patches (see init).
@@ -213,7 +217,9 @@ final class ShoreSea {
             return p
         }
         shoreY = floats(W); shoreF = ints(W); edge = floats(W); edgeVel = floats(W); front1 = floats(W)
-        thin = floats(W); thinRaw = floats(W)
+        thin = floats(W); thinRaw = floats(W); reachNow = floats(W)
+        wetFrom = .allocate(capacity: W); wetFrom.initialize(repeating: 0, count: W)
+        wetTo = .allocate(capacity: W); wetTo.initialize(repeating: 0, count: W)
         let n = W * H
         bed = .allocate(capacity: n)
         bed.initialize(repeating: 0, count: n)
@@ -347,16 +353,6 @@ final class ShoreSea {
                 }
             }
         }
-        // How foam fades over n twenty-fourths of a second: quickly from solid white into lace, then
-        // slowly away.
-        foamFade = bytes(5 * 256)
-        for n in 0..<5 {
-            for f in 0..<256 {
-                var v = f
-                for _ in 0..<n { v = max(0, v - (v >> 6) - 1) }
-                foamFade[n * 256 + f] = UInt8(v)
-            }
-        }
         // The chop: small dashes, stretched along the crests.
         let chopTile = TileNoise(size: 128, period: 13, seed: rng.next())
         chop = ints(128 * 128)
@@ -431,9 +427,10 @@ final class ShoreSea {
     }
 
     deinit {
-        for p in [shoreY, edge, edgeVel, front1, thin, thinRaw] { p.deallocate() }
+        for p in [shoreY, edge, edgeVel, front1, thin, thinRaw, reachNow] { p.deallocate() }
+        wetFrom.deallocate(); wetTo.deallocate()
         for p in [shoreF, rowAmp, chop, rowBedMin, rowBedMax] { p.deallocate() }
-        for p in [grain, foam, wet, lut1, lut2, sandLUT, foamFade, lace, froth, caustA, caustB] { p.deallocate() }
+        for p in [grain, foam, wet, lut1, lut2, sandLUT, lace, froth, caustA, caustB] { p.deallocate() }
         bed.deallocate()
         rowFoamAt.deallocate()
     }
@@ -811,29 +808,48 @@ final class ShoreSea {
     }
 
     private func measureEdges(dt: Float) {
-        var lowest = 0
+        // Each column meets the sheets in the order they came (oldest first): the furthest any has run
+        // (`reachNow`), and the newest's front and how far it has drained (`front1`, `thinRaw`). The
+        // waves are the outer loop, so each is touched once a step, not once a column.
         for x in 0..<W {
             let shore = shoreY[x]
-            var f1 = shore, f2 = shore
-            var th: Float = 0
-            for w in order {
-                let ph = w.phase[x]
+            reachNow[x] = shore
+            front1[x] = shore
+            thinRaw[x] = 0
+        }
+        for w in order {
+            let phase = w.phase, ws = w.s, since = w.since
+            for x in 0..<W {
+                let ph = phase[x]
                 guard ph == ShoreWave.up || ph == ShoreWave.back else { continue }
-                let s = w.s[x]
-                if s > f2 { f2 = s }
-                f1 = max(shore, s)
-                th = ph == ShoreWave.back ? min(1, w.since[x] / 2.2) : 0
+                let s = ws[x]
+                if s > reachNow[x] { reachNow[x] = s }
+                front1[x] = max(shoreY[x], s)
+                thinRaw[x] = ph == ShoreWave.back ? min(1, since[x] / 2.2) : 0
             }
+        }
+        var lowest = 0
+        var top = H, bottom = -1
+        for x in 0..<W {
+            let shore = shoreY[x]
+            var f2 = reachNow[x]
             if f2 < shore { f2 = shore }
             edgeVel[x] = dt > 0 ? (f2 - edge[x]) / dt : 0
             edge[x] = f2
-            front1[x] = f1
-            thinRaw[x] = th
-            // Whatever the water covers is wet.
             let y0 = max(0, Int(shore) - 2), y1 = min(H - 1, Int(f2))
-            if y0 <= y1 { for y in y0...y1 { wet[y * W + x] = 255 } }
+            if y0 <= y1 {
+                wetFrom[x] = UInt16(y0)
+                wetTo[x] = UInt16(y1)
+                top = min(top, y0)
+                bottom = max(bottom, y1)
+            } else {
+                wetFrom[x] = .max
+                wetTo[x] = 0
+            }
             if y1 > lowest { lowest = y1 }
         }
+        // Whatever the water covers is wet: row by row, sixteen columns at a time.
+        if top <= bottom { Self.wetCovered(wet, width: W, rows: top...bottom, from: wetFrom, to: wetTo) }
         // How far each sheet has drained, eased along the beach (a running box seventeen columns wide), so
         // the film's colours never change at a column's edge.
         let r = 8
@@ -861,12 +877,8 @@ final class ShoreSea {
         let fn = foamCarry >= 2 ? min(4, Int(foamCarry)) : 0
         if fn > 0 {
             foamCarry -= Double(fn)
-            let fade = foamFade + fn * 256
             let (a, b) = foamRows()
-            if a <= b {
-                let p = foam + a * W
-                for i in 0..<((b - a + 1) * W) { p[i] = fade[Int(p[i])] }
-            }
+            if a <= b { Self.fadeFoam(foam + a * W, count: (b - a + 1) * W, steps: fn) }
             if foamCarry > 4 { foamCarry = 0 }
         }
         // Just-uncovered sand is glassy for a second (wetness 255 … 238 runs down fast), then dries
@@ -881,19 +893,102 @@ final class ShoreSea {
         // the tide uncovers is swash first (measureEdges wets it) before it is ever sand.
         let top = max(0, Int(meanShore - tideAmplitude - 0.06 * Double(H)), Int(shoreMin) - 3)
         if wn > 0 {
-            let k = UInt8(min(200, wn)), kg = UInt8(min(200, wn + gn))
-            let p = wet + top * W
-            for i in 0..<((H - top) * W) {
-                let f = p[i]
-                let d = f > 238 ? kg : k
-                p[i] = f > d ? f &- d : 0
-            }
+            Self.drySand(wet + top * W, count: (H - top) * W, by: UInt8(min(200, wn)), glassyBy: UInt8(min(200, wn + gn)))
         } else if gn > 0 {
             let bottom = min(H - 1, glassTo + 1)
-            if top <= bottom {
-                let kg = UInt8(gn)
-                let p = wet + top * W
-                for i in 0..<((bottom - top + 1) * W) where p[i] > 238 { p[i] &-= kg }
+            if top <= bottom { Self.dimGlass(wet + top * W, count: (bottom - top + 1) * W, by: UInt8(gn)) }
+        }
+    }
+
+    // The three byte passes of `decay`, sixteen bytes at a time (the rest one by one, by the same rule):
+    // each byte comes out exactly as the plain loop beside it makes it, with no branch on its value. (Every
+    // comparison is of two vectors: one against a lone number compiles lane by lane.)
+
+    typealias Bytes = SIMD16<UInt8>
+
+    /// `steps` twenty-fourths of a second of the foam's fade: quickly from solid white into lace, then
+    /// slowly away — each step takes `v` to `v − (v >> 6) − 1`, never below 0.
+    static func fadeFoam(_ p: UnsafeMutablePointer<UInt8>, count n: Int, steps: Int) {
+        let raw = UnsafeMutableRawPointer(p)
+        let six = Bytes(repeating: 6), one = Bytes(repeating: 1), zero = Bytes(repeating: 0)
+        var i = 0
+        while i + 16 <= n {
+            var v = raw.loadUnaligned(fromByteOffset: i, as: Bytes.self)
+            for _ in 0..<steps {
+                let d = (v &>> six) &+ one
+                v = (v &- d).replacing(with: zero, where: v .< d)
+            }
+            raw.storeBytes(of: v, toByteOffset: i, as: Bytes.self)
+            i += 16
+        }
+        while i < n {
+            var v = p[i]
+            for _ in 0..<steps {
+                let d = (v >> 6) + 1
+                v = v < d ? 0 : v - d
+            }
+            p[i] = v
+            i += 1
+        }
+    }
+
+    /// The sand drying: each byte of wetness loses `k`, or `kg` while it is still glassy (over 238),
+    /// never below 0.
+    static func drySand(_ p: UnsafeMutablePointer<UInt8>, count n: Int, by k: UInt8, glassyBy kg: UInt8) {
+        let raw = UnsafeMutableRawPointer(p)
+        let glassy = Bytes(repeating: 238), dry = Bytes(repeating: k), wetter = Bytes(repeating: kg)
+        let zero = Bytes(repeating: 0)
+        var i = 0
+        while i + 16 <= n {
+            let v = raw.loadUnaligned(fromByteOffset: i, as: Bytes.self)
+            let d = dry.replacing(with: wetter, where: v .> glassy)
+            raw.storeBytes(of: (v &- d).replacing(with: zero, where: v .<= d), toByteOffset: i, as: Bytes.self)
+            i += 16
+        }
+        while i < n {
+            let f = p[i]
+            let d = f > 238 ? kg : k
+            p[i] = f > d ? f &- d : 0
+            i += 1
+        }
+    }
+
+    /// Only the glassy moment running down: each byte over 238 loses `kg`; the rest stay.
+    static func dimGlass(_ p: UnsafeMutablePointer<UInt8>, count n: Int, by kg: UInt8) {
+        let raw = UnsafeMutableRawPointer(p)
+        let glassy = Bytes(repeating: 238), down = Bytes(repeating: kg), zero = Bytes(repeating: 0)
+        var i = 0
+        while i + 16 <= n {
+            let v = raw.loadUnaligned(fromByteOffset: i, as: Bytes.self)
+            raw.storeBytes(of: v &- zero.replacing(with: down, where: v .> glassy), toByteOffset: i, as: Bytes.self)
+            i += 16
+        }
+        while i < n {
+            if p[i] > 238 { p[i] &-= kg }
+            i += 1
+        }
+    }
+
+    /// Sets to 255 every byte of `wet` whose row lies in its column's `from[x] ... to[x]`.
+    static func wetCovered(_ wet: UnsafeMutablePointer<UInt8>, width W: Int, rows: ClosedRange<Int>,
+                           from lo: UnsafeMutablePointer<UInt16>, to hi: UnsafeMutablePointer<UInt16>) {
+        typealias Rows = SIMD16<UInt16>
+        let all = Rows(repeating: .max), none = Rows(repeating: 0)
+        for y in rows {
+            let row = wet + y * W
+            let y16 = UInt16(y), yv = Rows(repeating: y16)
+            var x = 0
+            while x + 16 <= W {
+                let a = UnsafeRawPointer(lo + x).loadUnaligned(as: Rows.self)
+                let b = UnsafeRawPointer(hi + x).loadUnaligned(as: Rows.self)
+                let covered = none.replacing(with: all, where: a .<= yv) & none.replacing(with: all, where: yv .<= b)
+                let r = UnsafeMutableRawPointer(row + x)
+                r.storeBytes(of: r.loadUnaligned(as: Bytes.self) | Bytes(truncatingIfNeeded: covered), as: Bytes.self)
+                x += 16
+            }
+            while x < W {
+                if lo[x] <= y16, y16 <= hi[x] { row[x] = 255 }
+                x += 1
             }
         }
     }

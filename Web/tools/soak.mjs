@@ -3,7 +3,11 @@
 // one place) and leaves, turning the year of the seasonal ones now and then, to flush traps.
 //
 //   node Web/tools/soak.mjs [--minutes 30] [--speed 16] [--seeds 1,2,3] [--sizes 576x373,288x187,195x422]
-//                           [--scenes a,b] [--seek-every 150] [<Web/dist>]
+//                           [--scenes a,b] [--seek-every 150] [--remake] [<Web/dist>]
+//
+// `--remake` (VX-1155) adds, for each scene with a year, each seed and each size: a show turned to each of its
+// four seasons (where each reads as itself) and then remade at that size — so the scene is BUILT standing at
+// that point of its year, its warm-up run there — and the remade show run for five seconds under the pointer.
 //
 // A trap (a WebAssembly "unreachable", Swift's precondition) is reported with the case, the step and the
 // module's stack, and the run goes on with a fresh instance; the exit code is the number of traps.
@@ -19,6 +23,7 @@ const seeds = opt('--seeds', '1,2,3').split(',').map(Number);
 const sizes = opt('--sizes', '576x373,288x187,195x422').split(',').map((s) => s.split('x').map(Number));
 const only = opt('--scenes', null)?.split(',');
 const seekEvery = Number(opt('--seek-every', '150'));
+const remakes = args.includes('--remake') ? (args.splice(args.indexOf('--remake'), 1), true) : false;
 const dist = resolve(args[0] ?? new URL('../dist', import.meta.url).pathname);
 const { loadAmbient } = await import(pathToFileURL(join(dist, 'ambient-engine.js')).href);
 const bytes = readFileSync(join(dist, 'ambient.wasm'));
@@ -34,7 +39,7 @@ const seasonal = new Set(engine.scenes.filter((s) => s.seasonal).map((s) => s.na
 /** A deterministic little generator, so a trap can be replayed. */
 function lcg(seed) { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 2 ** 32); }
 
-let traps = 0;
+let traps = 0, remadeCases = 0;
 const t0 = performance.now();
 for (const name of names) {
     for (const seed of seeds) {
@@ -79,8 +84,45 @@ for (const name of names) {
                 console.log(`${name} seed ${seed} ${w}x${h}: TRAP at step ${k}: ${e.message}\n${e.stack}`);
                 engine = await loadAmbient(bytes);
             }
+            if (remakes && seasonal.has(name)) await remakeEverySeason(name, seed, w, h);
         }
     }
 }
-console.log(`soak: ${names.length} scenes × ${seeds.length} seeds × ${sizes.length} sizes, ${minutes} simulated minutes each at ${speed}×: ${traps} traps, ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+
+/** --remake: the scene turned to each season, then remade at w × h (built standing there), and run on. */
+async function remakeEverySeason(name, seed, w, h) {
+    const { seasons } = engine.scenes.find((s) => s.name === name);
+    for (const [q, phase] of seasons.entries()) {
+        let source = null, made = null, k = 0, at = 'the turn';
+        const rand = lcg(seed * 104729 + w * 31 + q);
+        try {
+            engine.setClock(UNIX, 0, { frozen: true });
+            source = engine.createShow({ scene: name, width: 192, height: 124, seed: seed + 100 });
+            source.step(dt);
+            source.seekYear(phase);
+            for (let n = 0; source.seeking && n < 20000; n++) source.step(dt);
+            at = 'the remake';
+            made = source.remake({ width: w, height: h, seed });
+            at = 'the remade show';
+            for (k = 1; k <= 60; k++) {
+                engine.setClock(UNIX + k * dt, 0, { frozen: true });
+                const x = rand() * w, y = rand() * h;
+                made.pointerMoved(x, y);
+                if (k % 6 === 0) made.pointerClicked(x, y);
+                made.step(dt);
+            }
+            if (made.frame.length !== w * h * 4) throw new Error('frame size');
+            remadeCases++;
+        } catch (e) {
+            traps++;
+            console.log(`${name} seed ${seed} ${w}x${h}, remade in season ${q} (${phase}): TRAP in ${at}${at === 'the remade show' ? ` at step ${k}` : ''}: ${e.message}\n${e.stack}`);
+            engine = await loadAmbient(bytes);
+            continue;
+        }
+        made.destroy();
+        source.destroy();
+    }
+}
+console.log(`soak: ${names.length} scenes × ${seeds.length} seeds × ${sizes.length} sizes, ${minutes} simulated minutes each at ${speed}×: ${traps} traps, ${((performance.now() - t0) / 1000).toFixed(0)} s`
+    + (remakes ? `; ${remadeCases} remakes, the year scenes built in each season at every size` : ''));
 process.exit(traps);

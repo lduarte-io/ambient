@@ -5,11 +5,13 @@
 # idle gate. Source, rails, keys and settings: README.md.
 #
 # Usage:
-#   ambient on [--scene NAME] [--stay] [--seed N] [--min-idle S] [--allow-claimant WHO]
+#   ambient on [--scene NAME] [--stay] [--seed N] [--min-idle S] [--allow-claimant WHO] [--stage-dir DIR]
 #                                        start the show; idempotent. Returns once it is verified up.
 #                                        Refuses (exit 1, one line) while any stage claim exists whose
 #                                        reason doesn't start with exactly "HOLD:", or while someone is
-#                                        using the Mac (HID idle under --min-idle, default 120 s).
+#                                        using the Mac (HID idle under --min-idle, default 120 s). The
+#                                        lock is ~/.variorum/stage.d, or DIR: read here, and watched by
+#                                        the show it starts.
 #                                        Runs the installed /Applications/Ambient.app when it is there
 #                                        (PROVISIONAL P-997-4), else the repo's own bundle, built first.
 #   ambient off                          stop it, synchronously: exit 0 once gone (or if it wasn't
@@ -26,7 +28,7 @@
 #   ambient list                         the scenes in the play order: group, kind, weight, minutes, from
 #                                        the config on would run (named first: the installed app's or the
 #                                        repo's) with hers over it
-#   ambient log                          the last lines of ~/.variorum/ambient.log (why it came and went)
+#   ambient log                          the last lines of the show's log (why it came and went)
 #   ambient build                        (re)build the repo's own bundle (what on runs when nothing is
 #                                        installed); left as it is while a show runs from it
 #   ambient which                        the bundle on would run, "installed PATH" or "repo PATH";
@@ -40,17 +42,27 @@
 #                                        saved path on stdout. Ctrl-C cancels it and leaves nothing.
 #   ambient install                      build, sign and copy Ambient.app to /Applications, with a
 #                                        shortcut on the Desktop (refuses while Ambient is running)
+#   ambient release [--dry-run] [--skip-tests]
+#                                        her attended road from merged main to Ambient-<VERSION>.dmg:
+#                                        preflight, test and build, sign for distribution, notarize,
+#                                        the disk image, verify as a stranger's Mac would. Progress on
+#                                        stderr; the result (or one refusal) on stdout. --dry-run asks
+#                                        nothing of Apple and writes into a scratch folder. Exit: 0 done,
+#                                        2 usage, 3 preflight, 4 tests or build, 5 signing, 6 the app's
+#                                        notarization, 7 the disk image, 8 the verification.
 #
-# prev, scene and queue reach the show by one line in ~/.variorum/ambient.ask (written atomically; the
-# show reads and removes it within about a quarter of a second; an unknown scene is logged and dropped).
+# prev, scene and queue reach the show by one line in ambient.ask, beside its state file (written
+# atomically; the show reads and removes it within about a quarter of a second; an unknown scene is logged
+# and dropped).
 #
 # Once up, only Esc ends the show (Space or → = the next scene, ← the one before, ↑ ↓ the speed, Tab or G
 # = the scenes, ⌘, or S = settings, R = the scene afresh; README has the whole table). It also quits ITSELF
 # within ~0.3 s of a non-HOLD stage claim, and Variorum's Tools/stage claim also stops it synchronously
 # for any non-HOLD reason (on a Mac without that tool, the poll is all that takes it down). Its process is
-# "Ambient" — never "Variorum", so the coordinator's instance checks never see it. It writes
-# ~/.variorum/ambient.log, ~/.variorum/ambient.state and, while it is refusing to start,
-# ~/.variorum/ambient.refusing; this script writes ~/.variorum/ambient.ask; never stage.log.
+# "Ambient" — never "Variorum", so the coordinator's instance checks never see it. It writes ambient.log,
+# ambient.state and, while it is refusing to start, ambient.refusing, in Ambient's home: ~/.variorum where
+# that is a directory, else ~/Library/Application Support/Ambient (README, "Ambient's home"); this script
+# writes ambient.ask beside the state file; never stage.log.
 
 set -uo pipefail
 
@@ -78,13 +90,28 @@ if [ -n "${AMBIENT_TEST_BIN:-}" ]; then ICNS="$HOME/AppIcon.icns"; fi
 if [ -n "${AMBIENT_TEST_APPLICATIONS:-}" ]; then INSTALLED="$AMBIENT_TEST_APPLICATIONS/$NAME.app"; fi
 LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 CONFIG="$REPO/ambient.json"
-STATE="$HOME/.variorum/ambient.state"
-ASK="$HOME/.variorum/ambient.ask"     # prev | scene NAME | queue NAME, one line, for the running show
-REFUSING="$HOME/.variorum/ambient.refusing" # PID= of an Ambient refusing to start (VX-1001)
-LOG="$HOME/.variorum/ambient.log"
+# Ambient's home (D4; README, "Ambient's home"): the folder of the show's own four files — ambient.log,
+# ambient.state, and beside the state file ambient.ask (prev | scene NAME | queue NAME, one line, for the
+# running show) and ambient.refusing (PID= of an Ambient refusing to start, VX-1001). ~/.variorum where that
+# is a directory, else Ambient's own folder beside its config: the app's AmbientHome is the same rule, and
+# the show decides by it once, at launch, while this road decides at each run. The folder can appear while
+# a show is up (someone sets up a claim), so the road reads BOTH homes before it concludes no show is up,
+# writes a request beside the state file of the show it found, and reads the other home's log when this
+# one has none; the show itself writes only where it decided.
+if [ -d "$HOME/.variorum" ]; then
+  AMBIENT_HOME="$HOME/.variorum"; OTHER_HOME="$HOME/Library/Application Support/Ambient"
+else
+  AMBIENT_HOME="$HOME/Library/Application Support/Ambient"; OTHER_HOME="$HOME/.variorum"
+fi
+HOMES=("$AMBIENT_HOME" "$OTHER_HOME") # this run's home first
+LOG="$AMBIENT_HOME/ambient.log"
+# The default lock is not one of Ambient's files and never moves: ~/.variorum/stage.d on every Mac (on one
+# without the folder, the stage is simply free), or the lock `on --stage-dir DIR` names.
 LOCK="$HOME/.variorum/stage.d"
 
-usage() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$SELF"; exit 2; }
+# This file's header, the road's whole usage: printed only when it is asked for (help, -h, --help) or the
+# verb itself is unknown. Any other usage error is one line on stdout and exit 2 (VX-1144).
+header() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$SELF"; }
 ms() { perl -MTime::HiRes=time -e 'printf "%d", time * 1000'; }
 hid_idle() { ioreg -c IOHIDSystem | awk '/HIDIdleTime/ { printf "%d", $NF / 1000000000; exit }'; }
 
@@ -96,16 +123,33 @@ is_named() {
   return 1
 }
 is_ambient() { is_named "$NAME" "$1"; }
-# The pid this home's state file names, printed only while the file COUNTS (L2-4): while that pid is a
-# live Ambient, or the old StageAmbient, which writes the same file. A file naming anything else — a pid
-# reused by another program after a crash, the hook's KILL or a reboot, or no pid at all — is stale: it is
-# as if there were no file, and on and off remove it (clear_stale_state).
-state_pid() {
+# The pid state file $1 names, printed only while the file COUNTS (L2-4): while that pid is a live
+# Ambient, or the old StageAmbient, which writes the same file. A file naming anything else — a pid reused
+# by another program after a crash, the hook's KILL or a reboot, or no pid at all — is stale: it is as if
+# there were no file, and on and off remove it (clear_stale_state).
+counts() {
   local p
-  [ -f "$STATE" ] || return 1
-  p=$(sed -n 's/^PID=//p' "$STATE" 2>/dev/null)
+  [ -f "$1" ] || return 1
+  p=$(sed -n 's/^PID=//p' "$1" 2>/dev/null)
   case "$p" in (''|*[!0-9]*) return 1 ;; esac
   if is_named "$NAME" "$p" || is_named "$OLD_NAME" "$p"; then echo "$p"; return 0; fi
+  return 1
+}
+# The pid the state file names that counts, in this run's home or else the other (Ambient's home, above).
+state_pid() {
+  local h p
+  for h in "${HOMES[@]}"; do
+    if p=$(counts "$h/ambient.state"); then echo "$p"; return 0; fi
+  done
+  return 1
+}
+# The state file, in either home, whose PID= line names pid $1 (this run's home first): where the show's
+# scene and speed are read, and beside which a request to it is written.
+state_file_of() {
+  local h
+  for h in "${HOMES[@]}"; do
+    if grep -q "^PID=$1$" "$h/ambient.state" 2>/dev/null; then echo "$h/ambient.state"; return 0; fi
+  done
   return 1
 }
 # True when pid $1 runs from one of the two bundles this road itself launches (L2-3): the installed app or
@@ -120,48 +164,54 @@ road_bundle() {
   fi
   [ "$exe" = "$INSTALLED/Contents/MacOS/$NAME" ] || [ "$exe" = "$APP/Contents/MacOS/$NAME" ]
 }
-# The pid ambient.refusing names (VX-1001): an Ambient that is refusing to start and is still here — the
-# icon door's one alert ("The stage is in use") waits for her OK, all the while an Ambient running from the
-# installed bundle with no state file. The app writes it as it begins to refuse and removes it as it goes.
+# The pid refusal mark $1 (ambient.refusing) names (VX-1001): an Ambient that is refusing to start and is
+# still here — the icon door's one alert ("The stage is in use") waits for her OK, all the while an Ambient
+# running from the installed bundle with no state file. The app writes it as it begins to refuse and
+# removes it as it goes.
 refusing_pid() {
   local p
-  [ -f "$REFUSING" ] || return 1
-  p=$(sed -n 's/^PID=//p' "$REFUSING" 2>/dev/null | head -1)
+  [ -f "$1" ] || return 1
+  p=$(sed -n 's/^PID=//p' "$1" 2>/dev/null | head -1)
   case "$p" in (''|*[!0-9]*) return 1 ;; esac
   echo "$p"
 }
-# The show (M1): the pid this home's state file names, while that pid is a live Ambient — the file is the
-# truth whenever it counts (state_pid), so a process named Ambient under another home is never taken for
-# this home's show (and a file naming the old StageAmbient means no show of ours). Only with no state file
-# that counts (a show still coming up, one whose file is gone, a stale file) does it fall back to the name,
-# and then only to an Ambient running from a bundle this road launches (road_bundle) that is not refusing
-# to start (refusing_pid, VX-1001).
+# The show (M1): the pid a state file names, in this run's home or else the other, while that pid is a live
+# Ambient — the file is the truth whenever it counts (state_pid), so a process named Ambient under another
+# HOME is never taken for this HOME's show (and a file naming the old StageAmbient means no show of ours).
+# Only with no state file that counts in either home (a show still coming up, one whose file is gone, a
+# stale file) does it fall back to the name, and then only to an Ambient running from a bundle this road
+# launches (road_bundle) that no refusal mark in either home names (refusing_pid, VX-1001).
 pid_of() {
-  local p skip
+  local p skip=" " h r
   if p=$(state_pid); then
     if is_ambient "$p"; then echo "$p"; fi
     return 0
   fi
-  skip=$(refusing_pid) || skip=""
+  for h in "${HOMES[@]}"; do
+    if r=$(refusing_pid "$h/ambient.refusing"); then skip="$skip$r "; fi
+  done
   for p in $(pgrep -x "$NAME" 2>/dev/null || true); do
-    [ -n "$skip" ] && [ "$p" = "$skip" ] && continue
+    case "$skip" in *" $p "*) continue ;; esac
     if road_bundle "$p"; then echo "$p"; return 0; fi
   done
   return 0
 }
 
-# A state file that counts is never removed from here; a stale one is (state_pid). So with a refusal mark:
-# one whose pid is no live Ambient is stale (a refusal that died before tidying, a pid since reused).
+# A state file that counts is never removed from here; a stale one is (counts), in either home: it is no
+# one's. So with a refusal mark: one whose pid is no live Ambient is stale (a refusal that died before
+# tidying, a pid since reused).
 clear_stale_state() {
-  local r
-  if r=$(refusing_pid) && ! is_ambient "$r"; then rm -f "$REFUSING"; fi
-  [ -f "$STATE" ] || return 0
-  state_pid >/dev/null || rm -f "$STATE"
+  local h r
+  for h in "${HOMES[@]}"; do
+    if r=$(refusing_pid "$h/ambient.refusing") && ! is_ambient "$r"; then rm -f "$h/ambient.refusing"; fi
+    [ -f "$h/ambient.state" ] || continue
+    counts "$h/ambient.state" >/dev/null || rm -f "$h/ambient.state"
+  done
 }
 
 # P-997-4 (PROVISIONAL): which bundle `on` runs. The INSTALLED app when it is there and is ours (its bundle
 # id is io.lduarte.Ambient, its executable present) — the same bundle her icon opens: nothing to build, no
-# SwiftPM lock to wait behind, and what runs is what `install` last put there. The repo's own bundle,
+# SwiftPM lock to wait behind, and what runs is what `install` or the download last put there. The repo's own bundle,
 # built first, only when nothing of ours is installed. Prints "installed" or "repo".
 launch_choice() { # $1 = the installed app's path to judge
   local id
@@ -235,7 +285,19 @@ make_icon() {
   rm -rf "$tmp"; echo "the icon could not be made" >&2; return 1
 }
 
-build_number() { git -C "$REPO" rev-list --count HEAD 2>/dev/null || echo 1; }
+# The version word lives in one place, the repo's VERSION file: the Info.plist and the release read it
+# there. A word that is not N.N or N.N.N is refused, never written into a bundle.
+version_word() {
+  local v re='^[0-9]+\.[0-9]+(\.[0-9]+)?$'
+  v=$(tr -d '[:space:]' < "$REPO/VERSION" 2>/dev/null)
+  [[ "$v" =~ $re ]] || { echo "the version word in VERSION is missing or not N.N or N.N.N" >&2; return 1; }
+  echo "$v"
+}
+
+# The build number never goes backwards: a fixed base above every build the private history made (the last
+# one installed from it was 627), plus the public repo's commit count.
+BUILD_BASE=1000
+build_number() { echo $(( BUILD_BASE + $(git -C "$REPO" rev-list --count HEAD 2>/dev/null || echo 0) )); }
 
 # A "Developer ID Application" identity in her keychain, by its SHA-1; empty for none (then ad-hoc).
 developer_id() {
@@ -243,7 +305,9 @@ developer_id() {
 }
 
 info_plist() {
-  local build; build=$(build_number)
+  local version build
+  version=$(version_word) || return 1
+  build=$(build_number)
   cat <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -256,7 +320,7 @@ info_plist() {
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$build</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
@@ -268,21 +332,24 @@ PLIST
 }
 
 # Puts a fresh, signed Ambient.app at $1. $2 = a signing identity (a certificate's SHA-1), or empty
-# for ad-hoc. The default config rides in the bundle, so the icon door needs no repo; so does the clip
-# helper, beside the app's executable (Contents/MacOS/AmbientRender, ClipHelper.swift): signed first, with
-# the same identity, then the bundle over it — inside out, so `codesign --verify --deep --strict` holds.
+# for ad-hoc. $3 = "secure" for the release's secure timestamp, which notarization requires (a request to
+# Apple's timestamp server); otherwise none, as install signs. The default config rides in the bundle, so
+# the icon door needs no repo; so does the clip helper, beside the app's executable
+# (Contents/MacOS/AmbientRender, ClipHelper.swift): signed first, with the same identity, then the bundle
+# over it — inside out, so `codesign --verify --deep --strict` holds.
 assemble() {
-  local dest="$1" identity="${2:-}" signed
+  local dest="$1" identity="${2:-}" timestamp=--timestamp=none signed
+  [ "${3:-}" = secure ] && timestamp=--timestamp
   rm -rf "$dest"
   mkdir -p "$dest/Contents/MacOS" "$dest/Contents/Resources" || return 1
   cp "$BIN/$NAME" "$dest/Contents/MacOS/$NAME" || return 1
   cp "$BIN/$HELPER" "$dest/Contents/MacOS/$HELPER" || return 1
-  info_plist > "$dest/Contents/Info.plist"
+  info_plist > "$dest/Contents/Info.plist" || return 1
   cp "$CONFIG" "$dest/Contents/Resources/ambient.json" || return 1
   cp "$ICNS" "$dest/Contents/Resources/AppIcon.icns" || return 1
   sign_one() { # $1 = what to sign
     if [ -n "$identity" ]; then
-      codesign --force --options runtime --timestamp=none --sign "$identity" "$1" 2>&1
+      codesign --force --options runtime "$timestamp" --sign "$identity" "$1" 2>&1
     else
       codesign --force --sign - "$1" 2>&1
     fi
@@ -295,7 +362,7 @@ assemble() {
 # goes into it changed. Ad-hoc signed. KEPT says it was left as it was because a show runs from it.
 KEPT=""
 build() {
-  build_products && make_icon || return 1
+  build_products && make_icon && version_word >/dev/null || return 1
   local inputs
   inputs=$( { shasum -a 256 "$BIN/$NAME" "$BIN/$HELPER" "$CONFIG" "$ICNS"; info_plist | shasum -a 256; } | awk '{ print $1 }')
   if [ -x "$APP/Contents/MacOS/$NAME" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$inputs" ] \
@@ -312,33 +379,37 @@ build() {
 }
 
 status_line() {
-  local pid scene since
+  local pid scene since state
   pid=$(pid_of)
   if [ -z "$pid" ]; then echo "OFF"; return; fi
   # The scene, since and speed only from a file that names this show; a stale file's are another show's.
   # The SPEED line is there only while the scenes run at another speed than 1x.
   local speed=""
-  if grep -q "^PID=$pid$" "$STATE" 2>/dev/null; then
-    scene=$(sed -n 's/^SCENE=//p' "$STATE" 2>/dev/null)
-    since=$(sed -n 's/^SINCE=//p' "$STATE" 2>/dev/null)
-    speed=$(sed -n 's/^SPEED=//p' "$STATE" 2>/dev/null | head -1)
+  if state=$(state_file_of "$pid"); then
+    scene=$(sed -n 's/^SCENE=//p' "$state" 2>/dev/null)
+    since=$(sed -n 's/^SINCE=//p' "$state" 2>/dev/null)
+    speed=$(sed -n 's/^SPEED=//p' "$state" 2>/dev/null | head -1)
   fi
   case "$speed" in (''|1) speed="" ;; (*) speed=" speed=${speed}x" ;; esac
   echo "RUNNING scene=${scene:-?} pid=$pid since=${since:-?} bundle=$(bundle_of "$pid")$speed"
 }
 
-# One request to the running show (prev | scene NAME | queue NAME): one line in $ASK, written whole (a
-# temporary file moved into place) so the show never reads half of it. A request the show has not taken
-# yet is given about a second and a half to be taken first, so two asks in a row both land. With no show
-# up nothing is written: a request lying there would be no one's.
+# One request to the running show (prev | scene NAME | queue NAME): one line in ambient.ask beside the
+# state file of the show it found — in whichever home that show decided on — written whole (a temporary
+# file moved into place) so the show never reads half of it. A show found by its name alone, still coming
+# up, has written no state file yet: it is writing it in this run's home, by the same rule. A request the
+# show has not taken yet is given about a second and a half to be taken first, so two asks in a row both
+# land. With no show up nothing is written: a request lying there would be no one's.
 ask() { # $1 = the verb's word for the output, $2 = the line
-  local pid tmp t0
+  local pid tmp t0 state request
   pid=$(pid_of)
   if [ -z "$pid" ]; then echo "AMBIENT OFF — nothing to ask"; exit 0; fi
-  mkdir -p "$(dirname "$ASK")" || exit 1
-  t0=$(ms); while [ -e "$ASK" ] && [ $(( $(ms) - t0 )) -lt 1500 ]; do sleep 0.05; done
-  tmp="$ASK.$$"
-  printf '%s\n' "$2" > "$tmp" && mv -f "$tmp" "$ASK" || { rm -f "$tmp"; echo "AMBIENT ASK FAILED — $ASK could not be written"; exit 1; }
+  if state=$(state_file_of "$pid"); then request="$(dirname "$state")/ambient.ask"
+  else request="$AMBIENT_HOME/ambient.ask"; fi
+  mkdir -p "$(dirname "$request")" || exit 1
+  t0=$(ms); while [ -e "$request" ] && [ $(( $(ms) - t0 )) -lt 1500 ]; do sleep 0.05; done
+  tmp="$request.$$"
+  printf '%s\n' "$2" > "$tmp" && mv -f "$tmp" "$request" || { rm -f "$tmp"; echo "AMBIENT ASK FAILED — $request could not be written"; exit 1; }
   echo "AMBIENT $1 — asked (pid $pid)"
 }
 
@@ -349,6 +420,12 @@ wants() { # $1 = the verb, $2 = the option, $3 = what it needs, $4 = the next ar
   [ -n "${4:-}" ] || { echo "ambient $1: $2 needs $3"; exit 2; }
 }
 
+# An argument the verb does not take: one line naming the verb and the argument, exit 2 — never the
+# whole header after it (VX-1144).
+unknown() { # $1 = the verb, $2 = the argument, $3 = what the verb takes, in a few words
+  echo "ambient $1: unknown argument '$2' ($3)"; exit 2
+}
+
 # A scene's name, as the request line carries it: one word of letters, digits, hyphens, dots or underscores.
 scene_name() { # $1 = the verb, $2 = the name
   case "${2:-}" in
@@ -357,11 +434,274 @@ scene_name() { # $1 = the verb, $2 = the name
   esac
 }
 
+# MARK: The release (VX-1153; README, "The release")
+#
+# Her attended road from merged main to Ambient-<VERSION>.dmg, in seven steps, each refusing in one line on
+# stdout with its own exit code: 3 preflight, 4 test and build, 5 assemble and sign, 6 notarize the app,
+# 7 the disk image, 8 verify. The image is made and checked in a work folder and moved into the output
+# folder only once it has passed every check, so a refusal leaves no image behind; the work folder is
+# removed whatever happens, its app copies unregistered first (they carry her app's bundle id). Every
+# tool's output stays in the run's own folder beside the image. A dry run asks nothing of Apple: no
+# notarization, no staple, no secure timestamp, no Gatekeeper verdict (on an unnotarized app that verdict
+# is a question to Apple); what a real run's preflight would refuse it says and goes on; it writes into a
+# scratch folder.
+
+RELEASES="$HOME/Library/Developer/Ambient/Releases"
+RUN_LOGS=""; WORK=""; MOUNTED=""
+
+release_say() { echo "release: $*" >&2; }
+release_refuse() { echo "AMBIENT RELEASE REFUSED — $2"; exit "$1"; } # $1 = the step's exit code, $2 = why
+
+release_cleanup() {
+  local a
+  [ -z "$MOUNTED" ] || release_unmount
+  if [ -n "$WORK" ] && [ -d "$WORK" ]; then
+    find "$WORK" -type d -name '*.app' -prune -print 2>/dev/null \
+      | while IFS= read -r a; do "$LSREGISTER" -u "$a" >/dev/null 2>&1; done
+    rm -rf "$WORK"
+  fi
+}
+
+# The image $1 mounted read-only at $2: never browsed, never opened in a window.
+release_mount() {
+  mkdir -p "$2" && hdiutil attach -nobrowse -noautoopen -readonly -mountpoint "$2" "$1" >> "$RUN_LOGS/hdiutil-attach.txt" 2>&1 \
+    && MOUNTED="$2"
+}
+release_unmount() {
+  "$LSREGISTER" -u "$MOUNTED/$NAME.app" >/dev/null 2>&1
+  hdiutil detach "$MOUNTED" >> "$RUN_LOGS/hdiutil-attach.txt" 2>&1 \
+    || hdiutil detach -force "$MOUNTED" >> "$RUN_LOGS/hdiutil-attach.txt" 2>&1 || return 1
+  MOUNTED=""
+}
+
+# What a distribution signature must say (codesign -d): a Developer ID Application authority; the hardened
+# runtime unless $2 says the thing signed is an image; a secure timestamp unless $3 is none. WHY says what
+# is missing.
+WHY=""
+signed_for_distribution() { # $1 = what was signed, $2 = app | image, $3 = secure | none
+  local d; d=$(codesign -d --verbose=2 "$1" 2>&1)
+  grep -q '^Authority=Developer ID Application:' <<<"$d" || { WHY="no Developer ID Application authority"; return 1; }
+  [ "$2" = image ] || grep -qE '^CodeDirectory .*flags=0x[0-9a-f]+\([^)]*runtime' <<<"$d" || { WHY="no hardened runtime"; return 1; }
+  [ "$3" = none ] || grep -q '^Timestamp=' <<<"$d" || { WHY="no secure timestamp"; return 1; }
+}
+
+# Gatekeeper's verdict on $2 as type $1 (open for an image, exec for an app), into the log $3: true only
+# when it reads accepted, from a Notarized Developer ID.
+gatekeeper_accepts() {
+  local args=(-a -vv -t "$1")
+  [ "$1" = open ] && args+=(--context context:primary-signature)
+  spctl "${args[@]}" "$2" > "$RUN_LOGS/$3" 2>&1
+  grep -q ': accepted' "$RUN_LOGS/$3" && grep -q 'source=Notarized Developer ID' "$RUN_LOGS/$3"
+}
+
+# Submits $1 (the $2) to Apple's notary service with her keychain profile and waits for the answer; keeps
+# the answer and Apple's log in the run's folder. Not accepted: Apple's issues on stderr, and the refusal
+# with exit $3.
+notarize() {
+  local json="$RUN_LOGS/notary-$2.json" log="$RUN_LOGS/notary-$2-log.json" status id i path message
+  release_say "notarizing the $2 ($(basename "$1")): submitted, waiting for Apple's answer"
+  xcrun notarytool submit "$1" --keychain-profile "$AMBIENT_NOTARY_PROFILE" --wait --timeout 6h \
+    --output-format json > "$json" 2> "$RUN_LOGS/notary-$2.err"
+  status=$(plutil -extract status raw -o - "$json" 2>/dev/null)
+  id=$(plutil -extract id raw -o - "$json" 2>/dev/null)
+  [ -z "$id" ] || xcrun notarytool log "$id" --keychain-profile "$AMBIENT_NOTARY_PROFILE" "$log" >/dev/null 2>&1
+  if [ "$status" != Accepted ]; then
+    i=0
+    while message=$(plutil -extract "issues.$i.message" raw -o - "$log" 2>/dev/null); do
+      path=$(plutil -extract "issues.$i.path" raw -o - "$log" 2>/dev/null)
+      release_say "  Apple: ${path:-?}: $message"
+      i=$(( i + 1 ))
+    done
+    [ -n "$status" ] || release_refuse "$3" "the $2 got no answer from Apple's notary service ($RUN_LOGS/notary-$2.err)"
+    release_refuse "$3" "Apple did not accept the $2 ($status, submission $id); Apple's log: $log"
+  fi
+  release_say "Apple accepted the $2 (submission $id)"
+}
+
+# Staples the ticket Apple issued to $1 (the $2) and validates it; exit $3 if it cannot.
+staple() {
+  { xcrun stapler staple "$1" && xcrun stapler validate "$1"; } > "$RUN_LOGS/staple-$2.txt" 2>&1 \
+    || release_refuse "$3" "the $2's ticket could not be stapled and validated ($RUN_LOGS/staple-$2.txt)"
+  release_say "the $2's ticket stapled and validated"
+}
+
+plist_value() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Contents/Info.plist" 2>/dev/null; } # $1 = an app, $2 = a key
+
+release() { # $1 = dry run (non-empty), $2 = skip the tests (non-empty)
+  local dry="$1" skip_tests="$2" version head build branch porcelain changes remote identity out ts=secure
+  local tests_note="" app dmg mark copied final bytes sha
+  # In a dry run, what a real run's preflight would refuse is said and the run goes on.
+  would() { if [ -n "$dry" ]; then release_say "DRY RUN — a real run would refuse here: $1"; else release_refuse 3 "$1"; fi; }
+
+  # 1. Preflight.
+  release_say "1. preflight${dry:+ — DRY RUN: nothing is sent to Apple}"
+  version=$(version_word 2>/dev/null) || release_refuse 3 "the version word in VERSION is missing or not N.N or N.N.N"
+  head=$(git -C "$REPO" rev-parse HEAD 2>/dev/null) || release_refuse 3 "the repo is not a git checkout"
+  build=$(build_number)
+  branch=$(git -C "$REPO" symbolic-ref --short -q HEAD 2>/dev/null)
+  [ "$branch" = main ] || would "not on main (HEAD is ${branch:-detached}): a release is cut from merged main"
+  porcelain=$(git -C "$REPO" status --porcelain 2>/dev/null) || release_refuse 3 "git could not read the tree's status"
+  changes=$(printf '%s' "$porcelain" | grep -c .)
+  [ "$changes" -eq 0 ] || would "the tree has $changes uncommitted change(s): a release is one commit's build"
+  # Asked of the remote itself, never of a tracking ref the clone last fetched.
+  remote=$(GIT_TERMINAL_PROMPT=0 git -C "$REPO" ls-remote origin refs/heads/main 2>/dev/null | awk 'NR == 1 { print $1 }')
+  if [ -z "$remote" ]; then
+    would "origin's main could not be asked (git ls-remote origin refs/heads/main)"
+  elif [ "$remote" != "$head" ]; then
+    would "HEAD ${head:0:7} is not origin's main ${remote:0:7}, as the remote answers: push or pull first"
+  fi
+  identity=$(developer_id)
+  [ -n "$identity" ] || release_refuse 3 "no \"Developer ID Application\" identity in the keychain (security find-identity -v -p codesigning)"
+  if [ -z "${AMBIENT_NOTARY_PROFILE:-}" ]; then
+    would "AMBIENT_NOTARY_PROFILE is not set: set it to the name of your notarytool keychain profile (xcrun notarytool store-credentials makes one)"
+  elif [ -n "$dry" ]; then
+    release_say "the notary credential: not asked (a dry run asks nothing of Apple)"
+  else
+    xcrun notarytool history --keychain-profile "$AMBIENT_NOTARY_PROFILE" >/dev/null 2>&1 \
+      || release_refuse 3 "the notary credential did not answer (xcrun notarytool history --keychain-profile \"\$AMBIENT_NOTARY_PROFILE\")"
+  fi
+  if [ -n "$dry" ]; then
+    ts=none
+    out="${TMPDIR:-/tmp}"
+    out=$(mktemp -d "${out%/}/ambient-release-dry-run.XXXXXX") || release_refuse 3 "no scratch folder could be made"
+  else
+    out="$RELEASES/$version"
+    [ ! -e "$out/$NAME-$version.dmg" ] || release_refuse 3 "$out/$NAME-$version.dmg already exists: a published name is never rebuilt over"
+  fi
+  RUN_LOGS="$out/run-$(date -u +%Y%m%dT%H%M%SZ)"; WORK="$RUN_LOGS/work"
+  mkdir -p "$WORK" || release_refuse 3 "$RUN_LOGS could not be made"
+  trap release_cleanup EXIT
+  release_say "$NAME $version (build $build), commit ${head:0:12}; every tool's output: $RUN_LOGS"
+
+  # 2. Test, then build: a release is cut from a green tree, and from the release build. The tests come
+  #    first because `swift test -c release` rebuilds the same products with testing enabled (larger, every
+  #    internal symbol exported); the build after it puts the release products back, and those are assembled.
+  release_say "2. test and build"
+  if [ -n "$skip_tests" ]; then
+    release_say "the tests: SKIPPED (--skip-tests)"; tests_note="; tests skipped (--skip-tests)"
+  else
+    swift test -c release --package-path "$REPO" > "$RUN_LOGS/test.txt" 2>&1 \
+      || release_refuse 4 "the tests failed ($RUN_LOGS/test.txt)"
+    release_say "the tests: $(grep -E 'Test run with' "$RUN_LOGS/test.txt" | tail -1)"
+  fi
+  swift build -c release --package-path "$REPO" > "$RUN_LOGS/build.txt" 2>&1 \
+    || release_refuse 4 "the release build failed ($RUN_LOGS/build.txt)"
+  BIN=$(swift build -c release --package-path "$REPO" --show-bin-path 2>/dev/null)
+  [ -x "$BIN/$NAME" ] && [ -x "$BIN/$HELPER" ] || release_refuse 4 "the build left no $NAME or $HELPER in ${BIN:-its products}"
+  make_icon > "$RUN_LOGS/icon.txt" 2>&1 || release_refuse 4 "the icon could not be made ($RUN_LOGS/icon.txt)"
+
+  # 3. Assemble and sign for distribution: the hardened runtime, inside out, and a secure timestamp.
+  release_say "3. assemble and sign for distribution"
+  app="$WORK/$NAME.app"
+  assemble "$app" "$identity" "$ts" > "$RUN_LOGS/assemble.txt" 2>&1 \
+    || release_refuse 5 "the app could not be assembled and signed ($RUN_LOGS/assemble.txt)"
+  codesign --verify --deep --strict --verbose=2 "$app" > "$RUN_LOGS/verify-app.txt" 2>&1 \
+    || release_refuse 5 "the signed app does not verify ($RUN_LOGS/verify-app.txt)"
+  signed_for_distribution "$app/Contents/MacOS/$HELPER" app "$ts" || release_refuse 5 "the clip helper is not signed for distribution: $WHY"
+  signed_for_distribution "$app" app "$ts" || release_refuse 5 "the app is not signed for distribution: $WHY"
+  release_say "signed: Developer ID Application, the hardened runtime, $([ "$ts" = secure ] && echo "a secure timestamp" || echo "no secure timestamp (DRY RUN: that is a request to Apple)") — the clip helper, then the app; codesign --verify --deep --strict: valid"
+  release_say "the app: $(lipo -archs "$app/Contents/MacOS/$NAME" 2>/dev/null), macOS $(plist_value "$app" LSMinimumSystemVersion) or later, $NAME $(plist_value "$app" CFBundleShortVersionString) (build $(plist_value "$app" CFBundleVersion))"
+
+  # 4. Notarize the app (a zip made with ditto), wait, staple, validate.
+  if [ -n "$dry" ]; then
+    release_say "4. notarize the app — SKIPPED (DRY RUN): no submission, no wait, no staple"
+  else
+    release_say "4. notarize the app"
+    ditto -c -k --keepParent "$app" "$WORK/$NAME-app.zip" || release_refuse 6 "the app could not be zipped for Apple"
+    notarize "$WORK/$NAME-app.zip" app 6
+    staple "$app" app 6
+  fi
+
+  # 5. The disk image: read-only and compressed, the volume named Ambient, the app beside a link to
+  #    /Applications — plain hdiutil, nothing that needs a screen. Signed, notarized, stapled, validated.
+  release_say "5. the disk image"
+  dmg="$WORK/$NAME-$version.dmg"
+  { mkdir -p "$WORK/image" && ditto "$app" "$WORK/image/$NAME.app" && ln -s /Applications "$WORK/image/Applications"; } \
+    || release_refuse 7 "the image's folder could not be made"
+  hdiutil create -volname "$NAME" -srcfolder "$WORK/image" -fs HFS+ -format UDZO -imagekey zlib-level=9 "$dmg" \
+    > "$RUN_LOGS/hdiutil-create.txt" 2>&1 || release_refuse 7 "hdiutil could not make the image ($RUN_LOGS/hdiutil-create.txt)"
+  { codesign --sign "$identity" "$([ "$ts" = secure ] && echo --timestamp || echo --timestamp=none)" "$dmg" \
+      && codesign --verify --verbose=2 "$dmg"; } > "$RUN_LOGS/sign-image.txt" 2>&1 \
+    || release_refuse 7 "the image could not be signed ($RUN_LOGS/sign-image.txt)"
+  signed_for_distribution "$dmg" image "$ts" || release_refuse 7 "the image is not signed for distribution: $WHY"
+  release_say "$NAME-$version.dmg: read-only, compressed (UDZO), volume $NAME; signed (Developer ID Application, $([ "$ts" = secure ] && echo "a secure timestamp" || echo "no secure timestamp — DRY RUN"))"
+  if [ -n "$dry" ]; then
+    release_say "the image's notarization — SKIPPED (DRY RUN): no submission, no wait, no staple"
+  else
+    notarize "$dmg" image 7
+    staple "$dmg" image 7
+  fi
+
+  # 6. Verify as a stranger's Mac would: Gatekeeper on the image and on the app inside it, mounted
+  #    read-only and never browsed; then the image as a browser saves it — a quarantine mark — assessed
+  #    again, and the app dragged out of it, assessed again.
+  release_say "6. verify as a stranger's Mac would"
+  if [ -n "$dry" ]; then
+    release_say "Gatekeeper: not asked (DRY RUN — on an unnotarized image or app its verdict is a question to Apple)"
+  else
+    gatekeeper_accepts open "$dmg" spctl-image.txt \
+      || release_refuse 8 "Gatekeeper does not accept the image as Notarized Developer ID ($RUN_LOGS/spctl-image.txt)"
+    release_say "the image: Gatekeeper accepted, source=Notarized Developer ID"
+  fi
+  release_mount "$dmg" "$WORK/mounted" || release_refuse 8 "the image could not be mounted ($RUN_LOGS/hdiutil-attach.txt)"
+  [ "$(readlink "$MOUNTED/Applications")" = /Applications ] || release_refuse 8 "the image's Applications link does not point at /Applications"
+  codesign --verify --deep --strict --verbose=2 "$MOUNTED/$NAME.app" > "$RUN_LOGS/verify-mounted-app.txt" 2>&1 \
+    || release_refuse 8 "the app inside the image does not verify ($RUN_LOGS/verify-mounted-app.txt)"
+  [ "$(plist_value "$MOUNTED/$NAME.app" CFBundleShortVersionString)" = "$version" ] \
+    && [ "$(plist_value "$MOUNTED/$NAME.app" CFBundleVersion)" = "$build" ] \
+    || release_refuse 8 "the app inside the image is not $NAME $version (build $build)"
+  if [ -z "$dry" ]; then
+    gatekeeper_accepts exec "$MOUNTED/$NAME.app" spctl-mounted-app.txt \
+      || release_refuse 8 "Gatekeeper does not accept the app inside the image as Notarized Developer ID ($RUN_LOGS/spctl-mounted-app.txt)"
+  fi
+  release_unmount || release_refuse 8 "the image would not detach"
+  release_say "mounted read-only, never browsed: $NAME.app and Applications → /Applications; the app verifies (--deep --strict)$([ -z "$dry" ] && echo ", Gatekeeper accepted it, source=Notarized Developer ID"), $NAME $version (build $build); detached"
+  cp "$dmg" "$WORK/downloaded.dmg" \
+    && xattr -w com.apple.quarantine "0081;$(printf %x "$(date +%s)");Safari;" "$WORK/downloaded.dmg" \
+    || release_refuse 8 "a quarantined copy of the image could not be made"
+  if [ -z "$dry" ]; then
+    gatekeeper_accepts open "$WORK/downloaded.dmg" spctl-downloaded-image.txt \
+      || release_refuse 8 "Gatekeeper does not accept the quarantined image as Notarized Developer ID ($RUN_LOGS/spctl-downloaded-image.txt)"
+  fi
+  release_mount "$WORK/downloaded.dmg" "$WORK/downloaded" || release_refuse 8 "the quarantined image could not be mounted ($RUN_LOGS/hdiutil-attach.txt)"
+  copied="$WORK/copied/$NAME.app"
+  { mkdir -p "$WORK/copied" && ditto "$MOUNTED/$NAME.app" "$copied"; } || release_refuse 8 "the app could not be copied out of the quarantined image"
+  release_unmount || release_refuse 8 "the quarantined image would not detach"
+  mark=$(xattr -p com.apple.quarantine "$copied" 2>/dev/null)
+  codesign --verify --deep --strict --verbose=2 "$copied" > "$RUN_LOGS/verify-copied-app.txt" 2>&1 \
+    || release_refuse 8 "the app copied out of the quarantined image does not verify ($RUN_LOGS/verify-copied-app.txt)"
+  if [ -z "$dry" ]; then
+    gatekeeper_accepts exec "$copied" spctl-copied-app.txt \
+      || release_refuse 8 "Gatekeeper does not accept the app copied out of the quarantined image ($RUN_LOGS/spctl-copied-app.txt)"
+  fi
+  release_say "a quarantined copy of the image$([ -z "$dry" ] && echo ": Gatekeeper accepted it, source=Notarized Developer ID"); the app copied out of it ${mark:+(carrying the quarantine mark) }verifies$([ -z "$dry" ] && echo ", and Gatekeeper accepted it, source=Notarized Developer ID")"
+
+  # 7. The result: the image moved into the output folder only now, having passed every check.
+  final="$out/$NAME-$version.dmg"
+  mv "$dmg" "$final" || release_refuse 8 "the image could not be moved to $final"
+  bytes=$(stat -f %z "$final"); sha=$(shasum -a 256 "$final" | awk '{ print $1 }')
+  { echo "version: $NAME $version (build $build)"
+    echo "commit: $head"
+    echo "image: $NAME-$version.dmg, $bytes bytes, sha256 $sha"
+    if [ -n "$dry" ]; then echo "mode: dry run (signed, not notarized; nothing was sent to Apple)"; else echo "mode: release"; fi
+    if [ -n "$skip_tests" ]; then echo "tests: skipped (--skip-tests)"
+    else echo "tests: $(grep -E 'Test run with' "$RUN_LOGS/test.txt" 2>/dev/null | tail -1)"; fi
+    echo "made: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  } > "$RUN_LOGS/RELEASE-INFO.txt"
+  if [ -n "$dry" ]; then
+    echo "AMBIENT RELEASE DRY RUN — $NAME $version (build $build): $final, $bytes bytes, sha256 $sha; signed, not notarized: nothing was sent to Apple$tests_note"
+    echo "Next: nothing. A dry run's image is for looking at only; it is never uploaded."
+  else
+    echo "AMBIENT RELEASE — $NAME $version (build $build): $final, $bytes bytes, sha256 $sha$tests_note"
+    echo "Next: the upload, by the site's own runbook, under exactly this name; this command uploads nothing."
+  fi
+}
+
 cmd="${1:-status}"; shift || true
 
 case "$cmd" in
   on)
-    pass=(); allow=""; min_idle=120
+    pass=(); allow=""; min_idle=120; stage_dir=""
     while [ $# -gt 0 ]; do
       case "$1" in
         --scene) wants on --scene "a name" "${2:-}"; pass+=(--scene "$2"); shift 2 ;;
@@ -371,10 +711,19 @@ case "$cmd" in
         --seed) wants on --seed "a number" "${2:-}"; pass+=(--seed "$2"); shift 2 ;;
         --allow-claimant) wants on --allow-claimant "a name" "${2:-}"; allow="$2"; pass+=(--allow-claimant "$allow"); shift 2 ;;
         --min-idle) wants on --min-idle "seconds" "${2:-}"; min_idle="$2"; shift 2 ;;
-        *) echo "ambient on: unknown argument '$1'"; usage ;;
+        --stage-dir) wants on --stage-dir "a directory" "${2:-}"; stage_dir="$2"; shift 2 ;;
+        *) unknown on "$1" "ambient help lists its options" ;;
       esac
     done
     case "$min_idle" in (''|*[!0-9]*) echo "ambient on: --min-idle wants whole seconds"; exit 2 ;; esac
+    # VX-1145: a lock of one's own. This road's gate reads it in place of the default, and the show is told
+    # to watch the same one — made absolute here, since the show, launched by LaunchServices, does not
+    # start in this shell's folder. Nothing else reads it: off, status and the asks find the show by its
+    # state file.
+    if [ -n "$stage_dir" ]; then
+      case "$stage_dir" in /*) ;; *) stage_dir="$PWD/$stage_dir" ;; esac
+      LOCK="$stage_dir"; pass+=(--stage-dir "$stage_dir")
+    fi
     pid=$(pid_of)
     if [ -n "$pid" ]; then echo "AMBIENT ALREADY ON — $(status_line)"; exit 0; fi
     old=$(pgrep -x "$OLD_NAME" 2>/dev/null | head -1)
@@ -408,8 +757,7 @@ case "$cmd" in
     t0=$(ms)
     while [ $(( $(ms) - t0 )) -lt 10000 ]; do
       pid=$(pid_of)
-      if [ -n "$pid" ] && [ -f "$STATE" ] && grep -q "^PID=$pid$" "$STATE" 2>/dev/null \
-         && ! grep -q '^WINDOW=0$' "$STATE"; then
+      if [ -n "$pid" ] && state=$(state_file_of "$pid") && ! grep -q '^WINDOW=0$' "$state"; then
         echo "AMBIENT ON — $(status_line)"
         exit 0
       fi
@@ -460,12 +808,12 @@ case "$cmd" in
     ;;
 
   prev)
-    [ $# -eq 0 ] || { echo "ambient prev: takes no arguments"; usage; }
+    [ $# -eq 0 ] || unknown prev "$1" "prev takes none"
     ask PREV "prev"
     ;;
 
   scene|queue)
-    [ $# -le 1 ] || { echo "ambient $cmd: one scene's name"; usage; }
+    [ $# -le 1 ] || unknown "$cmd" "$2" "$cmd takes one scene's name"
     scene_name "$cmd" "${1:-}"
     word=$(printf '%s' "$cmd" | tr '[:lower:]' '[:upper:]')
     ask "$word $1" "$cmd $1"
@@ -487,7 +835,8 @@ case "$cmd" in
     ;;
 
   log)
-    tail -20 "$LOG" 2>/dev/null || echo "(no ambient log yet)"
+    # This run's home's log; where it has none, the other home's (a show that decided before the flip).
+    tail -20 "$LOG" 2>/dev/null || tail -20 "$OTHER_HOME/ambient.log" 2>/dev/null || echo "(no ambient log yet)"
     ;;
 
   build)
@@ -514,11 +863,11 @@ case "$cmd" in
     clip_args=(); size=large; fps=30
     while [ $# -gt 0 ]; do
       case "$1" in
-        --seconds) clip_args+=(--seconds "${2:?--seconds needs a number}"); shift 2 ;;
-        --speed) clip_args+=(--speed "${2:?--speed needs a number}"); shift 2 ;;
-        --size) size="${2:?--size needs small, medium, large or 4k}"; shift 2 ;;
-        --fps) fps="${2:?--fps needs 30 or 60}"; shift 2 ;;
-        *) echo "ambient clip: unknown argument '$1'"; usage ;;
+        --seconds) wants clip --seconds "a number" "${2:-}"; clip_args+=(--seconds "$2"); shift 2 ;;
+        --speed) wants clip --speed "a number" "${2:-}"; clip_args+=(--speed "$2"); shift 2 ;;
+        --size) wants clip --size "small, medium, large or 4k" "${2:-}"; size="$2"; shift 2 ;;
+        --fps) wants clip --fps "30 or 60" "${2:-}"; fps="$2"; shift 2 ;;
+        *) unknown clip "$1" "ambient help lists its options" ;;
       esac
     done
     # The size words are the panel's; the helper reads them itself (ClipTarget), so they mean the same.
@@ -552,7 +901,7 @@ case "$cmd" in
         echo "AMBIENT INSTALL REFUSED — $INSTALLED is another app (${there:-no bundle id}); it was left alone"; exit 1
       fi
     fi
-    { build_products && make_icon; } || { echo "AMBIENT INSTALL REFUSED — the build failed (above)"; exit 1; }
+    { build_products && make_icon && version_word >/dev/null; } || { echo "AMBIENT INSTALL REFUSED — the build failed (above)"; exit 1; }
     identity=""
     [ -n "${AMBIENT_TEST_APPLICATIONS:-}" ] || identity=$(developer_id)
     tmp=$(mktemp -d -t ambient-install) || exit 1
@@ -578,6 +927,20 @@ case "$cmd" in
     echo "AMBIENT INSTALLED — $INSTALLED, build $(build_number), $([ -n "$identity" ] && echo "signed with Developer ID" || echo "ad-hoc signed")${note:-}"
     ;;
 
-  -h|--help|help) usage ;;
-  *) echo "ambient: unknown command '$cmd'"; usage ;;
+  release)
+    # Her attended road (above, "The release"): the real run is hers, after the merge; a session proves
+    # the road with --dry-run only.
+    dry=""; skip=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --dry-run) dry=1; shift ;;
+        --skip-tests) skip=1; shift ;;
+        *) unknown release "$1" "ambient help lists its options" ;;
+      esac
+    done
+    release "$dry" "$skip"
+    ;;
+
+  -h|--help|help) header; exit 0 ;;
+  *) echo "ambient: unknown command '$cmd'"; header; exit 2 ;;
 esac

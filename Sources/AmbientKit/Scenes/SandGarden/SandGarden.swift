@@ -234,12 +234,13 @@ public final class SandGarden: AmbientScene {
         updatePointer(dt)
 
         // The slow refresh: a scattered share of the rows each step, every row about once a second. It
-        // carries the creeping comb, the turning light and the changing grains, and ages the grooves.
+        // carries the creeping comb, the turning light and the changing grains, and ages the grooves (at
+        // once; the shading waits for the next frame, `Sand.refresh`).
         rowsOwed += dt * Double(sand.height)
         let rows = min(Int(rowsOwed), sand.height)
         rowsOwed -= rowsOwed.rounded(.down)
         for _ in 0..<rows {
-            sand.shadeRow(rowCursor, 0, sand.width - 1, shading, stones, time: time, soften: 1.0 / 170)
+            sand.refresh(rowCursor, shading, stones, time: time, soften: 1.0 / 170)
             rowCursor = (rowCursor + rowStride) % sand.height
         }
     }
@@ -379,6 +380,7 @@ public final class SandGarden: AmbientScene {
 
     public func draw(into canvas: Canvas) {
         guard canvas.width == sand.width, canvas.height == sand.height, let px = canvas.pixels.baseAddress else { return }
+        sand.settleAll()
         px.update(from: sand.shade, count: size.count)
         for l in leaves where l.state != .falling { draw(l, into: canvas) }
         drawHead(into: canvas)

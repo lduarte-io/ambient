@@ -985,3 +985,50 @@ test('the stand-in drops a seek in progress on go(), as the engine does (G4)', a
   assert.equal(show.dissolving, false, 'no stale seek fires on the new scene');
   show.destroy();
 });
+
+// VX-1155 (R-A8): the contract says yearPhase(), while a seek runs, is the phase it is turning to. The stand-in read
+// the year it stood at, so a page test of a refit mid-turn could not tell the page from the stand-in.
+test('the stand-in reads the year being turned to while a turn runs, as the engine does (VX-1155)', async () => {
+  const { createStandInEngine } = await mod('standin.ts');
+  const show = createStandInEngine(data.scenes).createShow({ scene: 'valley', width: 96, height: 64, fps: 30, seed: 3 });
+  show.step(1 / 30);
+  const target = (seasonOf(show.yearPhase()) + 2.5) / 4 % 1;
+  show.seekYear(target);
+  show.step(1 / 30);
+  assert.equal(show.seeking, true);
+  assert.equal(show.yearPhase(), target, 'turning: the phase it is turning to');
+  show.destroy();
+});
+
+// VX-1155 (R-A2): the stand-in keeps the contract's remake, so the page that asks it is built against the contract: a
+// NEW show of the scene on screen (the one dissolving in, while one does) at another size, standing at its year, at
+// its speed, with nothing turning; the show asked untouched; the engine's refusals.
+test('the stand-in remakes a show as the engine does (VX-1155)', async () => {
+  const { createStandInEngine } = await mod('standin.ts');
+  const engine = createStandInEngine(data.scenes);
+  const show = engine.createShow({ scene: 'bonsai', width: 96, height: 64, fps: 30, seed: 2 });
+  show.speed = 8;
+  for (let i = 0; i < 20; i++) show.step(1 / 30);
+  const box = { x: 1, y: 2, width: 30, height: 10 };
+  const r = show.remake({ width: 160, height: 104, keepClear: box });
+  assert.notEqual(r, show);
+  assert.deepEqual([r.scene, r.width, r.height, r.speed], ['bonsai', 160, 104, 8]);
+  assert.equal(r.yearPhase(), show.yearPhase(), 'at its year');
+  assert.deepEqual(r.keepClear, box);
+  assert.equal(engine.liveShows, 2, 'the show asked is still alive');
+  show.seekYear(seasonTarget(2));
+  show.step(1 / 30);
+  const turning = show.remake({ width: 96, height: 64 });
+  assert.equal(turning.seeking, false);
+  assert.equal(turning.yearPhase(), seasonTarget(2), 'mid-turn: where the turn was going');
+  show.go('reef');
+  const into = show.remake({ width: 96, height: 64 });
+  assert.equal(into.scene, 'reef', 'mid-dissolve: the scene dissolving in');
+  assert.equal(into.dissolving, false);
+  assert.throws(() => show.remake({ width: 63, height: 200 }), RangeError);
+  assert.equal(show.scene, 'reef', 'a refusal leaves the show standing');
+  show.destroy();
+  assert.throws(() => show.remake({ width: 96, height: 64 }), /destroyed/);
+  for (const s of [r, turning, into]) s.destroy();
+  assert.equal(engine.liveShows, 0);
+});

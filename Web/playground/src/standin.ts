@@ -21,7 +21,7 @@
 // stand in only when there is no catalog yet, and for a scene it lacks (the
 // data test refuses that).
 
-import type { AmbientEngine, AmbientShow, KeepClear, SceneInfo, ShowOptions } from './engine-types.ts';
+import type { AmbientEngine, AmbientShow, KeepClear, RemakeOptions, SceneInfo, ShowOptions } from './engine-types.ts';
 
 /** The engine's bounds for a show's side, in scene pixels (Ambient's WebShow.minimumSide … maximumSide). */
 export const MIN_SIDE = 64;
@@ -107,13 +107,17 @@ class StandInShow implements AmbientShow {
   private readonly known: (name: string) => boolean;
   private readonly facts: Facts;
   private readonly freed: () => void;
+  /** The engine's createShow (its refusals included): a remade show is made by it. */
+  private readonly make: (o: ShowOptions) => StandInShow;
   private box: KeepClear | null;
 
-  constructor(o: ShowOptions, known: (name: string) => boolean, facts: Facts, freed: () => void) {
+  constructor(o: ShowOptions, known: (name: string) => boolean, facts: Facts, freed: () => void,
+    make: (o: ShowOptions) => StandInShow) {
     this.box = keepClearBox(o.keepClear);
     this.known = known;
     this.facts = facts;
     this.freed = freed;
+    this.make = make;
     this.width = Math.floor(o.width);
     this.height = Math.floor(o.height);
     this.buf = new Uint8ClampedArray(this.width * this.height * 4);
@@ -268,8 +272,23 @@ class StandInShow implements AmbientShow {
   pointerClicked(x: number, y: number) {
     this.ripples.push({ x, y, age: 0 });
   }
+  /** The contract's: while a turn runs, the phase it is turning to. */
   yearPhase() {
-    return this.facts(this.current).seasonal ? this.year : null;
+    if (!this.facts(this.current).seasonal) return null;
+    return this.seekTo ?? this.year;
+  }
+  /** The contract's remake: a NEW show of the scene on screen (the one dissolving in, while one does) at another
+   *  size, carrying what the stand-in keeps of what the engine carries — its year as `yearPhase()` reads it, its
+   *  speed and its time — with nothing turning or dissolving; this show untouched. */
+  remake(o: RemakeOptions): AmbientShow {
+    if (this.dead) throw new Error('stand-in: a destroyed show cannot be remade');
+    const show = this.make({ scene: this.target ?? this.current, width: o.width, height: o.height, seed: o.seed,
+      keepClear: o.keepClear, dissolveSeconds: this.dissolveSeconds });
+    show.rate = this.rate;
+    show.time = this.time;
+    const year = this.yearPhase();
+    if (year !== null) show.year = year;
+    return show;
   }
   seekYear(phase: number) {
     if (!this.facts(this.current).seasonal) return;
@@ -322,22 +341,23 @@ export function createStandInEngine(names: readonly string[], catalog?: readonly
   const known = (name: string) => carried.has(name);
   const facts = factsFrom(catalog);
   let live = 0;
+  const make = (o: ShowOptions): StandInShow => {
+    if (!known(o?.scene)) throw new Error(`stand-in: no scene "${o?.scene}" (scenes: ${names.join(', ')})`);
+    const width = Math.floor(o.width);
+    const height = Math.floor(o.height);
+    if (!(width >= MIN_SIDE && height >= MIN_SIDE && width <= MAX_SIDE && height <= MAX_SIDE)) {
+      throw new RangeError(`stand-in: a show is ${MIN_SIDE} to ${MAX_SIDE} scene pixels each way (asked ${o.width} × ${o.height})`);
+    }
+    const show = new StandInShow(o, known, facts, () => live--, make);
+    live++;
+    return show;
+  };
   return {
     scenes: names.map(facts),
     minSide: MIN_SIDE,
     maxSide: MAX_SIDE,
     setClock() {},
-    createShow(o: ShowOptions) {
-      if (!known(o?.scene)) throw new Error(`stand-in: no scene "${o?.scene}" (scenes: ${names.join(', ')})`);
-      const width = Math.floor(o.width);
-      const height = Math.floor(o.height);
-      if (!(width >= MIN_SIDE && height >= MIN_SIDE && width <= MAX_SIDE && height <= MAX_SIDE)) {
-        throw new RangeError(`stand-in: a show is ${MIN_SIDE} to ${MAX_SIDE} scene pixels each way (asked ${o.width} × ${o.height})`);
-      }
-      const show = new StandInShow(o, known, facts, () => live--);
-      live++;
-      return show;
-    },
+    createShow: make,
     get liveShows() {
       return live;
     },

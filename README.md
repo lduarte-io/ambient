@@ -44,7 +44,7 @@ While the show is up:
 | **1** | back to 1×. |
 | **Tab** or **G** | opens the panel on its Scenes tab (below). |
 | **⌘,** or **S** | opens the panel on its Settings tab. |
-| **R** | begins the scene on screen afresh, from a new seed (a seasonal scene from the start of its year). |
+| **R** | begins the scene on screen afresh, from a new seed: a new place, and a seasonal scene anywhere in its year (a clip, made from a fresh seed, likewise). |
 | any other key | swallowed silently: no beep, no hint, nothing lands in an app hidden behind it. A held key never acts twice, but for ↑ and ↓. |
 | brightness, volume, media keys | keep working — the system handles them before any app, and Ambient installs no event tap. (With "Use F1, F2, etc. keys as standard function keys" on, a bare F1 is an ordinary key and is swallowed; fn-F1 is still brightness.) |
 | the mouse | plays with the scene (moves, drags and clicks reach it in scene pixels; a pointer still for four seconds has left). It never ends the show. The system cursor stays hidden; a scene that reacts to the pointer draws its own small stand-in. |
@@ -73,14 +73,31 @@ One small panel floats over the show, with three tabs (VX-1008, `notes/vx-1035-p
 (it has no key of its own). The cursor shows while it is open. Its
 close button, Esc or ⌘W dismisses it and the show goes on; Esc again ends the show (P-997-2). While the
 panel has the keyboard the keys are its own (⌘, turns it to Settings); the show's keys work when the
-picture has it (close the panel, or click the picture).
+picture has it (close the panel, or click the picture). It has no hover hints: a system tooltip draws
+beneath the show, so none would ever be seen. What one said that the face did not is on the face — a
+scene's summary on its row, a line under a group chip, a line under the Scenes tab's choices — and each
+control's words are its accessibility hint, for VoiceOver (VX-1043; the wording PROVISIONAL, hers to
+approve).
 
 **Scenes** — every registered scene is a row, in the play order: a handle (≡), a small still picture of
-the scene, its title and group, its own minutes on screen (empty = the usual time), its on/off switch,
-**Play**, **Next** and its menu (**…**).
+the scene, its title and, under it, its group and what the scene is (its summary, two quiet lines at
+most, cut short where it runs longer — `BrowserRules.caption`), its own minutes on screen (empty = the
+usual time), its on/off switch, **Play**, **Next** and its menu (**…**). A click on a row's caption shows
+the whole of it in place, the row growing to fit; a second click on it, or a click on another row's
+caption, folds it back — one open at a time, never saved. That click does nothing else: it selects
+nothing, plays nothing, opens no menu and lifts nothing (`CaptionFold`; `CaptionClick.swift` follows the
+whole press to its release, as the handle does). A right-click's row, the menu's place and the scroll that
+keeps a moved row in view read the rows as drawn, the open one taller (`ListPitch`): a right-click
+anywhere on a row opens that row's menu, and the menu sits by it. A lift reads the list's pitch alone
+(`RowLift`): a row lifted by its handle folds its own caption first, and another row's open caption stays
+open — a row dragged past it is drawn up to the caption's extra height off the gap it will land in, and
+lands where the gap is (PROVISIONAL, hers). A right-click on a caption opens the row's menu, as anywhere
+on the row (PROVISIONAL, hers); a double-click on a caption opens and folds it, and under a group chip a
+caption still unfolds (PROVISIONAL, hers).
 
 - **Play** dissolves to that scene now — on or off, she asked for it — and the order goes on from it; the
-  panel stays open. A double-click on the picture plays it and closes the panel.
+  panel stays open. A double-click on the picture plays it and closes the panel (a quiet line under the
+  tab's choices says so).
 - **Next** queues it to play after the scene on screen (after any already queued); the row then says its
   place, "Queued 2", and pressed again it leaves the queue. A queued scene does not move the order: after
   it, the order resumes where it was. The queue is never saved.
@@ -91,10 +108,15 @@ the scene, its title and group, its own minutes on screen (empty = the usual tim
   - **the handle**: press ≡ and move — the row lifts and follows the pointer, drawn above the others with
     a soft shadow, and the other rows slide aside to open the gap where it would land; let go and it
     lands there. Esc, or letting go outside the list, puts it back; after Esc nothing more lifts or
-    lands until the button is let go and pressed again, so the release changes nothing, and the log
-    says `LIFT    NAME put back (esc)` (VX-1042, `HandlePress`). Held near the list's top or bottom
-    edge, the list scrolls under it. Half a row's travel moves it one place (`BrowserRules.landingIndex`,
-    `RowLift`, pinned);
+    lands until the button is let go and pressed again, so the release changes nothing (VX-1042,
+    `HandlePress`). Held near the list's top or bottom edge, the list scrolls under it. Half a row's
+    travel moves it one place (`BrowserRules.landingIndex`, `RowLift`, pinned). The press is followed by
+    AppKit itself (`RowHandle.swift`, `HandleTracking`): from the mouse-down to the release the handle
+    reads the drags, the release and the key-downs from the app's own event queue — no tap, no monitor
+    (rail 4) — and hands each key to the panel's own keys, so an Esc pressed mid-drag reaches the rule (a
+    SwiftUI drag gesture lost it at two live looks). The log says `LIFT    NAME lifted` as a lift begins,
+    `LIFT    key CODE down during the press` for each key-down while the press has lifted, and
+    `LIFT    NAME put back (esc)`;
   - **the row's menu**: its **…** button, or a right-click on the row — **Move to top**, **Move up**,
     **Move down**, **Move to bottom**, each greyed where it cannot apply. It is drawn inside the panel (a
     system menu opens at layer 101, beneath the show); a choice, Esc, a click elsewhere in the list,
@@ -107,8 +129,8 @@ the scene, its title and group, its own minutes on screen (empty = the usual tim
   Each move saves her order, sparse (the order key only while it differs from the default), logs `ORDER`,
   and the footer's Up next follows. The group chips — **All · Seasons · Water · Places · Black & white** —
   filter the list, and re-ordering is offered only under All (a filtered list cannot say where a row
-  lands among the rows it hides): no handle, no menu, no keys under a chip. **Reset order** returns to
-  the default, grouped order.
+  lands among the rows it hides): no handle, no menu, no keys under a chip, and a quiet line beside the
+  chips says so: "To change the order, go back to All." (PROVISIONAL, hers). **Reset order** returns to the default, grouped order.
 - The last scene left on cannot be turned off; turning off the scene on screen moves on at once, and one
   turned off while it is dissolving in never lands (another is picked in its place).
 - The footer says what is true now, live while the show runs behind: **Now**, **Up next** (what Space
@@ -156,7 +178,7 @@ the scene, its title and group, its own minutes on screen (empty = the usual tim
   showing 16 minutes of Valley".
 - **Save clip** starts it; a progress bar with **Cancel** follows, then the saved path in one line with
   **Reveal in Finder (ends the show)**, which shows the file in Finder — Finder comes forward, so the show
-  ends, by the standing focus rule, and the button says so on its face (a tooltip may draw beneath the
+  ends, by the standing focus rule, and the button says so on its face (no tooltip is ever seen over the
   show). One clip at a time.
 - **It is written by a helper**, `AmbientRender --render-movie`, in a process of its own inside the bundle
   (`Contents/MacOS/AmbientRender`, beside the app's executable): the scenes read one process-wide clock, so
@@ -172,9 +194,11 @@ the scene, its title and group, its own minutes on screen (empty = the usual tim
 
 Every change applies at once: the Director takes the scenes, timing, order, shuffle and speed (the scene
 on screen keeps playing, on its new length); a new frame rate retimes the frame clock; a new pixel size
-builds the picture afresh at the new size in the same window — the scene on screen, newly seeded, unless
-she has just turned that scene off, when another is picked in its place (`Director.rebuilt`) — with no
-flash of the desktop and the show going on. A speed from the keys is the same change as from the panel.
+builds the picture anew at the new size in the same window — the scene on screen, from a new seed,
+standing where it stood in its year and at its hour (a season scene keeps its season), unless she has
+just turned that scene off, when another is picked in its place (`Director.rebuilt`, VX-1155) — with no
+flash of the desktop, no picture of another season, and the show going on. A speed from the keys is the
+same change as from the panel.
 Each change is then saved to
 `~/Library/Application Support/Ambient/config.json`, layered over the repo's `ambient.json` (the bundle
 carries a copy for the icon door).
@@ -217,7 +241,7 @@ when a stage claim ends it, or another app takes the keyboard, focus stays where
 **The command road**, `bin/ambient` (Variorum's `Tools/ambient` is a thin exec of it):
 
 ```
-bin/ambient on [--scene NAME] [--stay] [--seed N] [--min-idle S] [--allow-claimant WHO]
+bin/ambient on [--scene NAME] [--stay] [--seed N] [--min-idle S] [--allow-claimant WHO] [--stage-dir DIR]
                           # idempotent; returns once the window is verified up
 bin/ambient off           # synchronous; exit 0 once gone (or if it wasn't running)
 bin/ambient status        # RUNNING scene=… pid=… since=… bundle=installed|repo|PATH [speed=8x]  |  OFF   (always exit 0)
@@ -226,12 +250,14 @@ bin/ambient prev          # dissolve to the scene before (shuffled: the one show
 bin/ambient scene NAME    # dissolve to that scene now, on or off; the order goes on from it
 bin/ambient queue NAME    # play that scene next, after any already queued
 bin/ambient list          # the scenes in the play order: group, kind, weight, minutes, from the config on would run (named first) with hers over it
-bin/ambient log           # why it came and went (~/.variorum/ambient.log; the ON line names the bundle)
+bin/ambient log           # why it came and went (the show's log, in Ambient's home; the ON line names the bundle)
 bin/ambient build         # (re)build the repo's own bundle, .build/Ambient.app
 bin/ambient which         # the bundle on would run — "installed PATH" or "repo PATH"; runs nothing
 bin/ambient clip NAME [--seconds S] [--speed N] [--size small|medium|large|4k] [--fps 30|60]
                           # save a clip to ~/Movies/Ambient, no show needed; prints the saved path
 bin/ambient install       # build, sign and install Ambient.app (below)
+bin/ambient release [--dry-run] [--skip-tests]
+                          # her attended road from merged main to the signed, notarized download (below)
 ```
 
 `clip` is the Clips tab from the command line: it runs the clip helper directly — the one inside the
@@ -243,21 +269,26 @@ asked, from a fresh seed each time. The helper's `FRAME n/N` lines go to stderr 
 on stdout is the saved path. Ctrl-C cancels it and leaves nothing. A refusal is one line and exit 2.
 
 `on` refuses (exit 1, one line) while a non-`HOLD:` stage claim exists or while someone is using the Mac
-(HID idle under `--min-idle`, default 120 s) — checked before the launch and again just before it. Which
+(HID idle under `--min-idle`, default 120 s) — checked before the launch and again just before it. The
+claim is read in `~/.variorum/stage.d`, or in the lock `--stage-dir DIR` names, which `on` also hands to
+the show it starts, made absolute, so the show watches the same lock (VX-1145); nothing else takes it. Which
 bundle it runs is PROVISIONAL P-997-4 (`notes/plan.md` §11.4): the INSTALLED app, `/Applications/Ambient.app`,
 whenever it is there and is ours (bundle id `io.lduarte.Ambient`) — the same bundle her icon opens, with
 its own bundled config, so there is nothing to build and no SwiftPM lock to wait behind, and what runs
-is what `install` last put there; only when nothing of ours is installed does it build the package,
+is what `install` or the download last put there; only when nothing of ours is installed does it build the package,
 assemble `.build/Ambient.app` (ad-hoc signed) and run that, with the repo's `ambient.json`. Either way it
 launches through LaunchServices with `--command`, so the show outlives the calling shell and knows which
-door it came by. The show it then knows is the pid `~/.variorum/ambient.state` names (rail 1).
+door it came by. The show it then knows is the pid its state file names (Ambient's home, below; rail 1).
 `on` says ON only once the app has written its state file, which it does only once it is truly up
 (visible, active, cursor hidden); a show that never gets there is taken down and `on` exits 1. It refuses
 while the old `StageAmbient` is up. Exit codes: `on` 0 up or already on, 1 refused, 2 usage; `off` 0, or 1
-if it could not be stopped; `status` always 0.
+if it could not be stopped; `status` always 0. A usage error, on any verb that has one, is one line on
+stdout naming the verb and what was wrong (`ambient on: unknown argument '--sene' (ambient help lists its
+options)`), exit 2; the whole usage is printed only when asked for — `bin/ambient help`, `-h` or
+`--help`, exit 0 — or after an unknown verb.
 
-`prev`, `scene NAME` and `queue NAME` reach the running show by one line in `~/.variorum/ambient.ask`
-(beside the state file, under the same HOME), written whole — a temporary file moved into place — so the
+`prev`, `scene NAME` and `queue NAME` reach the running show by one line in `ambient.ask`, beside the
+state file of the show the road found (Ambient's home, below), written whole — a temporary file moved into place — so the
 show never reads half of one. The show looks for it where it looks at the stage claim, four times a
 second, takes it (moved aside, read, removed) and does what it says; an unknown request or a scene no one
 has is logged (`ASK`, `GOTO`, `QUEUE`) and dropped. A `prev` taken while a dissolve is under way (or,
@@ -272,22 +303,38 @@ request's grammar is `AskFile`, pinned.
 `status` adds ` speed=8x` (the state file's `SPEED=` line) only while the scenes run at another speed than
 1×; at 1× its line is exactly what it always was.
 
-Files the show writes, and only these: `~/.variorum/ambient.log` (one line per start, scene change, move
+**Ambient's home** (D4, `notes/vx-1152-plan.md`) is the one folder of the show's own four files: its log
+`ambient.log`, its state file `ambient.state`, and beside the state file the road's request `ambient.ask`
+and a refusal's mark `ambient.refusing`. On a Mac that has `~/.variorum` — the stage-claim convention's
+folder (AGENTS.md, "Claims"): hers, or anyone's who set the convention up — it is `~/.variorum`, where
+these files have always been. On a Mac without it, it is Ambient's own folder,
+`~/Library/Application Support/Ambient/`, beside the config. The show decides once, at launch
+(`AmbientHome`, pinned); `bin/ambient` keeps the same rule at every run. The folder can appear while a show
+is up (someone sets up a claim, or a private token list for the pre-push guard, below), so from the next
+launch the four files join it; meanwhile the road looks in both homes before it concludes no show is up,
+writes a request beside the state file of the show it found, and reads the other home's log where this
+one has none. A Mac that never had `~/.variorum` never gets it from Ambient. Two things never move with
+the home: the default lock, `~/.variorum/stage.d` on every Mac (rail 2), and the config with its weather
+files and `last.json`, which `--user-config` alone moves.
+
+Files the show writes, and only these: `ambient.log` in Ambient's home (one line per start, scene change, move
 — `NEXT`, `PREV`, `GOTO name`, `QUEUE name`, `UNQUEUE name`, `RESTART`, `SPEED 8x`, `ORDER`, `ROTATE`,
-`LIFT name put back (esc)` — panel
+`LIFT name lifted`, `LIFT key 53 down during the press`, `LIFT name put back (esc)` — panel
 open and close, weather answer, pause and exit, with the reason, and how a refusal's alert went (`ALERT
 dismissed`, `ALERT closed by itself`); the ON line says `opened=last|asked|order`);
 her own files in `~/Library/Application Support/Ambient/` (or the folder `--user-config` names) —
 `config.json` when she changes a setting, `weather.json` when she changes the weather,
 `weather-reading.json` when it asks for the weather she turned on (above), and `last.json`, the scene on
-screen when the show last ended cleanly (below); `~/.variorum/ambient.state` (pid, scene, since, window
+screen when the show last ended cleanly (below); the mark `first-open` in
+`~/Library/Application Support/Ambient/` itself (never the folder `--user-config` names), only on a Mac
+Ambient has never run on, until the first-open line has been shown (rail 5); `ambient.state` in Ambient's home (pid, scene, since, window
 number, and the speed while it is not 1×; removed on exit only by the process its `PID=` line names — so
 a second Ambient refusing "already running" leaves the running show's file alone — and never by
 `bin/ambient` while the process it names is a live Ambient, since the old StageAmbient wrote the same
-file too; `StateFile`); and `~/.variorum/ambient.refusing` (`PID=` of a process that is refusing to start — while
+file too; `StateFile`); and `ambient.refusing` beside it (`PID=` of a process that is refusing to start — while
 the icon door's one alert is up, say — so the road never takes it for the show; removed by that process
-as it goes, VX-1001, `RefusalMark`). It reads and removes `~/.variorum/ambient.ask`, which `bin/ambient`
-writes. Never `stage.log`, which is `Tools/stage`'s own. The icon door writes the same files. Its clip
+as it goes, VX-1001, `RefusalMark`). It reads and removes `ambient.ask` beside its state file, which
+`bin/ambient` writes. Never `stage.log`, which is `Tools/stage`'s own. The icon door writes the same files. Its clip
 helper writes `~/Movies/Ambient/` (made when the first clip is saved): one `<scene>-<yyyy-MM-dd-HHmmss>.mp4`
 per clip, never over an existing file, and while it writes, a hidden partial file beside it, removed when
 the clip is saved or cancelled (`ClipName`, `MovieWriter`).
@@ -302,7 +349,15 @@ Variorum's `Tools/stage` hook stops either door's show, and the coordinator's ch
 
 ## Installing, on this Mac or a second one
 
-On a Mac with Xcode (Swift 6.2, macOS 26 or later):
+**The download** (a Mac with Apple silicon, macOS 26 or later): `Ambient-<version>.dmg` (the version word
+is the repo's `VERSION` file's — below, "The release"), from Ambient's page,
+[stargazing.tech/ambient](https://stargazing.tech/ambient). It is signed with a Developer ID and notarized by
+Apple, so macOS has no warning for it — only its usual question, the first time, for an app from the
+internet: open the image, drag Ambient to Applications, and open it from there.
+The first time it opens, one quiet line at the top of the picture says how to leave (rail 5). There is no
+updater; a new version is found on the page.
+
+**Building from source**, on a Mac with Xcode (Swift 6.2, macOS 26 or later):
 
 ```
 git clone https://github.com/lduarte-io/ambient.git ~/dev/ambient
@@ -311,8 +366,9 @@ bin/ambient install
 ```
 
 `install` builds release, draws the icon (`AmbientIcon` writes the iconset, `iconutil` packs it),
-assembles `Ambient.app` (the icon, an Info.plist with bundle id `io.lduarte.Ambient` and `LSUIElement`,
-the default config, and the clip helper `AmbientRender` in `Contents/MacOS/` beside the app's executable),
+assembles `Ambient.app` (the icon, an Info.plist with bundle id `io.lduarte.Ambient` and `LSUIElement`, the
+version word from the repo's `VERSION` file and the build number — both below, "The release" — the
+default config, and the clip helper `AmbientRender` in `Contents/MacOS/` beside the app's executable),
 signs it with a "Developer ID Application" identity when the keychain has one (the
 first time, macOS may ask to let `codesign` use the key) and ad-hoc otherwise — the helper first, then
 the bundle over it, so the whole verifies `codesign --verify --deep --strict` — verifies the signature,
@@ -326,8 +382,8 @@ and only Esc ends the show.
 If you will push from your clone, turn on the pre-push guard once, in that clone: `bin/install-githooks`
 (`--check` says whether it is on). Before every push it scans what the push would publish — the lines its
 commits add, their messages, authors and new file names — with gitleaks (`brew install gitleaks`), and
-with your own private token list when `~/.variorum/private-tokens.txt` exists, and refuses a push that
-would publish a match. What the remote already holds is not judged again once your clone has fetched it:
+with your own private token list when `~/.variorum/private-tokens.txt` exists (making `~/.variorum` for it
+makes that folder Ambient's home too, above), and refuses a push that would publish a match. What the remote already holds is not judged again once your clone has fetched it:
 the guard asks the remote itself at every push (a second connection after git's own) and leaves out the
 history your clone shares with it. A clone behind its remote (another clone pushed, a pull request
 merged) lacks the remote's newest commits, so the history under them is judged again, and a refusal then
@@ -336,16 +392,60 @@ does not answer — the push refuses rather than go unchecked.
 `bin/githooks/guard.py` says exactly what it reads, `private-tokens.example` beside it how to start a list,
 and `bin/githooks/test.sh` tests it.
 
+## The release (VX-1153)
+
+`bin/ambient release` is her attended road from merged `main` to the download, `Ambient-<version>.dmg`.
+The real run is hers; a session proves the road with `--dry-run` only. The version word lives in one
+place, the repo's `VERSION` file (the Info.plist reads it there); the build number is 1000 plus the public
+repo's commit count, so it never goes backwards past the builds of the private history (the last installed
+from it was 627). `install` and `build` write the same two facts. Seven steps, each refusing in one line on
+stdout with its own exit code:
+
+1. **Preflight** (exit 3): on `main`; the tree clean; `HEAD` equal to `origin`'s `main` as the remote
+   itself answers (`git ls-remote`, never a tracking ref); a "Developer ID Application" identity in the
+   keychain; the notary credential answers — the keychain profile named by `AMBIENT_NOTARY_PROFILE` (made
+   once with `xcrun notarytool store-credentials`; the name is hers and is never written into the repo);
+   and no image of this version already in the output folder: a published name is never rebuilt over.
+2. **Test and build** (4): `swift test -c release`, then `swift build -c release` — a release is cut from a
+   green tree, and from the release build: the tests rebuild the same products with testing enabled, so the
+   build comes after them and its products are what is assembled. `--skip-tests` skips the tests and says so
+   in the result line.
+3. **Assemble and sign for distribution** (5): the same `assemble` as `install` — the clip helper, then the
+   app over it — with the hardened runtime and a secure timestamp. No entitlements.
+4. **Notarize the app** (6): a zip made with `ditto`, submitted with `notarytool`, the wait, the staple, the
+   validation. On a refusal, Apple's log is kept beside the run's other output and its issues are printed.
+5. **The disk image** (7): plain `hdiutil`, read-only and compressed, the volume named Ambient, the app
+   beside a link to `/Applications` — no Finder scripting, no background picture, nothing that needs the
+   screen. Signed, notarized, stapled, validated.
+6. **Verify as a stranger's Mac would** (8): Gatekeeper's verdict on the image and on the app inside it,
+   mounted read-only and never browsed — both "accepted, source=Notarized Developer ID" —
+   `codesign --verify --deep --strict`, the link, the version and the build; then a copy of the image
+   given a quarantine mark, as a browser saves it, assessed again, and the app copied out of it, assessed
+   again.
+7. **The result**: only now is the image moved into `~/Library/Developer/Ambient/Releases/<version>/`, so a
+   refusal leaves no image behind; every tool's output stays in the run's own folder beside it, and the work
+   folder is removed (its app copies unregistered from LaunchServices first: they carry her app's bundle
+   id). One line on stdout — the version, the build, the image's path, its size and its SHA-256 — then the
+   next step in words: the upload, which is the site's own runbook, never this command's.
+
+Progress goes to stderr. `--dry-run` asks nothing of Apple — no notarization, no staple, no secure
+timestamp, no Gatekeeper verdict (on an unnotarized app that verdict is itself a question to Apple) —
+says each check a real run's preflight would refuse and goes on, still signs with the Developer ID (so it
+refuses without one), writes into a scratch folder under `$TMPDIR`, and says DRY RUN in its result line;
+its image is for looking at only. Exit 0 done, 2 usage. On macOS 27, `hdiutil attach` and `detach` print a
+notice that they are deprecated in favour of `diskutil image`; they work, the notice changes nothing, and it
+lands in the run's `hdiutil-attach.txt`.
+
 ## The rails (README's eight, as amended by her rulings)
 
 1. **Never "Variorum".** The process and app are `Ambient`, bundle id `io.lduarte.Ambient`, so
    `pgrep -lx Variorum` never sees it. The offscreen aids are separate executables with their own names
-   (`AmbientRender`, `AmbientIcon`). The show is found by the pid `~/.variorum/ambient.state` names, while
-   that pid is a live `Ambient`. A state file whose pid is no live `Ambient` or `StageAmbient` (a pid reused
+   (`AmbientRender`, `AmbientIcon`). The show is found by the pid its state file (`ambient.state`, in
+   Ambient's home, above) names, while that pid is a live `Ambient`. A state file whose pid is no live `Ambient` or `StageAmbient` (a pid reused
    by another program after a crash or a reboot) is stale: it is as if there were none, and `on` and `off`
    remove it. Only with no state file that counts does `bin/ambient` fall back to the name, and then
    only to an `Ambient` running from one of the two bundles it launches itself, `/Applications/Ambient.app`
-   or the repo's `.build/Ambient.app`, and never to one that `~/.variorum/ambient.refusing` names: a
+   or the repo's `.build/Ambient.app`, and never to one that a refusal mark (`ambient.refusing`) names: a
    process refusing to start, such as the icon door's "The stage is in use" alert, which runs from the
    installed bundle with no state file (VX-1001; `CommandRoadTests`, pinned). A bare `pgrep -x Ambient` can also see
    this package's own test stand-ins: processes named `Ambient` that `swift test` runs from a temporary
@@ -358,7 +458,10 @@ and `bin/githooks/test.sh` tests it.
    gets 0.5 s of grace and then counts as a claim; `Tools/stage` rewrites the file on every renew, so this
    keeps the coordinator's own renewals from ending it (`StageWatch`, pinned). Variorum's `Tools/stage claim`
    also stops the show before it returns, for any reason that isn't `HOLD:`, however it was opened: its hook
-   stops the process `~/.variorum/ambient.state` names while that process is named `Ambient` (VX-459,
+   stops the process `~/.variorum/ambient.state` names — the show's own state file, since a Mac with that
+   tool has `~/.variorum` and so it is Ambient's home for any show started once the folder existed (a show
+   already up when the first claim ever made the folder keeps its state in Ambient's own folder, where the
+   hook does not look, and the poll alone ends it) — while that process is named `Ambient` (VX-459,
    VX-997, lduarte-io/Variorum#8) — TERM, and KILL about 3 s later if it is still there — sending TERM only
    once the claim is on disk, and the coordinator's checks look for `Ambient`. On a Mac without that tool,
    the poll is all that takes the show down (`AGENTS.md` has the claim convention for anyone writing a
@@ -375,8 +478,15 @@ and `bin/githooks/test.sh` tests it.
    assertion. The one thing it reads about input is the HID idle time, and only `bin/ambient on` reads it.
 5. **Only Esc ends it** (R-997-2). The other keys that act are the table above (`notes/vx-1035-plan.md`
    §2, §4.2): Space and → the next scene, ← the one before, ↑ ↓ and `1` the speed, Tab, G, ⌘, and S the
-   panel, R the scene afresh — none of them ends the show, and no on-screen hint says how to close it.
-   Every other key is swallowed; the mouse plays with the scene. The HID-idle quit is retired. The
+   panel, R the scene afresh — none of them ends the show. One line says how to leave, once: the first time
+   Ambient opens from its icon on a Mac it has never run on, "Esc ends the show · Tab for scenes" fades in
+   at the top of the picture 1.5 s after the show is up, in the scenes' own pixel face, and is gone 8 s after
+   the show came up — a layer above the picture, so in no clip and no thumbnail; it takes no click or key,
+   and nothing waits on it (D3; `FirstOpen`, `FirstOpenLine`, pinned). A launch that finds none of
+   Ambient's files writes the mark `first-open` in `~/Library/Application Support/Ambient/` before anything
+   else; the icon shows the line while the mark is there, and the mark goes once the line has fully faded
+   in — so the command road, a refusal or an Esc in the first seconds never uses the showing up. A Mac that
+   has run Ambient before gets no mark and never sees it. Every other key is swallowed; the mouse plays with the scene. The HID-idle quit is retired. The
    decision is `KeyRule`, pinned across every key code and modifier; losing focus is `FocusRule`, pinned. `on`'s idle gate stays for the coordinator's road
    only; the icon has none.
 6. **Light.** About 12 fps; the scene is a few hundred pixels across (576 × 373 on the Pro at 3 points a
@@ -425,6 +535,12 @@ them as the show plays them, with their titles.
   capital first letter, "koi-ripple" → "Koi ripple"). `update` may be called many times a frame at a high
   speed (below): a scene never counts frames and never reads the system clock, and a scene with seasons
   makes its year a pure function of the `dt` it has been given.
+- `SeasonalScene` (`Sources/AmbientKit/SceneYear.swift`) is the one home of a scene's year, and every
+  scene of the Seasons group conforms to it in its own folder: where it stands in its own year and in a
+  day of its own (`sceneYear`, `sceneDay`), and `init(size:seed:year:day:)`, the same place built standing
+  at a point of them. Its plain `init(size:seed:)` is that one asked for nothing, so the same seed builds
+  the same place wherever it stands. A new pixel size, the web page's `remake` and its turn of the year read
+  and place a year only through it (VX-1155; `SeasonRebuildTests`).
 - `AmbientEnvironment.shared` carries what a scene may show: `now`, the scenes' wall clock, which runs at
   the show's speed (`ShowClock`: at 1× it is the true time; at 8× a scene that follows the time of day
   passes through its day eight times as fast; back at 1× it eases to the true time over ten seconds, the
@@ -458,13 +574,18 @@ them as the show plays them, with their titles.
   cursor, so the order resumes where it was after it), says what comes next (`upNext`) and starts the
   scene on screen afresh (`restart()`) — the ← key and `bin/ambient prev`, the panel's Play and `bin/ambient
   scene NAME`, its Next and `bin/ambient queue NAME`, and R. A new pixel size carries the cursor and the
-  queue over. A launch opens on the scene she left (above) unless `--scene` names one.
+  queue over, and the scene's place in its year and its hour (`rebuilt`: the scene it lands on — the one
+  dissolving in when it lands on that one, else the one on screen — is built from a new seed standing
+  where that one stood; the web page's `remake` is the same rebuild). A launch opens on the scene she left
+  (above) unless `--scene` names one.
 - **Speed:** the scenes advance by the real time × `speed`, in slices of at most 1/15 s — the same
   simulation, only more of it a frame — and at most `speed × 2 / fps` seconds a frame, so a slow frame
   cannot snowball. The rotation's minutes, the dissolve and the pointer's four-second rest stay real time:
   minutes on screen are minutes she waits.
 - **To add a scene:** one type under `Sources/AmbientKit/Scenes/<Name>/` (declaring its `group`, and its
-  `title` where the name is not it), one line in `SceneRegistry.all`, one test file. The roster and the
+  `title` where the name is not it), one line in `SceneRegistry.all`, one test file; a scene of the Seasons
+  group also conforms to `SeasonalScene`, beside its clock (`SeasonRebuildTests` fails until it does, and
+  its year joins the rebuild's pins by one line of the oracle there). The roster and the
   bar every scene meets are `notes/plan.md` §4 and §6 and `notes/vx-1035-plan.md` §5 and §6;
   `bin/ambient list` shows what is registered now. A scene the default order does not name plays last
   until `ambient.json` places it. A scene that also goes on the web page binds more: its one line in
@@ -503,10 +624,14 @@ $B/AmbientIcon --png icon.png [SIZE]                        # the app icon, to l
 
 Self-test options on the window app, never on the coordinator's road: `--allow-claimant WHO` lets exactly
 one named claimant's claim stand, for a session proving the show in its own stage window (any other claim
-still ends it); `--stage-dir DIR` watches a different lock; `--user-config FILE` reads and writes a
-different config, and keeps its weather files and `last.json` in that file's folder, so a probe never
-touches hers; `--regular` comes up as a regular app with a Dock icon (VX-531's probe).
-`bin/ambient on --allow-claimant WHO` passes the first one through.
+still ends it); `--user-config FILE` reads and writes a different config, and keeps its weather files and
+`last.json` in that file's folder, so a probe never touches hers; `--regular` comes up as a regular app
+with a Dock icon (VX-531's probe); `--first-open-line` shows the first-open line at this launch whatever the
+disk says, reading and writing no mark (rail 5), for a look at it on a Mac that has run Ambient before.
+`bin/ambient on --allow-claimant WHO` passes the first one through; the road never passes `--first-open-line`.
+`--stage-dir DIR` watches a different lock; it is no longer the window app's test aid only:
+`bin/ambient on --stage-dir DIR` reads that lock in its own gate and passes it through (above, "The two
+doors"; AGENTS.md, "Claims").
 
 Tests: `swift test -c release` is the loop — the one every closeout runs, and the only run that proves
 the bars: the twenty-minute burn-in, the seasons' whole years, the hour-long runs, every seed and size,
@@ -524,10 +649,15 @@ vendored `Tools/stage`, and the host's pure rules (keys, focus, pointer, setting
 ## VX-531: "activation was declined" from a background shell
 
 Under macOS 14+ cooperative activation the show's request to become active is honoured when the launch is
-hers (the icon) or comes from a terminal that is in front; from a background shell (ssh, a detached tmux)
-nothing active stands behind it and nothing yields, so it may be declined and the show refuses (rail 7).
-Traced by reading, not yet reproduced; the host now logs the system's own verdict on a second,
-cooperative request. The record and the live repro's arms: `notes/vx-531-activation.md`.
+hers (the icon) or comes from a terminal that is in front; read from the rules, a launch from a background
+shell (ssh, a detached tmux) has nothing active behind it, so it might be declined, and the show would
+then refuse (rail 7). Run live at VX-1152's first live look (2026-12-03), it did not reproduce: five arms —
+the terminal in front, another app in front with the command from the same shell, from a new detached tmux
+session, with the regular activation policy, and the icon door — each brought the show up, and VX-531 is
+closed as not reproducing on the present app (a login with no GUI lineage at all, ssh outside tmux, was
+the one road not run). The host still logs the system's own verdict on a second, cooperative request (a
+`DECLINE` line), so a recurrence names its reason. The records: `notes/vx-531-activation.md` and the first
+live look in `notes/vx-1152-plan.md`.
 
 ## Measured
 

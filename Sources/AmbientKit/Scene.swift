@@ -200,6 +200,10 @@ public final class Director {
         var leaving: String?
         /// With a `start`: whether the cursor follows it (it does at a plain start-up).
         var startMovesCursor = true
+        /// With a `start` that keeps a year (`SeasonalScene`): the point of its own year, and of its own day,
+        /// it is built standing at (nil: the seed's own) — the place of the scene a rebuild lands on.
+        var year: Double?
+        var day: Double?
     }
 
     public convenience init(size: PixelSize, config: AmbientConfig, seed: UInt64, start: String? = nil, stay: Bool = false) {
@@ -235,7 +239,9 @@ public final class Director {
         if let leaving = carry.leaving, leaving != name { shownBefore = leaving } else { shownBefore = carry.shownBefore }
         let type = catalog.type(named: name) ?? KoiPond.self
         currentSeed = rng.next()
-        current = type.init(size: size, seed: currentSeed)
+        let placed = start != nil && name == start
+        current = Director.build(type, size: size, seed: currentSeed,
+                                 year: placed ? carry.year : nil, day: placed ? carry.day : nil)
         currentIsColor = type.isColor
         canvas = Canvas(size: size)
         colorCanvas = type.isColor ? ColorCanvas(size: size) : nil
@@ -277,36 +283,79 @@ public final class Director {
         }
     }
 
-    /// The Director for a new pixel size (the host's `rebuildPicture`), at `size`, on `config`, from a new
-    /// seed, carrying the cursor, the queue and the history over (`shuffle` and `speed` are the config's).
-    /// It starts on the scene on screen, built afresh, unless `config` has just turned that one off or
-    /// the show was dissolving away from one that is off — then on the scene that was dissolving in,
-    /// unless `config` has just turned that one off too — then on what `next()` would choose. A dissolve
-    /// in progress does not carry over; `stay` does. What she asked for is not lost with it: a scene
-    /// dissolving in by `go(to:)` is where the new Director starts, and a queued one goes back to the
-    /// head of the queue. (Ladder round 2, R2-1: the rebuild used to start on the scene she had just
-    /// turned off and play it for its full minutes.)
+    /// The Director for a new picture size — the Mac host's `rebuildPicture` (a new pixel size) and the web
+    /// glue's `remake` — at `size`, on `config`, from a new seed. What survives a rebuild is decided here and
+    /// only here, for both hosts (VX-1155, R-A2):
+    ///
+    /// - The scene it lands on: the scene on screen, unless `config` has just turned that one off or the
+    ///   show was dissolving away from one that is off — then the scene that was dissolving in, unless
+    ///   `config` has just turned that one off too — then what `next()` would choose. What she asked for is
+    ///   not lost: a scene dissolving in by `go(to:)` is where the new Director starts, and a queued one goes
+    ///   back to the head of the queue. (Ladder round 2, R2-1: the rebuild used to start on the scene she had
+    ///   just turned off and play it for its full minutes.)
+    /// - Its place in its year and its hour (`SeasonalScene`): the new scene is built standing where the
+    ///   scene it lands on stood — the scene dissolving in when the rebuild lands on it by name (a fresh copy
+    ///   of the same scene included, so R's new beginning is kept, not undone), else the scene on screen. A
+    ///   scene that arrives because the old one went is a new scene and carries nothing of the old.
+    /// - The cursor, the queue, the history and `stay`; the config's `shuffle`, `speed` and frame rate.
+    ///
+    /// Everything else is fresh: the seed, so the place is drawn anew; a dissolve in progress does not
+    /// carry over.
     public func rebuilt(size: PixelSize, config new: AmbientConfig, seed: UInt64) -> Director {
+        rebuilt(size: size, config: new, seed: seed, turningTo: nil)
+    }
+
+    /// `turningTo`: a turn of the year under way on the scene the rebuild lands on (the web glue's
+    /// `seekYear`) — the point of its own year, and of its own day, the turn is taking it to. The new
+    /// Director stands there, with nothing left turning.
+    func rebuilt(size: PixelSize, config new: AmbientConfig, seed: UInt64,
+                 turningTo: (year: Double, day: Double?)?) -> Director {
         let wasOn = Director.on(config, catalog), isOn = Director.on(new, catalog)
         func turnedOff(_ name: String) -> Bool { wasOn.contains(name) && !isOn.contains(name) }
         var carry = Carry(cursor: cursor, queue: queue, shownBefore: shownBefore)
         let asked = incoming.map { $0.arrival == .go && !turnedOff($0.name) } ?? false
         let start: String?
+        /// The scene whose place in its year the new one takes: the one the rebuild lands on.
+        let landsOn: (any AmbientScene)?
         if !asked, !turnedOff(currentName), isOn.contains(currentName) || incoming == nil {
             start = currentName
             carry.startMovesCursor = false
             if let inc = incoming, inc.arrival == .queued, !turnedOff(inc.name), !queue.contains(inc.name) {
                 carry.queue.insert(inc.name, at: 0)
             }
+            // A fresh copy of the same scene dissolving in (R; a rotation with one scene on) is where it lands;
+            // a queued one went back to the queue above, and it lands on the scene on screen.
+            landsOn = incoming.flatMap { $0.name == currentName && $0.arrival != .queued ? $0.scene : nil } ?? current
         } else if let inc = incoming, !turnedOff(inc.name) {
             start = inc.name
             carry.startMovesCursor = inc.arrival.movesCursor
             if inc.name != currentName { carry.shownBefore = currentName }
+            landsOn = inc.scene
         } else {
             start = nil
             carry.leaving = currentName
+            landsOn = nil
+        }
+        if start != nil {
+            if let turningTo {
+                carry.year = turningTo.year
+                carry.day = turningTo.day
+            } else if let seasonal = landsOn as? any SeasonalScene {
+                carry.year = seasonal.sceneYear
+                carry.day = seasonal.sceneDay
+            }
         }
         return Director(size: size, config: new, seed: seed, start: start, stay: stay, catalog: catalog, carry: carry)
+    }
+
+    /// A scene of `type` at this size and seed: standing at `year` and `day` of its own (`SeasonalScene`)
+    /// when either is given and it keeps a year, else as its plain initialiser builds it.
+    static func build(_ type: any AmbientScene.Type, size: PixelSize, seed: UInt64, year: Double?, day: Double?)
+        -> any AmbientScene {
+        if year != nil || day != nil, let seasonal = type as? any SeasonalScene.Type {
+            return seasonal.init(size: size, seed: seed, year: year, day: day)
+        }
+        return type.init(size: size, seed: seed)
     }
 
     deinit {

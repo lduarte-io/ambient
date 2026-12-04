@@ -4,9 +4,9 @@ import QuartzCore
 
 // Ambient — the window app. It puts one borderless black window over the built-in display at
 // screen-saver level and shows the Director's frames, scaled up nearest-neighbour, at the configured
-// frame cap. Window mode only: the offscreen aids are AmbientRender. The show is the pid
-// ~/.variorum/ambient.state names — not every process called "Ambient", since this package's own tests
-// run stand-ins of that name for a few seconds (README, rail 1).
+// frame cap. Window mode only: the offscreen aids are AmbientRender. The show is the pid its state file
+// names, in Ambient's home (AmbientHome) — not every process called "Ambient", since this package's own
+// tests run stand-ins of that name for a few seconds (README, rail 1).
 //
 // The rails (README.md), each held here; the decisions themselves are AmbientKit's pure rules:
 //  1. The process is "Ambient" — never "Variorum".
@@ -38,8 +38,16 @@ struct Options {
     /// VX-531's probe: come up as a regular app (Dock icon) instead of an agent, to see whether the
     /// system then grants activation to a launch from a background shell.
     var regular = false
-    var log = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".variorum/ambient.log")
-    var state = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".variorum/ambient.state")
+    /// A self-test aid (`--first-open-line`, never passed by the command road): show the first-open line at
+    /// this launch whatever the disk says, reading and writing no mark (FirstOpen).
+    var firstOpenLine = false
+    /// Ambient's home, decided once, at launch (AmbientHome): `~/.variorum` where that is a directory, else
+    /// `~/Library/Application Support/Ambient`. The log and the state file live there, the command road's
+    /// requests and a refusal's mark beside the state file; the show writes nowhere else for them, even if
+    /// the folder appears while it is up.
+    static let home = AmbientHome.folder()
+    var log = Options.home.appendingPathComponent(AmbientHome.logName)
+    var state = Options.home.appendingPathComponent(AmbientHome.stateName)
 
     /// Her weather choices and the fetcher's memory, beside her config.
     var weatherFile: URL { userConfig.deletingLastPathComponent().appendingPathComponent("weather.json") }
@@ -71,6 +79,7 @@ struct Options {
             case "--input-since": _ = value() // an older wrapper's idle gate: input no longer ends the show
             case "--no-activate": o.activate = false
             case "--regular": o.regular = true
+            case "--first-open-line": o.firstOpenLine = true
             case "--log": if let v = value() { o.log = URL(fileURLWithPath: v) }
             case "--state": if let v = value() { o.state = URL(fileURLWithPath: v) }
             default: break // LaunchServices may add arguments of its own; ignore anything unknown.
@@ -84,6 +93,10 @@ struct Options {
 // MARK: main
 
 let options = Options.parse(CommandLine.arguments)
+// The first-open line (FirstOpen): decided before anything is written, so the owed mark is the first file a
+// launch on a Mac Ambient has never run on writes — the journal below makes the log's folder.
+let showsFirstOpenLine = options.firstOpenLine
+    || FirstOpen.atLaunch(door: options.door, home: FileManager.default.homeDirectoryForCurrentUser)
 let journal = Journal(log: options.log, state: options.state)
 let defaultConfig = options.config ?? Bundle.main.url(forResource: "ambient", withExtension: "json")
 let (config, configProblems) = AmbientConfig.load(default: defaultConfig, user: options.userConfig)
@@ -92,7 +105,7 @@ for problem in configProblems { journal.line("CONFIG  \(problem)") }
 let app = NSApplication.shared
 app.setActivationPolicy(options.regular ? .regular : .accessory)
 let host = Host(options: options, config: config, defaults: AmbientConfig.load(default: defaultConfig, user: nil).config,
-                journal: journal)
+                journal: journal, firstOpenLine: showsFirstOpenLine)
 app.delegate = host
 installEditMenu()
 app.run()

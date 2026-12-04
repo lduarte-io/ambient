@@ -37,7 +37,8 @@ extension Murmuration {
         let fear = fearRadius, fear2 = fear * fear
         let bubble = 0.8 * fearRadius
         let vcx = 0.5 * w, vcy = 0.5 * h, foc = focal
-        let gw = f.gw, gh = f.gh, cellStart = f.cellStart, order = f.order
+        let gw = f.gw, gh = f.gh, cellStart = f.cellStart
+        let gridX = f.gridX, gridY = f.gridY, gridZ = f.gridZ, near = f.near
         let bankBlend = approach(sdt, 0.16)
 
         var sumX = 0.0, sumY = 0.0, aloft = 0
@@ -142,29 +143,36 @@ extension Murmuration {
             ay += ((place.y - y) * kPlace + (place.vy - uy) * kMatch) * calm
             az += ((place.z - z) * kPlace + (place.vz - uz) * kMatch) * calm
 
-            // Elbow room, from the grid: three runs of cells, one per row.
+            // Elbow room, from the grid: three runs of cells, one per row. The birds near enough are
+            // gathered first, in the order the walk meets them (every bird of the runs is written to the
+            // scratch and kept only if near, so no branch guesses at it; their positions are read in
+            // the grid's own order), then their pushes are summed in that same order.
             let c = Int(f.cellOf[i])
             if c >= 0 {
                 let cx = c % gw, cy = c / gw
                 let x0 = max(0, cx - 1), x1 = min(gw - 1, cx + 1)
-                var sxp = 0.0, syp = 0.0, szp = 0.0
+                var kept = 0
                 var yy = max(0, cy - 1)
                 let yEnd = min(gh - 1, cy + 1)
                 while yy <= yEnd {
                     var q = Int(cellStart[yy * gw + x0])
                     let e = Int(cellStart[yy * gw + x1 + 1])
                     while q < e {
-                        let j = Int(order[q])
-                        q += 1
-                        let dx = x - px[j], dy = y - py[j], dz = z - pz[j]
+                        let dx = x - gridX[q], dy = y - gridY[q], dz = z - gridZ[q]
                         let d2 = dx * dx + dy * dy + dz * dz
-                        if d2 < rSep2, d2 > 1e-9 {
-                            let d = d2.squareRoot()
-                            let s = (1 - d / rSep) / d
-                            sxp += dx * s; syp += dy * s; szp += dz * s
-                        }
+                        near[kept] = Int32(truncatingIfNeeded: q)
+                        kept &+= (d2 < rSep2 ? 1 : 0) & (d2 > 1e-9 ? 1 : 0)
+                        q += 1
                     }
                     yy += 1
+                }
+                var sxp = 0.0, syp = 0.0, szp = 0.0
+                for k in 0..<kept {
+                    let q = Int(near[k])
+                    let dx = x - gridX[q], dy = y - gridY[q], dz = z - gridZ[q]
+                    let d = (dx * dx + dy * dy + dz * dz).squareRoot()
+                    let s = (1 - d / rSep) / d
+                    sxp += dx * s; syp += dy * s; szp += dz * s
                 }
                 ax += sxp * kSep; ay += syp * kSep; az += szp * kSep
             }
@@ -176,8 +184,8 @@ extension Murmuration {
 
             // Each bird's own restlessness.
             let ph = Double(i) * 3.71
-            ax += (Noise.smooth(t * 0.8 + ph, seed: seedWander) - 0.5) * 30 * unit
-            ay += (Noise.smooth(t * 0.8 + ph + 400, seed: seedWander) - 0.5) * 30 * unit
+            ax += (birdNoise(t * 0.8 + ph, seed: seedWander, 4 * i + 2) - 0.5) * 30 * unit
+            ay += (birdNoise(t * 0.8 + ph + 400, seed: seedWander, 4 * i + 3) - 0.5) * 30 * unit
 
             // Split into along-track (pace) and across-track (turning), and cap each.
             let along = ax * ix + ay * iy + az * iz

@@ -6,7 +6,9 @@ import SwiftUI
 // a progress bar with Cancel, and the saved path with Reveal in Finder. Only the face: the choices and what they make
 // are AmbientKit's (ClipChoices, ClipSize, ClipJob), the helper is ClipStore's. Nothing here opens a
 // system menu, a file panel or a drag: each would draw beneath the show (NoSystemWindowsOverTheShowTests),
-// so the scene is a choice of in-panel buttons and every picker is segmented.
+// so the scene is a choice of in-panel buttons and every picker is segmented. Nor a hover hint, which
+// draws beneath it too (VX-1043): the face already says where a clip goes and that Reveal ends the show,
+// and each control's further words are its accessibility hint.
 
 struct ClipsTab: View {
     @ObservedObject var model: PanelModel
@@ -33,7 +35,7 @@ struct ClipsTab: View {
                         .labelsHidden().pickerStyle(.segmented).fixedSize()
                         TextField("Seconds", value: seconds, format: Self.number)
                             .labelsHidden().textFieldStyle(.roundedBorder).multilineTextAlignment(.trailing).frame(width: 56)
-                            .help("Any length from 1 second to an hour")
+                            .accessibilityHint("Any length from 1 second to an hour")
                         Text("s").foregroundStyle(.secondary)
                     }
                 }
@@ -46,7 +48,7 @@ struct ClipsTab: View {
                         Button("As the show") { clips.choices.speed = nil }
                             .controlSize(.small)
                             .disabled(clips.choices.speed == nil)
-                            .help(clips.choices.speed == nil ? "The clip runs at the show's speed, \(SpeedSteps.label(model.config.speed))."
+                            .accessibilityHint(clips.choices.speed == nil ? "The clip runs at the show's speed, \(SpeedSteps.label(model.config.speed))."
                                                              : "Back to the show's speed, \(SpeedSteps.label(model.config.speed))")
                     }
                 }
@@ -87,16 +89,16 @@ struct ClipsTab: View {
     private var sceneChoice: some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: 6) {
             chip("On screen: \(BrowserRules.title(model.live.now))", chosen: clips.choices.scene == nil,
-                 help: "The scene on screen when you press Save clip") { clips.choices.scene = nil }
+                 hint: "The scene on screen when you press Save clip") { clips.choices.scene = nil }
             ForEach(model.config.playOrder, id: \.self) { name in
                 chip(BrowserRules.title(name), chosen: clips.choices.scene == name,
-                     help: "A clip of \(BrowserRules.title(name))") { clips.choices.scene = name }
+                     hint: "A clip of \(BrowserRules.title(name))") { clips.choices.scene = name }
             }
         }
         .disabled(clips.job.isWriting)
     }
 
-    private func chip(_ title: String, chosen: Bool, help: String, _ action: @escaping () -> Void) -> some View {
+    private func chip(_ title: String, chosen: Bool, hint: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -104,7 +106,7 @@ struct ClipsTab: View {
         .controlSize(.small)
         .tint(chosen ? .accentColor : nil)
         .foregroundStyle(chosen ? Color.primary : Color.secondary)
-        .help(help)
+        .accessibilityHint(hint)
     }
 
     // MARK: Save, progress, the result
@@ -119,12 +121,12 @@ struct ClipsTab: View {
                 Text("\(BrowserRules.title(scene)): \(Int((Double(done) / Double(max(1, total)) * 100).rounded(.down)))%")
                     .monospacedDigit().foregroundStyle(.secondary)
                 Button("Cancel", action: clips.cancel)
-                    .help("Stops writing; nothing is saved")
+                    .accessibilityHint("Stops writing; nothing is saved")
             }
         } else {
             HStack(spacing: 10) {
                 Button("Save clip") { model.saveClip() }
-                    .help("Writes \(ClipChoices.filmText(plan.seconds)) of \(BrowserRules.title(model.clipScene)) to ~/Movies/Ambient")
+                    .accessibilityHint("Writes \(ClipChoices.filmText(plan.seconds)) of \(BrowserRules.title(model.clipScene)) to ~/Movies/Ambient")
                 result
                 Spacer(minLength: 0)
             }
@@ -136,10 +138,9 @@ struct ClipsTab: View {
         case let .saved(path):
             Text("Saved \((path as NSString).abbreviatingWithTildeInPath)")
                 .lineLimit(1).truncationMode(.middle).textSelection(.disabled)
-                .help(path)
             Button("Reveal in Finder (ends the show)", action: clips.reveal)
                 .controlSize(.small)
-                .help("Shows the file in Finder and ends the show")
+                .accessibilityHint("Shows the file in Finder and ends the show")
         case .cancelled:
             Text("Cancelled. Nothing was saved.").foregroundStyle(.secondary)
         case let .failed(reason):

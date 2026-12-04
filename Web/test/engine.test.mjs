@@ -343,3 +343,192 @@ test('keepClear: made with it, read back, nonsense read as none; the city builds
     }
     for (const s of [boxed, plain, twin]) s.destroy();
 });
+
+// VX-1155. Her words (2026-12-02): "whenever I resize the screen, it changes what season i was on." A page rebuilding
+// its picture at a new size asks the live show to `remake` itself (the contract, ambient-engine.d.ts), and the engine
+// decides what carries — Ambient's own rebuild (notes/vx-1152-plan.md, R-A2). The new show first appears where the
+// old one stood: built there, never turned there after (rule 2). A module from before `remake` is asked the only way a
+// page could ask it then — a new show of the same scene at the new size — so on it these fail for the bug's own reason,
+// at their "stood at …" lines. The tolerance: a remade show is built standing at the carried point and is read before
+// any step; a year from a fresh seed is anywhere in it.
+const apart = (a, b) => { const d = Math.abs(a - b) % 1; return Math.min(d, 1 - d); };
+const remakeOf = (show, o) => (typeof show.remake === 'function' ? show.remake(o) : engine.createShow({ scene: show.scene, ...o }));
+const YEAR_SCENES = ['tea-garden', 'bonsai', 'valley', 'high-country', 'city'];
+
+test('a show remade at another size stands where the old one stood in its year, in every season (VX-1155)', () => {
+    engine.seekBudgetMs = 1e9;
+    for (const name of YEAR_SCENES) {
+        const { seasons } = engine.scenes.find((s) => s.name === name);
+        const s = engine.createShow({ scene: name, width: 576, height: 373, seed: 7, fps: 12, dissolveSeconds: 0.5 });
+        s.step(1 / 12);
+        for (const season of seasons) {
+            s.seekYear(season);
+            while (s.seeking) s.step(1 / 12);
+            const stood = s.yearPhase();
+            for (const [width, height] of [[293, 633], [160, 104], [864, 559]]) {
+                const r = remakeOf(s, { width, height, seed: 9 });
+                const p = r.yearPhase();
+                assert.ok(p !== null && apart(p, stood) <= 1e-9, `${name} ${width} × ${height}: stood at ${stood}, remade at ${p}`);
+                assert.equal(r.scene, name);
+                assert.equal(r.seeking, false, `${name}: standing there, not turned there`);
+                assert.equal(r.dissolving, false, `${name}: no dissolve`);
+                assert.deepEqual([r.width, r.height], [width, height]);
+                r.destroy();
+            }
+        }
+        s.destroy();
+    }
+    engine.seekBudgetMs = 6;
+});
+
+test('a remake mid-turn stands where the turn was going; mid-dissolve, on the scene dissolving in, where it stood (VX-1155)', () => {
+    for (const name of YEAR_SCENES) {
+        // a turn under way (one slice a step: still running on unseen), and one dissolving in
+        for (const budget of [0, 1e9]) {
+            engine.seekBudgetMs = budget;
+            const s = engine.createShow({ scene: name, width: 576, height: 373, seed: 3, fps: 12, dissolveSeconds: 3 });
+            s.step(1 / 12);
+            const target = ((Math.floor(s.yearPhase() * 4) + 2.5) / 4) % 1;
+            s.seekYear(target);
+            s.step(1 / 12);
+            s.step(1 / 12);
+            assert.equal(s.seeking, true, `${name}: turning`);
+            const r = remakeOf(s, { width: 293, height: 633, seed: 5 });
+            const p = r.yearPhase();
+            assert.ok(p !== null && apart(p, target) <= 1e-6, `${name}, a turn ${budget ? 'dissolving in' : 'running on'}: turning to ${target}, remade at ${p}`);
+            assert.equal(r.seeking, false, `${name}: nothing left turning`);
+            assert.equal(r.dissolving, false);
+            r.destroy();
+            s.destroy();
+        }
+        engine.seekBudgetMs = 6;
+        // by go (the page's next, previous and strip), and by restart (R: the fresh copy's new point is kept)
+        for (const how of ['go', 'restart']) {
+            const s = engine.createShow({ scene: how === 'go' ? 'koi-color' : name, width: 576, height: 373, seed: 4, fps: 12, dissolveSeconds: 3 });
+            s.step(1 / 12);
+            if (how === 'go') s.go(name); else s.restart();
+            run(s, 6);
+            assert.equal(s.dissolving, true, `${name}: dissolving in by ${how}`);
+            const stood = s.yearPhase();
+            const r = remakeOf(s, { width: 864, height: 559, seed: 6 });
+            const p = r.yearPhase();
+            assert.equal(r.scene, name, `${name}: lands on the scene dissolving in`);
+            assert.ok(p !== null && apart(p, stood) <= 1e-9, `${name} mid-${how}: stood at ${stood}, remade at ${p}`);
+            assert.equal(r.dissolving, false);
+            r.destroy();
+            s.destroy();
+        }
+    }
+});
+
+// Round 1's F1: a season asked while the last turn still dissolves in waits behind it, and a remake in that window
+// stands at the newer ask, where the old show would have gone on to. A module from before the fix remade at the
+// landing turn, so on it this fails at its "remade at" line.
+test('a remake with a season asked while a turn lands stands at the newer ask (VX-1155)', () => {
+    engine.seekBudgetMs = 1e9;
+    for (const name of YEAR_SCENES) {
+        const s = engine.createShow({ scene: name, width: 576, height: 373, seed: 7, fps: 12, dissolveSeconds: 3 });
+        s.step(1 / 12);
+        const first = ((Math.floor(s.yearPhase() * 4) + 2.5) / 4) % 1;
+        const newer = (first + 0.25) % 1;
+        s.seekYear(first);
+        s.step(1 / 12);
+        assert.equal(s.dissolving, true, `${name}: the turned year dissolving in`);
+        s.seekYear(newer);
+        assert.equal(s.seeking, true, `${name}: the newer ask waits behind the landing`);
+        const r = remakeOf(s, { width: 293, height: 633, seed: 15 });
+        const p = r.yearPhase();
+        assert.ok(p !== null && apart(p, newer) <= 1e-6, `${name}: remade at ${p}; the newer ask ${newer}, the landing turn ${first}`);
+        assert.equal(r.seeking, false, `${name}: nothing left turning`);
+        assert.equal(r.dissolving, false);
+        r.destroy();
+        s.destroy();
+    }
+    engine.seekBudgetMs = 6;
+});
+
+// R-A6: the scenes' clock, run ahead at 8×, survives a remake — the hour the koi pond's light follows (it keeps no
+// year, so its picture differs by the hour alone). The remade show is held against a show made fresh at the hour its
+// clock should read (the true clock set there), and against one made at the true hour: like the first, unlike the
+// second. The speed carries too.
+test("a remade show keeps the show's speed and its scenes' clock, run ahead at 8× (VX-1155)", () => {
+    const [W, H, W2, H2] = [160, 104, 192, 124];
+    const dt = 0.5;
+    engine.setClock(UNIX, OFFSET, { frozen: true, twelveHour: true });
+    const a = engine.createShow({ scene: 'koi-color', width: W, height: H, seed: 21, fps: 1 });
+    a.speed = 8;
+    let ahead = 0;
+    for (let i = 0; i < 4200; i++) {
+        a.step(dt);
+        ahead += Math.min(dt * 8, (8 * 2) / 1) - dt; // ShowClock's rule: as far as the scenes went, less the true time
+    }
+    const b = remakeOf(a, { width: W2, height: H2, seed: 33 });
+    a.destroy();
+    engine.setClock(UNIX + ahead, OFFSET, { frozen: true, twelveHour: true });
+    const there = engine.createShow({ scene: 'koi-color', width: W2, height: H2, seed: 33, fps: 1 });
+    there.speed = 8;
+    engine.setClock(UNIX, OFFSET, { frozen: true, twelveHour: true });
+    const here = engine.createShow({ scene: 'koi-color', width: W2, height: H2, seed: 33, fps: 1 });
+    here.speed = 8;
+    for (let i = 0; i < 3; i++) {
+        engine.setClock(UNIX, OFFSET, { frozen: true, twelveHour: true });
+        b.step(dt);
+        here.step(dt);
+        engine.setClock(UNIX + ahead, OFFSET, { frozen: true, twelveHour: true });
+        there.step(dt);
+    }
+    engine.setClock(UNIX, OFFSET, { frozen: true, twelveHour: true });
+    const unlikeThere = differing(b.frame, there.frame), unlikeHere = differing(b.frame, here.frame);
+    assert.ok(differing(here.frame, there.frame) > 0.05, `the hour shows (${(ahead / 3600).toFixed(2)} h ahead)`);
+    assert.ok(unlikeThere < 0.002 && unlikeHere > 0.05,
+        `the remade show's clock: ${(unlikeThere * 100).toFixed(3)}% unlike the hour it should read, ${(unlikeHere * 100).toFixed(1)}% unlike the true hour`);
+    assert.equal(b.speed, 8, 'the speed carries');
+    for (const s of [b, there, here]) s.destroy();
+});
+
+test('the show a remake is asked of is untouched; a refused size leaves it standing; the box is the new one; a destroyed show refuses', () => {
+    const a = engine.createShow({ scene: 'valley', ...SMALL, seed: 5 });
+    const b = engine.createShow({ scene: 'valley', ...SMALL, seed: 5 });
+    a.step(1 / 12);
+    b.step(1 / 12);
+    const box = { x: 4, y: 5, width: 60, height: 20 };
+    const r = a.remake({ width: 160, height: 104, keepClear: box, seed: 2 });
+    assert.deepEqual(r.keepClear, box);
+    const bare = a.remake({ width: 160, height: 104 });
+    assert.equal(bare.keepClear, null, 'none unless given');
+    assert.throws(() => a.remake({ width: 63, height: 200 }), RangeError);
+    assert.throws(() => a.remake({ width: 200, height: 4097 }), RangeError);
+    for (let i = 0; i < 24; i++) {
+        a.step(1 / 12);
+        b.step(1 / 12);
+        assert.equal(hash(a.frame), hash(b.frame), `step ${i + 1}`);
+    }
+    a.destroy();
+    assert.throws(() => a.remake({ width: 160, height: 104 }), Error);
+    for (const s of [b, r, bare]) s.destroy();
+});
+
+// Guards, green before and after: `createShow` gains nothing (R-A2). An option it does not know — `yearPhase`, which
+// was once proposed — changes nothing: without it, or with any value, a show is the seed's own (the same picture).
+test('createShow without a yearPhase, or with a non-number, is the seed\'s own; a scene without a year ignores it', () => {
+    for (const name of ['valley', 'city', 'reef', 'koi-color']) {
+        const frames = [undefined, null, NaN, 'spring'].map((yearPhase) => {
+            const s = engine.createShow({ scene: name, ...SMALL, seed: 11, ...(yearPhase === undefined ? {} : { yearPhase }) });
+            run(s, 3);
+            const h = hash(s.frame);
+            s.destroy();
+            return h;
+        });
+        assert.ok(frames.every((h) => h === frames[0]), `${name}: ${frames.join(' ')}`);
+    }
+    for (const name of ['reef', 'koi-color', 'planets']) {
+        const plain = engine.createShow({ scene: name, ...SMALL, seed: 11 });
+        const asked = engine.createShow({ scene: name, ...SMALL, seed: 11, yearPhase: 0.6 });
+        run(plain, 3);
+        run(asked, 3);
+        assert.equal(hash(asked.frame), hash(plain.frame), `${name}: no year, nothing placed`);
+        assert.equal(asked.yearPhase(), null);
+        plain.destroy();
+        asked.destroy();
+    }
+});

@@ -1,11 +1,11 @@
 import Foundation
 
 // The command road's requests to a running show (notes/vx-1035-plan.md §4.2): `bin/ambient prev`,
-// `scene NAME` and `queue NAME` each write ONE line to `ambient.ask` beside the state file
-// (`~/.variorum/ambient.ask`, under whatever HOME the state file uses), atomically (a temporary file
-// moved into place). The show polls for it where it polls the stage claim, four times a second, takes it
-// (moves it aside, reads it, removes it — so a request written while it reads is the next poll's, never
-// lost) and does what it says; a request it cannot read, or a scene no one has, is logged and dropped.
+// `scene NAME` and `queue NAME` each write ONE line to `ambient.ask` beside the state file of the show
+// they found, in Ambient's home (AmbientHome), atomically (a temporary file moved into place). The show
+// polls for it where it polls the stage claim, four times a second, takes it (moves it aside, reads it,
+// removes it — so a request written while it reads is the next poll's, never lost) and does what it says;
+// a request it cannot read, or a scene no one has, is logged and dropped.
 // A request left from before the show came up is removed unread: it was not meant for this show.
 // (`bin/ambient next` stays SIGUSR1.) The parsing is this pure rule.
 

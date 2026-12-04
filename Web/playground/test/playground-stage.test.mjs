@@ -504,3 +504,88 @@ test('cheap: a still box is read at most twice a second while playing, never whi
   assert.equal(host.rectReads, 0, 'destroyed: nothing');
   assert.equal(clock.timers.length, 0, 'no timer left behind');
 });
+
+// VX-1155. Her words (2026-12-02): "whenever I resize the screen, it changes what season i was on." A refit that
+// remade the show (build → engine.createShow at the new size) carried the speed and nothing else, so the new show
+// stood wherever a fresh one stands in its year. A refit carries the year: the new show's first frame stands where
+// the old show stood — and while a turn of the year is under way, where the year is turning to. The tolerance: a
+// build steps the new show once (1/fps of real time) before its first frame, 1/(30 · 120) ≈ 2.8e-4 of the
+// stand-in's 120-second year at 1×; a year from a fresh seed is anywhere in it.
+/** The old show's phase at the moment the stage makes the new one (it is still alive then), however it makes it:
+ *  by remaking the live show, or — the page before VX-1155 — by asking the engine for a new one. */
+function watchRebuilds(stage, engine, seen) {
+  const watch = (show) => {
+    if (show && typeof show.remake === 'function') {
+      const remake = show.remake;
+      show.remake = (o) => { seen.remakes++; seen.at = show.yearPhase(); return watch(remake.call(show, o)); };
+    }
+    return show;
+  };
+  const create = engine.createShow;
+  engine.createShow = (o) => { seen.creates++; seen.at = stage.show?.yearPhase() ?? null; return watch(create.call(engine, o)); };
+  watch(stage.show);
+}
+
+test('a refit that remakes the show keeps its place in its year, in every season and mid-turn (VX-1155)', () => {
+  const apart = (a, b) => { const d = Math.abs(a - b) % 1; return Math.min(d, 1 - d); };
+  const TOLERANCE = 1e-3;
+  const boxes = [{ width: 1720, height: 430 }, { width: 390, height: 844 }, { width: 1440, height: 900 }];
+  for (const scene of ['tea-garden', 'valley', 'high-country', 'city', 'bonsai']) {
+    let made = null;
+    let after = null;
+    made = makeStage({ scene, onRefit: () => { after = made.stage.show.yearPhase(); } });
+    const { stage, host, engine } = made;
+    const seen = { at: null, remakes: 0, creates: 0 };
+    watchRebuilds(stage, engine, seen);
+    let k = 0;
+    const resize = () => {
+      const b = boxes[k++ % boxes.length];
+      host.rect = { left: 0, top: 0, ...b };
+      after = null;
+      seen.at = null;
+      const old = stage.show;
+      sendResizeEvents();
+      advance(400);
+      assert.notEqual(stage.show, old, `${scene}: remade at ${b.width} × ${b.height}`);
+    };
+    for (let season = 0; season < 4; season++) {
+      const target = (season + 0.5) / 4;
+      stage.show.seekYear(target);
+      advance(2500); // the turn lands and its dissolve is over
+      assert.equal(stage.show.seeking, false, `${scene}: the turn to ${target} has landed`);
+      for (let twice = 0; twice < 2; twice++) {
+        resize();
+        const at = seen.at;
+        assert.ok(at !== null && after !== null, `${scene}: a year before and after`);
+        assert.ok(apart(at, after) <= TOLERANCE, `${scene}, season ${season}, resize ${twice + 1}: stood at ${at}, remade at ${after}`);
+      }
+    }
+    // mid-turn: the year carried is the one being turned to
+    const turningTo = (Math.floor((stage.show.yearPhase() ?? 0) * 4) + 2.5) / 4 % 1;
+    stage.show.seekYear(turningTo);
+    advance(50);
+    assert.equal(stage.show.seeking, true, `${scene}: turning`);
+    resize();
+    assert.ok(after !== null && apart(turningTo, after) <= TOLERANCE, `${scene}: remade mid-turn at ${after}, the year turning to ${turningTo}`);
+    stage.destroy();
+  }
+});
+
+// VX-1155 (R-A2): what survives a rebuild is decided in one place, the engine's remake, and the page learns nothing of
+// years: a show made in place of a live one is that show remade; the engine is asked for a new show only when there is
+// none. (The page used to ask for a new one at every refit, and carry the speed itself.)
+test('a refit asks the live show to remake itself; the engine makes a new show only when there is none (VX-1155)', () => {
+  const { stage, host, engine } = makeStage({ scene: 'valley' });
+  const seen = { at: null, remakes: 0, creates: 0 };
+  watchRebuilds(stage, engine, seen);
+  stage.show.speed = 8;
+  for (const b of [{ width: 1720, height: 430 }, { width: 390, height: 844 }]) {
+    host.rect = { left: 0, top: 0, ...b };
+    sendResizeEvents();
+    advance(400);
+  }
+  assert.equal(seen.creates, 0, 'never a new show in place of a live one');
+  assert.equal(seen.remakes, 2, 'the live show remade at each refit');
+  assert.equal(stage.show.speed, 8, 'the speed carried by the remake');
+  stage.destroy();
+});

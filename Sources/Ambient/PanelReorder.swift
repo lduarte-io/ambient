@@ -9,7 +9,8 @@ import SwiftUI
 //   - the ≡ handle: pressed and moved, the row lifts and follows the pointer while the others open the
 //     gap (RowLift); let go inside the list it lands there, Esc or letting go outside puts it back (and
 //     after Esc nothing more lifts or lands until the button goes down again — HandlePress, VX-1042);
-//     held near the list's top or bottom edge the list scrolls under it;
+//     held near the list's top or bottom edge the list scrolls under it. The press is followed by AppKit
+//     itself, keys included (RowHandle.swift);
 //   - the row's menu (its "…" button, or a right-click on the row): Move to top, up, down, to bottom —
 //     drawn inside the panel, since a system menu opens at layer 101, beneath the show;
 //   - ⌥↑ and ⌥↓ on the selected row.
@@ -36,7 +37,8 @@ extension PanelModel {
     }
 
     /// The handle's drag moved (the pointer's travel since the press, and where it is): the first move
-    /// lifts the row, every move carries it — unless Esc has held this press (HandlePress).
+    /// lifts the row, every move carries it — unless Esc has held this press (HandlePress). A lift is
+    /// logged as it begins, so a live look can see the press it follows.
     func handleMoved(_ name: String, travel: Double, pointer: CGPoint) {
         guard canReorder, !press.heldBack else { return }
         let fresh = press.lift == nil
@@ -49,9 +51,19 @@ extension PanelModel {
         if lifted {
             selected = name
             menuRow = nil
+            captions.lifted(name) // its own open caption folds: a lift travels at the list's pitch
             startAutoScroll()
+            onLift(name)
         }
         liftPointerY = pointer.y
+    }
+
+    /// A key went down while the handle's button was held (RowHandle reads it from the app's queue, then
+    /// hands it on to the panel's own key handling). Logged with its code while the press has lifted
+    /// (`HandleTracking.logsKey`), so a live look can tell "the key never came" from "the key came and the
+    /// row moved anyway".
+    func keyDownDuringPress(_ keyCode: UInt16) {
+        if HandleTracking.logsKey(during: press) { onPressKey(keyCode) }
     }
 
     /// Let go: inside the list the row lands where the gap is (her order, saved and logged by the host);
@@ -82,11 +94,10 @@ extension PanelModel {
         onPutBack(name)
     }
 
-    /// The handle's gesture is over. A release that never reached us (the system cancelled the gesture)
-    /// puts the row back; asked a beat later, so a release on its way is never mistaken for one lost. A
-    /// hold Esc set stays with the press: a gesture that ends and begins again inside the one press
-    /// lifts nothing (VX-1042).
-    func handleGestureGone() {
+    /// The handle's press ended without a release it could place (the panel closed under it, or its Scenes
+    /// tab went, or the release came with no point in the panel to read — RowHandle): a row still lifted
+    /// goes back, and nothing lands. A hold Esc set stays with the press (VX-1042).
+    func handlePressLost() {
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.press.lift != nil else { return }
@@ -160,7 +171,7 @@ extension PanelModel {
         guard new != config else { return }
         withAnimation(.easeOut(duration: 0.18)) { config = new }
         if let i = rows.firstIndex(of: name),
-           let y = BrowserRules.scrollToShow(row: i, rowHeight: rowHeight, scroll: scroll.offset,
+           let y = BrowserRules.scrollToShow(row: i, pitch: pitch, scroll: scroll.offset,
                                              viewport: scroll.viewport, content: scroll.content) {
             withAnimation(.easeOut(duration: 0.18)) { scrollPosition.scrollTo(y: y) }
         }
@@ -172,11 +183,12 @@ extension PanelModel {
     }
 
     /// A mouse-down at a point of the panel (top-left coordinates), as `BrowserRules.panelClick` reads it
-    /// from the tab, the chip and the list as it stands: the left button's passes, the right button's
-    /// opens its row's menu on a row of the Scenes tab under All and is swallowed everywhere else.
+    /// from the tab, the chip and the list as it is drawn (an open caption's row taller): the left button's
+    /// passes, the right button's opens its row's menu on a row of the Scenes tab under All and is
+    /// swallowed everywhere else.
     func click(atPanelPoint p: CGPoint, rightButton: Bool) -> BrowserRules.PanelClick {
         BrowserRules.panelClick(rightButton: rightButton, at: p, onScenesTab: tab == .scenes, group: filter,
-                                listFrame: listFrame, scroll: scroll.offset, rowHeight: rowHeight, count: rows.count)
+                                listFrame: listFrame, scroll: scroll.offset, pitch: pitch, count: rows.count)
     }
 
     /// A right-click's row (its index under All): that row's menu.

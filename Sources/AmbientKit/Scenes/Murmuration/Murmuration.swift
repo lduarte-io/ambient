@@ -51,6 +51,9 @@ public final class Murmuration: AmbientScene {
     var time = 0.0
 
     let sky: DuskSky
+    /// The scene time the sky was last worked out for. Its state is a pure function of the time and only
+    /// drawing reads it, so it is worked out when a frame is drawn, not at every step.
+    var skyAt = 0.0
     var wires: Wires
     let flock: Flock
     var hawk = Hawk()
@@ -213,7 +216,6 @@ public final class Murmuration: AmbientScene {
         guard dt > 0, dt.isFinite else { return }
         time += dt
         moodTime += dt
-        sky.update(time: time)
         wires.update(dt: dt, time: time)
         updateMood(dt)
         flyGuide(dt, at: time)
@@ -531,14 +533,35 @@ public final class Murmuration: AmbientScene {
                          splitLag: split * (1.2 + 0.4 * length))
     }
 
+    /// `Noise.smooth(x, seed:)` for one of a bird's own noises (`slot`: four a bird), the same value: the
+    /// lattice's two hashed values are kept from the last call and hashed again only when `x` has moved
+    /// into another lattice cell (each of these drifts slowly, so that is seldom). The cache is keyed by the
+    /// slot and the cell alone, so a slot is bound to one seed for the flock's life: each call site passes
+    /// the same seed for its slots every time (`seedWander` or an offset of it, a `let`), slots 4i and
+    /// 4i+1 here and 4i+2 and 4i+3 in Flight.swift. A call that reused a slot with another seed would read
+    /// the first seed's values.
+    @inline(__always)
+    func birdNoise(_ x: Double, seed: UInt64, _ slot: Int) -> Double {
+        let f = flock
+        let xf = x.rounded(.down)
+        let i = Int64(xf)
+        if f.noiseAt[slot] != i {
+            f.noiseAt[slot] = i
+            f.noiseLo[slot] = Noise.hash(i, 0, seed)
+            f.noiseHi[slot] = Noise.hash(i + 1, 0, seed)
+        }
+        let a = f.noiseLo[slot], b = f.noiseHi[slot]
+        return a + (b - a) * Noise.fade(x - xf)
+    }
+
     /// Bird `i`'s place in the body, and how fast the body is moving there.
     @inline(__always)
     func target(for i: Int, shape: BodyShape) -> (x: Double, y: Double, z: Double, vx: Double, vy: Double, vz: Double) {
         let f = flock
         // Birds drift slowly up and down the body and across it, so the flock is always re-shuffling.
         let ph = Double(i) * 1.618
-        let lam = clamp(f.lag[i] + 0.16 * (Noise.smooth(time * 0.09 + ph, seed: seedWander &+ 1) - 0.5), 0, 1)
-        let u = f.across[i] + 0.5 * (Noise.smooth(time * 0.13 + ph + 300, seed: seedWander &+ 2) - 0.5)
+        let lam = clamp(f.lag[i] + 0.16 * (birdNoise(time * 0.09 + ph, seed: seedWander &+ 1, 4 * i) - 0.5), 0, 1)
+        let u = f.across[i] + 0.5 * (birdNoise(time * 0.13 + ph + 300, seed: seedWander &+ 2, 4 * i + 1) - 0.5)
         // A blunt head, a full middle, a tail that tapers.
         let profile = pow(sin(.pi * (0.1 + 0.86 * pow(lam, 0.8))), 0.6)
         let s = guide.sample(lag: lam * shape.length + (f.group[i] == 1 ? shape.splitLag : 0))

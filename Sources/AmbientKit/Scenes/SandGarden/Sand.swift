@@ -11,7 +11,9 @@ import Foundation
 // ring travel round. Bare sand is a sparse stipple whose grains keep changing places, and a soft pool of
 // brighter light wanders across it all (so nothing bright sits in one place: the burn-in rule). The
 // result is cached; every row is re-shaded about once a second, scattered, plus whatever the rake just
-// touched.
+// touched. The once-a-second refresh ages the grooves at once but puts the row's shading off until a
+// frame is drawn or something else is shaded in the row: at speed a row is refreshed several times
+// between frames, and only its last shading could ever be seen.
 
 extension SandGarden {
     /// What a shading pass needs to know about the moment.
@@ -117,8 +119,17 @@ extension SandGarden {
         let amp: UnsafeMutablePointer<Float>
         let nx: UnsafeMutablePointer<Float>
         let ny: UnsafeMutablePointer<Float>
-        /// The cached picture: exact 0 or 1 per pixel.
+        /// The cached picture: exact 0 or 1 per pixel — once every row owed a shading is settled.
         let shade: UnsafeMutablePointer<Float>
+        /// Per row: whether the slow refresh still owes it its shading (`settle` works it out), and the
+        /// moment it was asked for — the light and the time.
+        private let owed: UnsafeMutablePointer<Bool>
+        private let owedShading: UnsafeMutablePointer<Shading>
+        private let owedTime: UnsafeMutablePointer<Double>
+        /// Per pixel of an owed row, as that refresh found it: the grooves' depth before it aged them, and
+        /// whether a stone's shadow fell there.
+        private let owedAmp: UnsafeMutablePointer<Float>
+        private let owedShadow: UnsafeMutablePointer<Bool>
         /// One row of scratch: how much light the stones leave each pixel.
         private let shadow: UnsafeMutablePointer<Float>
         /// Across one groove (256 steps): how far (in pixels) the line of light on the flank facing +n
@@ -146,6 +157,11 @@ extension SandGarden {
                 return p
             }
             phase = floats(n); amp = floats(n); nx = floats(n); ny = floats(n); shade = floats(n)
+            owedAmp = floats(n)
+            owedShadow = .allocate(capacity: n); owedShadow.initialize(repeating: false, count: n)
+            owed = .allocate(capacity: height); owed.initialize(repeating: false, count: height)
+            owedShading = .allocate(capacity: height); owedShading.initialize(repeating: Shading(), count: height)
+            owedTime = .allocate(capacity: height); owedTime.initialize(repeating: 0, count: height)
             shadow = floats(width, 1)
             linePos = floats(256); lineNeg = floats(256); shadePos = floats(256); shadeNeg = floats(256)
             /// The distance from `d` to `c` around one pitch.
@@ -173,7 +189,8 @@ extension SandGarden {
         }
 
         deinit {
-            for p in [phase, amp, nx, ny, shade, shadow, linePos, lineNeg, shadePos, shadeNeg, blue, tile] { p.deallocate() }
+            for p in [phase, amp, nx, ny, shade, owedAmp, shadow, linePos, lineNeg, shadePos, shadeNeg, blue, tile] { p.deallocate() }
+            owedShadow.deallocate(); owed.deallocate(); owedShading.deallocate(); owedTime.deallocate()
         }
 
         /// How strongly the wandering pool of light falls here, about 0.62 … 1.
@@ -205,11 +222,57 @@ extension SandGarden {
             return 1 - 0.62 * t * t * (3 - 2 * t)
         }
 
-        /// Shade pixels `x0...x1` of row `y` into the cache. `soften` > 0 also ages the grooves a step
-        /// (only the scattered full-row refresh passes it, so every pixel ages at one rate).
-        func shadeRow(_ y: Int, _ x0: Int, _ x1: Int, _ s: Shading, _ stones: [Stone], time: Double, soften: Float = 0) {
+        /// Shade pixels `x0...x1` of row `y` into the cache now. A shading the slow refresh still owes the
+        /// row is worked out first, so the rest of the row shows what it would have.
+        func shadeRow(_ y: Int, _ x0: Int, _ x1: Int, _ s: Shading, _ stones: [Stone], time: Double) {
             guard y >= 0, y < height, x0 <= x1 else { return }
+            settle(y)
             let x0 = max(0, x0), x1 = min(width - 1, x1)
+            castShadows(y, x0, x1, s, stones)
+            paint(y, x0, x1, s, time: time, amp: amp + y * width)
+        }
+
+        /// The slow refresh of row `y`: its grooves age a step now (`soften`; every pixel ages at one
+        /// rate), and its shading — the whole row, in this light, from the depths before this step — is
+        /// owed until a frame or another shading reads the row (`settle`). Refreshed again first, the row
+        /// is never worked out for the earlier refresh: nothing could have shown it. Every write to a
+        /// row's fields is followed by a shading of the pixels written (`shadeRect`), which settles the
+        /// row first, so an owed shading is worked out from the fields it was asked for.
+        func refresh(_ y: Int, _ s: Shading, _ stones: [Stone], time: Double, soften: Float) {
+            guard y >= 0, y < height else { return }
+            let row = y * width
+            castShadows(y, 0, width - 1, s, stones)
+            for x in 0..<width { owedShadow[row + x] = shadow[x] != 1 }
+            (owedAmp + row).update(from: amp + row, count: width)
+            let by = (y & 63) << 6
+            let floor = Sand.floor
+            for x in 0..<width {
+                let i = row + x
+                let a = amp[i]
+                if a >= 0, soften > 0, a > floor { amp[i] = a - (a - floor) * soften * (0.5 + blue[by | (x & 63)]) }
+            }
+            owed[y] = true
+            owedShading[y] = s
+            owedTime[y] = time
+        }
+
+        /// Works out the shading row `y` is owed, if any.
+        func settle(_ y: Int) {
+            guard owed[y] else { return }
+            owed[y] = false
+            let row = y * width
+            for x in 0..<width { shadow[x] = owedShadow[row + x] ? 0.1 : 1 }
+            paint(y, 0, width - 1, owedShading[y], time: owedTime[y], amp: owedAmp + row)
+        }
+
+        /// Works out every shading owed: the cache is then the picture.
+        func settleAll() {
+            for y in 0..<height where owed[y] { settle(y) }
+        }
+
+        /// The stones' light on pixels `x0...x1` of row `y`, into the scratch row `shadow`: 1, or 0.1
+        /// where a shadow falls.
+        private func castShadows(_ y: Int, _ x0: Int, _ x1: Int, _ s: Shading, _ stones: [Stone]) {
             for x in x0...x1 { shadow[x] = 1 }
             // The stones' shadows: the silhouette slid away from the light, and its narrower crown slid
             // twice as far.
@@ -226,14 +289,20 @@ extension SandGarden {
                     shadow[x] = 0.1
                 }
             }
+        }
+
+        /// Shades pixels `x0...x1` of row `y` from the depths `amp` (the row's own, or as they were when
+        /// an owed refresh was asked for) under the stones' light in `shadow`.
+        private func paint(_ y: Int, _ x0: Int, _ x1: Int, _ s: Shading, time: Double,
+                           amp ampRow: UnsafeMutablePointer<Float>) {
             let row = y * width
             let by = (y & 63) << 6
             let tileRow = (y >> 6) * tilesX
-            let base = Sand.base, floor = Sand.floor, glance = Sand.glance
+            let base = Sand.base, glance = Sand.glance
             let cloudy = s.gloom > 0
             for x in x0...x1 {
                 let i = row + x
-                let a = amp[i]
+                let a = ampRow[x]
                 let b = blue[by | (x & 63)]
                 var v: Float
                 if a >= 0 {
@@ -250,7 +319,6 @@ extension SandGarden {
                     v = base * (1 - dark * min(1, a * (0.35 + 0.9 * af)))
                         + line * min(1, a * (glance + (1 - glance) * af) * 1.12)
                     v *= shadow[x]
-                    if soften > 0, a > floor { amp[i] = a - (a - floor) * soften * (0.5 + b) }
                 } else {
                     // A stone: its baked normal (times albedo), lit where it turns toward the moon, and
                     // on its far side only a little sky.

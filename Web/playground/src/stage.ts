@@ -11,8 +11,10 @@
 //   elapsed time (./ticker.ts) and painting its frame with putImageData. It runs
 //   only while it is wanted, the tab is visible and the box is on screen
 //   (IntersectionObserver); a ClientRouter swap (astro:before-swap) destroys it.
-// - Resizing the box (debounced) rebuilds the show at the new size, same scene,
-//   same speed, swapping in one task so nothing flashes. Until then the old
+// - Resizing the box (debounced) rebuilds the show at the new size: the live
+//   show remade (`remake`, VX-1155), so the same scene at its place in its year
+//   and its hour, at the same speed, swapping in one task so nothing flashes and
+//   no picture of another season shows. Until then the old
 //   picture is stretched to cover the box at once (./fit.ts coverScale), so no
 //   strip of the box is ever left showing what is under the canvas. And the
 //   stage does not rely on being told: while it plays it reads its box twice a
@@ -293,16 +295,18 @@ export class Stage {
     this.checkTimer = window.setTimeout(this.check, CHECK_MS);
   };
 
-  /** Make (or remake) the show at the box's size and put its first frame up, in one task. */
+  /** Make (or remake) the show at the box's size and put its first frame up, in one task. A show made in place
+   *  of a live one is that show remade (`remake`): the engine decides what carries — the scene, its place in its
+   *  year, its hour, the speed, the scenes' clock (VX-1155) — and the page knows nothing of years. */
   private build(scene: string, known?: Box) {
     const box = this.o.fixed ? null : (known ?? this.hostBox());
     const fit = this.measure(box);
     const old = this.show;
-    const speed = old?.speed ?? 1;
     // the box for THIS fit: a show remade at a new size is made with the new size's box
     const keepClear = this.o.keepClear?.(fit, stageBox(box)) ?? null;
-    const show = this.engine.createShow({ scene, width: fit.width, height: fit.height, fps: this.o.fps, keepClear });
-    show.speed = speed;
+    const show = old
+      ? old.remake({ width: fit.width, height: fit.height, keepClear })
+      : this.engine.createShow({ scene, width: fit.width, height: fit.height, fps: this.o.fps, keepClear });
     show.step(1 / this.o.fps);
     try {
       old?.destroy();

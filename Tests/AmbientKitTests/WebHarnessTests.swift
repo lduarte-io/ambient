@@ -139,7 +139,7 @@ enum WebHarness {
 }
 
 @Suite struct WebHarnessTests {
-    @Test func webHarnessDump() throws {
+    @Test(.sharedEnvironment) func webHarnessDump() throws {
         let env = ProcessInfo.processInfo.environment
         guard let specPath = env["AMBIENT_WEB_DUMP"], let outPath = env["AMBIENT_WEB_OUT"] else { return }
         let spec = try JSONDecoder().decode(WebHarness.Spec.self, from: Data(contentsOf: URL(fileURLWithPath: specPath)))

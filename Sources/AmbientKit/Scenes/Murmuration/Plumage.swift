@@ -13,6 +13,10 @@ import Foundation
 
 extension Murmuration {
     public func draw(into canvas: Canvas) {
+        if skyAt != time {
+            sky.update(time: time)
+            skyAt = time
+        }
         sky.draw(into: canvas)
         // The rims first, then the light, so no rim ever cuts into another thing's light.
         wires.draw(into: canvas, rim: true)

@@ -3,8 +3,8 @@ import Foundation
 // STATUS (VX-1035, N6 — keep this current in every commit, so a fresh agent can adopt the branch cold)
 // DESIGN  The murmuration in colour over a wetland whose day passes in 20 minutes (`dayLength`), a pure
 //         function of accumulated dt (`clock`). THE FLOCK IS THE 1-BIT SCENE'S: `sim` is a whole
-//         `Murmuration` built from the same seed, stepped by `stepFlock` (its own `update`, call for call,
-//         less the 1-bit sky's repaint). Nothing in Scenes/Murmuration is edited; copied: the hawk's
+//         `Murmuration` built from the same seed, stepped by `stepFlock` (its own `update`, which leaves
+//         the 1-bit sky to that scene's drawing). Nothing in Scenes/Murmuration is edited for this scene; copied: the hawk's
 //         outline and Plumage's per-bird pixel rules (StarlingsFlock.swift, repainted in colour). This
 //         scene only (a) directs the sim's mood by the hour through `sim.moodLeft` (`direct`), and
 //         (b) paints: birds over the sky, their mirror in the water, the peregrine at the pointer.
@@ -200,26 +200,11 @@ public final class Starlings: AmbientScene {
         stepFlock(dt)
     }
 
-    /// One step of the 1-bit scene's own simulation: its `update(dt:)`, call for call, but for the
-    /// repaint of its 1-bit sky, which this scene never shows (it is a large share of that scene's
-    /// update, and at 16x the update runs twenty times a frame). The pin
-    /// `theFlockFliesAsTheOneBitScenesDoes` holds this, bird for bird, to a bare `Murmuration` stepped
-    /// by its own `update`: if that ever changes, the pin goes red here.
+    /// One step of the 1-bit scene's own simulation: its `update(dt:)` (which leaves that scene's 1-bit
+    /// sky, never shown here, to its drawing). The pin `theFlockFliesAsTheOneBitScenesDoes` holds this,
+    /// bird for bird, to a bare `Murmuration` stepped by its own `update`.
     func stepFlock(_ dt: Double) {
-        guard dt > 0, dt.isFinite else { return }
-        let m = sim
-        m.time += dt
-        m.moodTime += dt
-        m.wires.update(dt: dt, time: m.time)
-        m.updateMood(dt)
-        m.flyGuide(dt, at: m.time)
-        m.hawk.update(dt: dt, unit: m.unit, bounds: Vec2(m.w, m.h), quarry: m.centre)
-        m.sinceSteer += dt
-        if m.sinceSteer >= 0.04 {
-            m.steer(min(m.sinceSteer, 0.2))
-            m.sinceSteer = 0
-        }
-        m.integrate(dt)
+        sim.update(dt: dt)
     }
 
     /// Whether the hour wants the flock in the air: from the dawn eruption until the parties have gone,

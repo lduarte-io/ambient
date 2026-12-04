@@ -143,7 +143,7 @@ public enum BrowserRules {
     }
 
     /// What a key-down in the panel means before `KeyRule.pane` hears it. While a row is lifted, Esc puts
-    /// it back and every other key waits (no tab change, no close, mid-gesture); while a row's menu is
+    /// it back and every other key waits (no tab change, no close, mid-press); while a row's menu is
     /// open, Esc closes the menu, not the panel; ⌥↑ and ⌥↓ move the selected row (held, they repeat) —
     /// unless she is typing in a field, where they are the field's. Anything else is `KeyRule.pane`'s.
     public enum PanelKeyAct: Equatable, Sendable { case cancelLift, swallow, closeMenu, moveRow(RowMove), pass }
@@ -181,24 +181,30 @@ public enum BrowserRules {
         return y.isFinite ? min(max(0, y), most) : 0
     }
 
-    /// The scroll that brings the row at `index` wholly into view, or nil when it already is (a row moved
-    /// by the menu or the keys stays where she can see it).
-    public static func scrollToShow(row index: Int, rowHeight: Double, scroll: Double, viewport: Double, content: Double) -> Double? {
-        guard index >= 0, rowHeight > 0, viewport > 0 else { return nil }
-        let top = Double(index) * rowHeight, bottom = top + rowHeight
+    /// The scroll that brings the row at `index` wholly into view, or nil when it already is, in the list
+    /// read at its pitch alone (no caption open): the form the pins in `BrowserRuleTests` read. The app
+    /// reads the list as drawn (the form below).
+    static func scrollToShow(row index: Int, rowHeight: Double, scroll: Double, viewport: Double, content: Double) -> Double? {
+        scrollToShow(row: index, pitch: ListPitch(rowHeight: rowHeight), scroll: scroll, viewport: viewport, content: content)
+    }
+
+    /// The same, in the list as it is drawn (an open caption's row taller: `ListPitch`): a row moved by the
+    /// menu or the keys stays where she can see it.
+    public static func scrollToShow(row index: Int, pitch: ListPitch, scroll: Double, viewport: Double, content: Double) -> Double? {
+        guard index >= 0, pitch.rowHeight > 0, viewport > 0 else { return nil }
+        let top = pitch.top(ofRow: index), bottom = top + pitch.height(ofRow: index)
         let want: Double
         if top < scroll { want = top } else if bottom > scroll + viewport { want = bottom - viewport } else { return nil }
         let y = clampedScroll(want, content: content, viewport: viewport)
         return y == scroll ? nil : y
     }
 
-    /// The row under a point `y` points below the list's top edge, the list scrolled `scroll` points (a
-    /// right-click opens that row's menu); nil past the last row.
-    public static func rowIndex(atY y: Double, scroll: Double, rowHeight: Double, count: Int) -> Int? {
-        guard y.isFinite, scroll.isFinite, rowHeight > 0, y >= 0 else { return nil }
-        let at = ((y + scroll) / rowHeight).rounded(.down)
-        guard at >= 0, at < Double(count) else { return nil }
-        return Int(at)
+    /// The row under a point `y` points below the list's top edge, the list scrolled `scroll` points, nil
+    /// past the last row, in the list read at its pitch alone (no caption open): the form the pins in
+    /// `BrowserRuleTests` read. A right-click's row is read in the list as drawn (`ListPitch.row`, through
+    /// `panelClick`'s pitch form).
+    static func rowIndex(atY y: Double, scroll: Double, rowHeight: Double, count: Int) -> Int? {
+        ListPitch(rowHeight: rowHeight).row(atY: y, scroll: scroll, count: count)
     }
 
     /// What a mouse-down in the panel is, before AppKit hears it (ladder round 1, m2). The left button's
@@ -209,11 +215,21 @@ public enum BrowserRules {
     /// 101, beneath the show. `point` and `listFrame` are in the panel's top-left coordinates.
     public enum PanelClick: Equatable, Sendable { case pass, openRowMenu(Int), swallow }
 
+    /// A mouse-down in the list read at its pitch alone (no caption open): the form the pins in
+    /// `BrowserRuleTests` read. The app reads the list as drawn (the form below).
+    static func panelClick(rightButton: Bool, at point: CGPoint, onScenesTab: Bool, group: SceneGroup?,
+                           listFrame: CGRect, scroll: Double, rowHeight: Double, count: Int) -> PanelClick {
+        panelClick(rightButton: rightButton, at: point, onScenesTab: onScenesTab, group: group, listFrame: listFrame,
+                   scroll: scroll, pitch: ListPitch(rowHeight: rowHeight), count: count)
+    }
+
+    /// The same, in the list as it is drawn (an open caption's row taller: `ListPitch`), so a right-click
+    /// below an open caption opens the menu of the row under the pointer.
     public static func panelClick(rightButton: Bool, at point: CGPoint, onScenesTab: Bool, group: SceneGroup?,
-                                  listFrame: CGRect, scroll: Double, rowHeight: Double, count: Int) -> PanelClick {
+                                  listFrame: CGRect, scroll: Double, pitch: ListPitch, count: Int) -> PanelClick {
         guard rightButton else { return .pass }
         guard onScenesTab, canReorder(group: group), listFrame.contains(point),
-              let row = rowIndex(atY: point.y - listFrame.minY, scroll: scroll, rowHeight: rowHeight, count: count)
+              let row = pitch.row(atY: point.y - listFrame.minY, scroll: scroll, count: count)
         else { return .swallow }
         return .openRowMenu(row)
     }
@@ -327,5 +343,17 @@ public enum BrowserRules {
     /// The scene's group (nil when it is not registered).
     public static func group(_ name: String) -> SceneGroup? {
         SceneRegistry.type(named: name)?.group
+    }
+
+    /// The scene's one-line summary, as its type gives it ("" when it is not registered).
+    public static func summary(_ name: String) -> String {
+        SceneRegistry.type(named: name)?.summary ?? ""
+    }
+
+    /// The quiet line under a row's title (VX-1043): its group, then its summary — "Seasons · A year in a
+    /// valley: …" — so what a scene is, and what a click does in it, is on the face (a hover hint is never
+    /// seen over the show). Either part alone where the other is missing.
+    public static func caption(_ name: String) -> String {
+        [group(name)?.title ?? "", summary(name)].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }

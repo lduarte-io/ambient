@@ -20,7 +20,9 @@ point your agent at `bin/ambient`, and give it the block at the end of this page
 
 ## The command road
 
-Each command but `list` and `log` prints one line on stdout that says what happened.
+Each command but `list` and `log` prints one line on stdout that says what happened; so does a usage
+error (exit 2), which names the command and what was wrong — but an unknown command, which prints its one
+line and then the whole usage (exit 2). `bin/ambient help` prints the whole usage (exit 0).
 
 | command | what it does | exit |
 |---|---|---|
@@ -36,30 +38,31 @@ Each command but `list` and `log` prints one line on stdout that says what happe
 
 `next`, `prev`, `scene` and `queue` with no show up change nothing and say so (`AMBIENT OFF — …`), exit 0.
 
-`on` takes `--scene NAME` (open on that scene), `--stay` (keep every scene until asked to move on) and
-`--min-idle S`, the idle gate: `on` refuses while the Mac's input has been idle for less than `S` seconds
+`on` takes `--scene NAME` (open on that scene), `--stay` (keep every scene until asked to move on),
+`--stage-dir DIR` (a lock of your own, under "Claims" below) and `--min-idle S`, the idle gate: `on` refuses while the Mac's input has been idle for less than `S` seconds
 (default 120), checked before the launch and again just before it. The idle time is the system's own
 count of seconds since the last keystroke, click or pointer move, read and nothing more. A refusal is one
 line naming why (`AMBIENT REFUSED — someone is using the Mac (HID idle 31 s < 120 s)`); it is the normal
 answer when someone is there, not an error to retry in a loop.
 
-Which app `on` runs: `/Applications/Ambient.app` when `bin/ambient install` put one there, else the repo's
+Which app `on` runs: `/Applications/Ambient.app` when one is there (the download, or `bin/ambient install`), else the repo's
 own build, `.build/Ambient.app`, built first. The first `on` in a fresh clone therefore builds the
 package, which takes a few minutes; `bin/ambient build` does that ahead of time. The show is launched
 through LaunchServices, so it outlives the shell that started it.
 
-One known gap: macOS decides whether an app may come to the front. When `on` runs from a terminal that is
-itself in front, the show comes up; from a background shell (ssh, a detached tmux session) the system may
-decline, and `on` then refuses with `activation was declined` (exit 1). It is recorded, not yet
-reproduced: `notes/vx-531-activation.md`.
+macOS decides whether an app may come to the front. Should the system decline, `on` refuses with
+`activation was declined` (exit 1), and the show's log has a `DECLINE` line with the system's own verdict.
+It was feared from a background shell (ssh, a detached tmux session); run live five ways, a new detached
+tmux session among them, it did not happen on the present app, and VX-531 is closed as not reproducing
+(`notes/vx-531-activation.md`; the first live look in `notes/vx-1152-plan.md`).
 
 ## Claims: sharing the screen
 
 If more than one agent, or a test runner, works on the Mac, the screen needs an owner. Ambient reads one
 convention for that, the stage claim:
 
-- The lock is the directory `~/.variorum/stage.d`; a claim is the file `claim` inside it, with a line
-  `WHO=…` and a line `REASON=…`.
+- The lock is the directory `~/.variorum/stage.d` (or the one `on --stage-dir DIR` names, below); a claim is
+  the file `claim` inside it, with a line `WHO=…` and a line `REASON=…`.
 - **Any claim whose reason does not start with exactly `HOLD:` ends the show** within about 0.3 seconds (the
   show reads the lock four times a second) and makes `on` refuse. A claim that starts with `HOLD:` is the
   idle hold of whoever runs the show: the show may play under it.
@@ -78,9 +81,12 @@ rm -rf ~/.variorum/stage.d
 ```
 
 The show quits on its own within the second; run `bin/ambient off` right after claiming if the work must
-not start until the screen is clear. The window app itself also takes `--stage-dir DIR` to watch another
-directory, but that is a test aid: `bin/ambient on` does not pass it, and the command road always reads
-`~/.variorum/stage.d`.
+not start until the screen is clear.
+
+A lock that lives elsewhere: `bin/ambient on --stage-dir DIR` reads the claim in `DIR` (the lock directory
+itself, the one that holds `claim`) in place of `~/.variorum/stage.d`, and the show it starts watches the
+same `DIR`. Nothing else takes it: `off`, `status` and the rest find the show by its state file, wherever
+its lock is.
 
 ## Why it is safe to hand to an agent
 
@@ -107,16 +113,25 @@ directory, but that is a test aid: `bin/ambient on` does not pass it, and the co
 | path | what |
 |---|---|
 | `~/.variorum/stage.d/claim` | the stage claim (above); Ambient only reads it |
-| `~/.variorum/ambient.state` | the running show: its pid, scene, start and window; removed when it exits |
-| `~/.variorum/ambient.log` | one line per start, scene change and exit, with the reason |
-| `~/.variorum/ambient.ask` | one request from `prev`, `scene` or `queue`, taken and removed by the show |
-| `~/.variorum/ambient.refusing` | the pid of an Ambient that is refusing to start, while it does |
-| `~/Library/Application Support/Ambient/` | your own settings (`config.json`, only what differs from the defaults), the weather choices, the last scene |
+| `ambient.state` in Ambient's home | the running show: its pid, scene, start and window; removed when it exits |
+| `ambient.log` in Ambient's home | one line per start, scene change and exit, with the reason (`bin/ambient log` shows the last lines) |
+| `ambient.ask` in Ambient's home | one request from `prev`, `scene` or `queue`, taken and removed by the show |
+| `ambient.refusing` in Ambient's home | the pid of an Ambient that is refusing to start, while it does |
+| `~/Library/Application Support/Ambient/` | your own settings (`config.json`, only what differs from the defaults), the weather choices, the last scene; on a Mac that had never run Ambient, the `first-open` mark until the app's one first-open line has been shown (README, rail 5) |
 | `~/Movies/Ambient/` | clips, when you save one |
 
-Why `~/.variorum`: Ambient grew out of the screen show of another project, Variorum, whose stage tool keeps
-its lock in that folder and stops the show when a claim is made. Ambient shares the folder so that tool can
-find it, and the name stayed. Nothing in it belongs to Variorum, and you need nothing of Variorum's.
+**Ambient's home** is the folder of its own four files. On a Mac that has `~/.variorum` it is `~/.variorum`;
+on a Mac without it, it is `~/Library/Application Support/Ambient/`, beside your settings. The show decides
+when it starts, and `bin/ambient` by the same rule each time it runs. Setting up a claim (above) makes
+`~/.variorum`, and from the show's next start its four files join the lock there; until then `bin/ambient`
+finds a show that is already up in either folder. The lock itself never moves: it is `~/.variorum/stage.d`
+(or your `--stage-dir`) whether or not the folder exists.
+
+Why `~/.variorum`: the name is Variorum's because the show began there, as the screen show of another
+project, Variorum, whose stage tool keeps its lock in that folder and stops the show when a claim is made.
+Ambient keeps its files beside that lock only where the folder already is, so that tool can find the
+show; a Mac that never had the folder never gets it from Ambient. Nothing in it belongs to Variorum, and you
+need nothing of Variorum's.
 
 ## Paste this into your agent's instructions
 

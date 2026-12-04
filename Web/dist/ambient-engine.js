@@ -185,11 +185,8 @@ export async function loadAmbient(wasm) {
         createShow(o) {
             const info = byName.get(o?.scene);
             if (!info) throw new Error(`ambient: no scene "${o?.scene}" (scenes: ${scenes.map((s) => s.name).join(', ')})`);
-            const width = Math.floor(o.width), height = Math.floor(o.height);
-            if (!(width >= minSide && height >= minSide && width <= maxSide && height <= maxSide)) {
-                throw new RangeError(`ambient: a show is ${minSide} to ${maxSide} scene pixels each way (asked ${o.width} × ${o.height})`);
-            }
-            const seed = o.seed === undefined || o.seed === null ? randomSeed() : BigInt.asUintN(64, BigInt(o.seed));
+            const { width, height } = showSize(o);
+            const seed = showSeed(o.seed);
             const box = keepClearBox(o.keepClear);
             const handle = x.ambient_show_create(info.index, width, height, seed,
                 o.dissolveSeconds ?? NaN, o.fps ?? NaN,
@@ -207,6 +204,20 @@ export async function loadAmbient(wasm) {
             if (Number.isFinite(ms) && ms >= 0) { seekBudget = ms; x.ambient_set_seek_budget(ms); }
         },
     };
+
+    /** A show's size as the contract takes it: whole scene pixels, `minSide … maxSide` each way, else a RangeError. */
+    function showSize(o) {
+        const width = Math.floor(o?.width), height = Math.floor(o?.height);
+        if (!(width >= minSide && height >= minSide && width <= maxSide && height <= maxSide)) {
+            throw new RangeError(`ambient: a show is ${minSide} to ${maxSide} scene pixels each way (asked ${o?.width} × ${o?.height})`);
+        }
+        return { width, height };
+    }
+
+    /** A seed as the contract takes it: a bigint or a number, else random. */
+    function showSeed(seed) {
+        return seed === undefined || seed === null ? randomSeed() : BigInt.asUintN(64, BigInt(seed));
+    }
 
     function makeShow(handle, width, height, keepClear) {
         let alive = true;
@@ -241,6 +252,17 @@ export async function loadAmbient(wasm) {
                 return p < 0 ? null : p;
             },
             seekYear(phase) { if (alive) x.ambient_show_seek_year(handle, Number(phase)); },
+            /** This show at another size: a NEW show, built as Ambient rebuilds its picture (the contract says
+             *  what carries). This show is untouched, and stays alive until it is destroyed. */
+            remake(o) {
+                if (!alive) throw new Error('ambient: a destroyed show cannot be remade');
+                const size = showSize(o);
+                const box = keepClearBox(o.keepClear);
+                const made = x.ambient_show_remake(handle, size.width, size.height, showSeed(o.seed),
+                    box?.x ?? NaN, box?.y ?? NaN, box?.width ?? NaN, box?.height ?? NaN);
+                if (!made) throw new Error('ambient: the module could not remake that show');
+                return makeShow(made, size.width, size.height, box);
+            },
             /** The box the scenes keep clear of as they are built (read at a go, a restart, a seek that
              *  builds afresh); setting it moves nothing already on screen. */
             get keepClear() { return keepClear; },

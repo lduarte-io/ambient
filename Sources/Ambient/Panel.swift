@@ -102,10 +102,14 @@ final class Panel: NSPanel, NSWindowDelegate {
     }
 
     /// Where an event is in the panel's content, top-left, in the coordinates the SwiftUI face measures
-    /// its list in (`.global`: the hosting view's own).
-    private func panelPoint(_ event: NSEvent) -> CGPoint? {
+    /// its list in (`.global`: the hosting view's own) — a right-click's, and every point of the handle's
+    /// press, which may be let go outside the panel (an event of another window, or of none, is placed
+    /// through the screen).
+    func panelPoint(_ event: NSEvent) -> CGPoint? {
         guard let view = contentView else { return nil }
-        let p = view.convert(event.locationInWindow, from: nil)
+        let inWindow = event.window === self ? event.locationInWindow
+            : convertPoint(fromScreen: event.window?.convertPoint(toScreen: event.locationInWindow) ?? event.locationInWindow)
+        let p = view.convert(inWindow, from: nil)
         return CGPoint(x: p.x, y: view.isFlipped ? p.y : view.bounds.height - p.y)
     }
 

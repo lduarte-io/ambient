@@ -10,7 +10,7 @@ Written 2026-12-04 at the closeout of an overnight run (her word: "continue prov
   - the panel's footer, **"Double-click a picture to play its scene and close this panel."** (you did not mention it);
   - the first-open line, **"Esc ends the show · Tab for scenes"** — you said "that's fine i think"; listed only so nothing is forgotten.
 - [ ] **Look at the stills** if you want: the panel `~/dev/ambient-wt/vx-1152/notes/vx-1152-unit-c2-screens/after-open-valley.png` and `after-chip.png`; the first-open line `~/dev/ambient-wt/vx-1152/notes/vx-1152-unit-e-screens/built-valley.png`.
-- [ ] **Merge the Ambient PR** (`VX-1152: …`, opened as a draft — PENDING its number, below) once the words above are settled — a merge commit. The README's "download" link points at `stargazing.tech/ambient`, which goes live with the site's page, so the merge, the release, the upload and the page are best one sitting (VX-1213).
+- [ ] **Merge the Ambient PR** (github.com/lduarte-io/ambient/pull/1, opened as a draft) once the words above are settled — a merge commit. The README's "download" link points at `stargazing.tech/ambient`, which goes live with the site's page, so the merge, the release, the upload and the page are best one sitting (VX-1213).
 - [ ] **VX-1213 — put it on the website** (a ticket of its own; the kickoff below starts it in a new session): your description for the page; the Cloudflare rule; the notarized release; the upload; the page; the installs.
 
 ## Kickoff for VX-1213 (paste into a new session)

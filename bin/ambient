@@ -562,7 +562,8 @@ release() { # $1 = dry run (non-empty), $2 = skip the tests (non-empty)
   fi
   if [ -n "$dry" ]; then
     ts=none
-    out=$(mktemp -d "${TMPDIR:-/tmp}/ambient-release-dry-run.XXXXXX") || release_refuse 3 "no scratch folder could be made"
+    out="${TMPDIR:-/tmp}"
+    out=$(mktemp -d "${out%/}/ambient-release-dry-run.XXXXXX") || release_refuse 3 "no scratch folder could be made"
   else
     out="$RELEASES/$version"
     [ ! -e "$out/$NAME-$version.dmg" ] || release_refuse 3 "$out/$NAME-$version.dmg already exists: a published name is never rebuilt over"

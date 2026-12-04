@@ -314,7 +314,8 @@ dismissed`, `ALERT closed by itself`); the ON line says `opened=last|asked|order
 her own files in `~/Library/Application Support/Ambient/` (or the folder `--user-config` names) —
 `config.json` when she changes a setting, `weather.json` when she changes the weather,
 `weather-reading.json` when it asks for the weather she turned on (above), and `last.json`, the scene on
-screen when the show last ended cleanly (below); `ambient.state` in Ambient's home (pid, scene, since, window
+screen when the show last ended cleanly (below); the mark `first-open` in that same folder, only on a Mac
+Ambient has never run on, until the first-open line has been shown (rail 5); `ambient.state` in Ambient's home (pid, scene, since, window
 number, and the speed while it is not 1×; removed on exit only by the process its `PID=` line names — so
 a second Ambient refusing "already running" leaves the running show's file alone — and never by
 `bin/ambient` while the process it names is a live Ambient, since the old StageAmbient wrote the same
@@ -336,9 +337,10 @@ Variorum's `Tools/stage` hook stops either door's show, and the coordinator's ch
 
 ## Installing, on this Mac or a second one
 
-**The download** (a Mac with Apple silicon, macOS 26 or later): `Ambient-1.0.dmg`, from Ambient's page on
-[stargazing.tech](https://stargazing.tech). It is signed with a Developer ID and notarized by Apple, so it
-opens without a warning: open the image, drag Ambient to Applications, and open it from there. There is no
+**The download** (a Mac with Apple silicon, macOS 26 or later): `Ambient-1.0.dmg`, from Ambient's page,
+[stargazing.tech/ambient](https://stargazing.tech/ambient). It is signed with a Developer ID and notarized by
+Apple, so it opens without a warning: open the image, drag Ambient to Applications, and open it from there.
+The first time it opens, one quiet line at the top of the picture says how to leave (rail 5). There is no
 updater; a new version is found on the page.
 
 **Building from source**, on a Mac with Xcode (Swift 6.2, macOS 26 or later):
@@ -414,7 +416,9 @@ Progress goes to stderr. `--dry-run` asks nothing of Apple — no notarization, 
 timestamp, no Gatekeeper verdict (on an unnotarized app that verdict is itself a question to Apple) —
 says each check a real run's preflight would refuse and goes on, still signs with the Developer ID (so it
 refuses without one), writes into a scratch folder under `$TMPDIR`, and says DRY RUN in its result line;
-its image is for looking at only. Exit 0 done, 2 usage.
+its image is for looking at only. Exit 0 done, 2 usage. On macOS 27, `hdiutil attach` and `detach` print a
+notice that they are deprecated in favour of `diskutil image`; they work, the notice changes nothing, and it
+lands in the run's `hdiutil-attach.txt`.
 
 ## The rails (README's eight, as amended by her rulings)
 
@@ -456,8 +460,15 @@ its image is for looking at only. Exit 0 done, 2 usage.
    assertion. The one thing it reads about input is the HID idle time, and only `bin/ambient on` reads it.
 5. **Only Esc ends it** (R-997-2). The other keys that act are the table above (`notes/vx-1035-plan.md`
    §2, §4.2): Space and → the next scene, ← the one before, ↑ ↓ and `1` the speed, Tab, G, ⌘, and S the
-   panel, R the scene afresh — none of them ends the show, and no on-screen hint says how to close it.
-   Every other key is swallowed; the mouse plays with the scene. The HID-idle quit is retired. The
+   panel, R the scene afresh — none of them ends the show. One line says how to leave, once: the first time
+   Ambient opens from its icon on a Mac it has never run on, "Esc ends the show · Tab for scenes" fades in
+   at the top of the picture 1.5 s after the show is up, in the scenes' own pixel face, and is gone 8 s after
+   the show came up — a layer above the picture, so in no clip and no thumbnail; it takes no click or key,
+   and nothing waits on it (D3; `FirstOpen`, `FirstOpenLine`, pinned). A launch that finds none of
+   Ambient's files writes the mark `first-open` in `~/Library/Application Support/Ambient/` before anything
+   else; the icon shows the line while the mark is there, and the mark goes once the line has fully faded
+   in — so the command road, a refusal or an Esc in the first seconds never uses the showing up. A Mac that
+   has run Ambient before gets no mark and never sees it. Every other key is swallowed; the mouse plays with the scene. The HID-idle quit is retired. The
    decision is `KeyRule`, pinned across every key code and modifier; losing focus is `FocusRule`, pinned. `on`'s idle gate stays for the coordinator's road
    only; the icon has none.
 6. **Light.** About 12 fps; the scene is a few hundred pixels across (576 × 373 on the Pro at 3 points a
@@ -597,7 +608,9 @@ Self-test options on the window app, never on the coordinator's road: `--allow-c
 one named claimant's claim stand, for a session proving the show in its own stage window (any other claim
 still ends it); `--user-config FILE` reads and writes a different config, and keeps its weather files and
 `last.json` in that file's folder, so a probe never touches hers; `--regular` comes up as a regular app
-with a Dock icon (VX-531's probe). `bin/ambient on --allow-claimant WHO` passes the first one through.
+with a Dock icon (VX-531's probe); `--first-open-line` shows the first-open line at this launch whatever the
+disk says, reading and writing no mark (rail 5), for a look at it on a Mac that has run Ambient before.
+`bin/ambient on --allow-claimant WHO` passes the first one through; the road never passes `--first-open-line`.
 `--stage-dir DIR` watches a different lock; it is no longer the window app's test aid only:
 `bin/ambient on --stage-dir DIR` reads that lock in its own gate and passes it through (above, "The two
 doors"; AGENTS.md, "Claims").

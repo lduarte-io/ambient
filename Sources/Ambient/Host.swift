@@ -60,12 +60,17 @@ final class Host: NSObject, NSApplicationDelegate {
     /// brings a new set.
     var frameBuffers: FrameBuffers?
     let frameColorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+    /// Whether this launch shows the first-open line (FirstOpen, decided in main before anything was
+    /// written), and its layer while it is up (HostFirstOpen.swift).
+    let firstOpenLine: Bool
+    var firstOpenLayer: CALayer?
 
-    init(options: Options, config: AmbientConfig, defaults: AmbientConfig, journal: Journal) {
+    init(options: Options, config: AmbientConfig, defaults: AmbientConfig, journal: Journal, firstOpenLine: Bool) {
         self.options = options
         self.config = config
         self.defaults = defaults
         self.journal = journal
+        self.firstOpenLine = firstOpenLine
     }
 
     func applicationDidFinishLaunching(_ note: Notification) {
@@ -188,6 +193,7 @@ final class Host: NSObject, NSApplicationDelegate {
         journal.line("ON      pid=\(NSRunningApplication.current.processIdentifier) scene=\(director.currentName) opened=\(openedOn) size=\(sceneSize.width)x\(sceneSize.height) fps=\(Int(config.fps)) door=\(options.door) stage=\(launchVerdict?.summary ?? "?") return-to=\(previousApp?.localizedName ?? "none") bundle=\(Bundle.main.bundlePath)")
         writeState()
         weather.tick()
+        if firstOpenLine { showFirstOpenLine() }
     }
 
     func showCursor() {

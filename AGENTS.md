@@ -115,7 +115,7 @@ its lock is.
 | `ambient.log` in Ambient's home | one line per start, scene change and exit, with the reason (`bin/ambient log` shows the last lines) |
 | `ambient.ask` in Ambient's home | one request from `prev`, `scene` or `queue`, taken and removed by the show |
 | `ambient.refusing` in Ambient's home | the pid of an Ambient that is refusing to start, while it does |
-| `~/Library/Application Support/Ambient/` | your own settings (`config.json`, only what differs from the defaults), the weather choices, the last scene |
+| `~/Library/Application Support/Ambient/` | your own settings (`config.json`, only what differs from the defaults), the weather choices, the last scene; on a Mac that had never run Ambient, the `first-open` mark until the app's one first-open line has been shown (README, rail 5) |
 | `~/Movies/Ambient/` | clips, when you save one |
 
 **Ambient's home** is the folder of its own four files. On a Mac that has `~/.variorum` it is `~/.variorum`;

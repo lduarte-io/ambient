@@ -38,6 +38,9 @@ struct Options {
     /// VX-531's probe: come up as a regular app (Dock icon) instead of an agent, to see whether the
     /// system then grants activation to a launch from a background shell.
     var regular = false
+    /// A self-test aid (`--first-open-line`, never passed by the command road): show the first-open line at
+    /// this launch whatever the disk says, reading and writing no mark (FirstOpen).
+    var firstOpenLine = false
     /// Ambient's home, decided once, at launch (AmbientHome): `~/.variorum` where that is a directory, else
     /// `~/Library/Application Support/Ambient`. The log and the state file live there, the command road's
     /// requests and a refusal's mark beside the state file; the show writes nowhere else for them, even if
@@ -76,6 +79,7 @@ struct Options {
             case "--input-since": _ = value() // an older wrapper's idle gate: input no longer ends the show
             case "--no-activate": o.activate = false
             case "--regular": o.regular = true
+            case "--first-open-line": o.firstOpenLine = true
             case "--log": if let v = value() { o.log = URL(fileURLWithPath: v) }
             case "--state": if let v = value() { o.state = URL(fileURLWithPath: v) }
             default: break // LaunchServices may add arguments of its own; ignore anything unknown.
@@ -89,6 +93,10 @@ struct Options {
 // MARK: main
 
 let options = Options.parse(CommandLine.arguments)
+// The first-open line (FirstOpen): decided before anything is written, so the owed mark is the first file a
+// launch on a Mac Ambient has never run on writes — the journal below makes the log's folder.
+let showsFirstOpenLine = options.firstOpenLine
+    || FirstOpen.atLaunch(door: options.door, home: FileManager.default.homeDirectoryForCurrentUser)
 let journal = Journal(log: options.log, state: options.state)
 let defaultConfig = options.config ?? Bundle.main.url(forResource: "ambient", withExtension: "json")
 let (config, configProblems) = AmbientConfig.load(default: defaultConfig, user: options.userConfig)
@@ -97,7 +105,7 @@ for problem in configProblems { journal.line("CONFIG  \(problem)") }
 let app = NSApplication.shared
 app.setActivationPolicy(options.regular ? .regular : .accessory)
 let host = Host(options: options, config: config, defaults: AmbientConfig.load(default: defaultConfig, user: nil).config,
-                journal: journal)
+                journal: journal, firstOpenLine: showsFirstOpenLine)
 app.delegate = host
 installEditMenu()
 app.run()

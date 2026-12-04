@@ -85,10 +85,15 @@ most, cut short where it runs longer — `BrowserRules.caption`), its own minute
 usual time), its on/off switch, **Play**, **Next** and its menu (**…**). A click on a row's caption shows
 the whole of it in place, the row growing to fit; a second click on it, or a click on another row's
 caption, folds it back — one open at a time, never saved. That click does nothing else: it selects
-nothing, plays nothing, opens no menu and lifts nothing (`CaptionFold`; `CaptionClick.swift` takes the
-press). The list's arithmetic reads the rows as drawn, the open one taller (`ListPitch`): a right-click
-anywhere on a row opens that row's menu, and the menu sits by it. A row lifted by its handle folds its own
-caption first.
+nothing, plays nothing, opens no menu and lifts nothing (`CaptionFold`; `CaptionClick.swift` follows the
+whole press to its release, as the handle does). A right-click's row, the menu's place and the scroll that
+keeps a moved row in view read the rows as drawn, the open one taller (`ListPitch`): a right-click
+anywhere on a row opens that row's menu, and the menu sits by it. A lift reads the list's pitch alone
+(`RowLift`): a row lifted by its handle folds its own caption first, and another row's open caption stays
+open — a row dragged past it is drawn up to the caption's extra height off the gap it will land in, and
+lands where the gap is (PROVISIONAL, hers). A right-click on a caption opens the row's menu, as anywhere
+on the row (PROVISIONAL, hers); a double-click on a caption opens and folds it, and under a group chip a
+caption still unfolds (PROVISIONAL, hers).
 
 - **Play** dissolves to that scene now — on or off, she asked for it — and the order goes on from it; the
   panel stays open. A double-click on the picture plays it and closes the panel (a quiet line under the

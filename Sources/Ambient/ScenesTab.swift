@@ -6,9 +6,10 @@ import SwiftUI
 // chips above and, below, what is true now and the two choices. Only the face: what each control does
 // is PanelModel's binding to BrowserRules, and the host carries out the moves.
 //
-// The list is a plain scroll view of rows one pitch tall, never a List with `onMove`: nothing here starts
-// a system drag, whose image the window server draws beneath the show (the live look's V1-1). A row is
-// re-ordered inside the panel instead — PanelReorder.swift.
+// The list is a plain scroll view of rows one pitch tall — but the row whose caption is open, which is
+// taller (CaptionFold) — never a List with `onMove`: nothing here starts a system drag, whose image the
+// window server draws beneath the show (the live look's V1-1). A row is re-ordered inside the panel
+// instead — PanelReorder.swift.
 //
 // No hover hints (VX-1043: a system tooltip draws beneath the show). Two things only a hint said are on
 // the face: under a group chip, why there is no handle; and, below the choices, what a double-click on a
@@ -38,7 +39,9 @@ struct ScenesTab: View {
                     let lifted = model.lift?.name == name
                     let unfolded = model.captions.open == name
                     // One pitch tall, but the row whose caption is open grows to fit it (CaptionFold); its
-                    // height as drawn is what the list's arithmetic reads (ListPitch).
+                    // height as drawn is what a right-click's row, the menu's place and a moved row's scroll
+                    // read (ListPitch). A lift reads the pitch alone (RowLift): a row dragged past an open
+                    // caption is drawn up to its extra height off the gap it lands in (PROVISIONAL).
                     SceneRow(model: model, name: name, captionOpen: unfolded)
                         .frame(height: unfolded ? nil : CGFloat(model.rowHeight))
                         .frame(minHeight: model.rowHeight)

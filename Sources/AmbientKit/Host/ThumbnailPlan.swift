@@ -33,8 +33,9 @@ public enum ThumbnailPlan {
     }
 
     /// The Scenes tab's row pitch, in whole points: the thumbnail and a little room above and below it,
-    /// never less than `shortestRow`. Every row is this tall, so where a lifted row lands is a matter of
-    /// arithmetic (`BrowserRules.landingIndex`).
+    /// never less than `shortestRow`. Every folded row is this tall (a row whose caption is open is taller:
+    /// `CaptionFold`, `ListPitch`), and a lift's arithmetic reads the pitch alone, so where a lifted row
+    /// lands is a matter of arithmetic (`BrowserRules.landingIndex`, `RowLift`).
     public static let shortestRow = 44.0
 
     public static func rowHeight(_ size: PixelSize, backingScale: Double) -> Double {

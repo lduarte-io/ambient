@@ -239,10 +239,8 @@ public final class SandGarden: AmbientScene {
         rowsOwed += dt * Double(sand.height)
         let rows = min(Int(rowsOwed), sand.height)
         rowsOwed -= rowsOwed.rounded(.down)
-        guard rows > 0 else { return }
-        let moment = Sand.Moment(shading: shading, stones: stones, time: time)
         for _ in 0..<rows {
-            sand.refresh(rowCursor, at: moment, soften: 1.0 / 170)
+            sand.refresh(rowCursor, shading, stones, time: time, soften: 1.0 / 170)
             rowCursor = (rowCursor + rowStride) % sand.height
         }
     }

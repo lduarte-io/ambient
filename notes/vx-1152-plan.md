@@ -1450,3 +1450,25 @@ The stills were read by eye (`g-proposed-valley.png` and its crop, `e-legibility
 
 Still hers, in plain words rather than the dialog (they are wordings): the Settings caption; the panel's three visible lines and the row caption's length; the first-open line's words and the outline's weight; on the site, the playground row on `/ambient`, the doors, the handheld line, and her description.
 
+## SITTING 2, CONTINUED — HER WORDS ON THE WORDINGS (2026-12-04, plain chat, verbatim)
+
+> "1. i think that the scene afresh is fine hoenstly. it's not a big issue. a. i think the cutoff is fine ? can we make it so you can click on it to expand it? i don't know what choose all to change the order means. 3. that's fine i think. yes, i want the playground row under the download button. a link to /ambient should be beside the home page's playground row - that owuld make sense to me. where else is it right now? how would people find it? i don't know if the site's reviewer pass and the cold-review rounds are actually running - looks like they're not. make sure that my remaining work before putting it on my website is ticketed and ready for me at handoff, so i can run it in a new session."
+
+Read against the list she was answering:
+- **S2-5 — the Settings caption stays** ("A new pixel size starts the scene afresh."): "i think that the scene afresh is fine hoenstly. it's not a big issue."
+- **S2-6 — the row caption: the cut-off stays, and a click expands it.** "i think the cutoff is fine ? can we make it so you can click on it to expand it?" — the question mark preserved: she leans to the cut-off as built and asks for a click that shows the whole caption. Built in a small batch (Unit C2, below), then reviewed with the rest.
+- **S2-7 — "Choose All to change the order." is unclear to her:** "i don't know what choose all to change the order means." Its meaning (under a group chip the rows cannot be reordered, so the handles are gone; going back to All brings them back) and clearer wordings are put to her; the line is not final until she picks.
+- **S2-8 — the first-open line as built** (words and outline): "that's fine i think."
+- The footer line "Double-click a picture to play its scene and close this panel." was not mentioned; it stays as built, PROVISIONAL, and is named in the handoff.
+- On the site (the site's record carries these too): the playground row stays under the download button; the door to `/ambient` goes **beside the home page's playground row**; the handheld line was not mentioned (still PROVISIONAL); her description replaces the draft when she writes it.
+- **Her catch, recorded as she said it:** the site's reviewer pass and the ladder were not running when the orchestrator's message said "Meanwhile I'm going on with…". They had not been spawned — the orchestrator stopped to answer her. Started the same hour (below).
+- **Her remaining work before the website is ticketed** (a Task ticket, minted the same hour) and the handoff will carry a paste-ready kickoff for a new session.
+
+## UNIT C2 BRIEF — the caption that expands, and the README's R line (one small implementer session)
+
+1. **The row caption expands on a click (S2-6).** Today each scene row shows "‹Group› · ‹the scene's own summary›" under its title, cut at two lines. A click on the caption shows the whole caption in place (the row grows to fit); a second click, or opening another row's caption, folds it back. Only one caption is open at a time. The click must not do anything else a click on the row does today (select it, play it, open its menu, lift it); the picture's double-click and the handle are unchanged. Nothing is saved; the panel's other faces and sizes do not move. The rule (which row is open; what a click on a caption does) is a pure value in `BrowserRules` or beside it, pinned, red on old by behavioural revert. Stills of a row folded and unfolded, drawn without a window the way Unit C's were.
+2. **The README's R line (S2-1).** Every README sentence that says R begins a seasonal scene "from the start of its year", or that a clip of one starts at the top of its year, is corrected to what is true: R and a clip begin a new place from a fresh seed, anywhere in its year. The dated records under `notes/` are not edited.
+3. **The chip line (S2-7)** only if her choice of words has landed in this file by the time piece 1 is done; otherwise leave it.
+
+Evidence: `swift test -c release`, the count line, no existing test edited; the stills; the caption's own walk owed to the orchestrator if a screen window is cheap, else the headless stills stand. Record: a `UNIT C2 — LIVE STATUS` section and a closing record. Commits end "Part of VX-1043" (the caption) or "Part of VX-1152" (the README); push after each; no trailer; headless only.
+

@@ -1,12 +1,28 @@
 # VX-1152 — Ambient for everyone
 
-**STATUS: OPEN — BUILDING since 2026-12-03. Sitting 1 ruled D1–D4 (below); the units run one at a time in the ledger's order.**
+**STATUS: BUILT 2026-12-04 — every unit verified, the ladder closed at round 2, five live looks green. THE MERGE IS HELD for her words (the handoff's checklist, `notes/vx-1152-handoff.md`); the publish is VX-1213.**
 
 Branch `vx-1152-ambient-for-everyone` · worktree `~/dev/ambient-wt/vx-1152` · PR `VX-1152: …` into this repo's `main`. The site page (VX-1154) and the site's half of VX-1155 land in the site repo on a branch and PR of their own. Ticket: VX-1152 on the VX board, an umbrella; its members are its sub-issues. Written as public copy from the first line: this file ships with the repo.
 
-## FOR A LATER READER
+## FOR A LATER READER (written at the 2026-12-04 closeout)
 
-Written at the closeout. Until then, read this file whole.
+**What this was.** Her umbrella "Ambient for everyone" (2026-12-02): a Developer-ID-signed, notarized download (VX-1153), a page on her site (VX-1154, in the site repo), the season lost on a resize (VX-1155), and six small items (VX-531 · VX-1042 · VX-1043 · VX-1044 · VX-1144 · VX-1145). Cast her word: Opus for all of it; Fable orchestrated until her limit, then Opus.
+
+**What was built, one pointer each.**
+- **The season survives a rebuild** (Unit A): `Sources/AmbientKit/SceneYear.swift` (`SeasonalScene`, the six scenes conforming), `Director.rebuilt` carrying the year and the hour, the web's `show.remake` (`WebShow.swift`, `Web/js`, the `.d.ts`), `Web/playground/src/stage.ts` remaking the live show.
+- **The command road and Ambient's home** (Unit B): one-line usage errors; `on --stage-dir`; `AmbientHome` (`~/.variorum` where it exists, else `~/Library/Application Support/Ambient`), the road reading both.
+- **The panel** (Units C, C2): the handle's press followed in AppKit (`RowHandle.swift`, Esc puts a lifted row back); no hover hints; the row caption that unfolds on a click (`CaptionFold`, `CaptionClick.swift`).
+- **The heavy scenes** (Unit D): the flock, the shore and the sand garden faster, every frame byte-identical.
+- **The download** (Unit E): `VERSION` (1.0), build numbers from 1000; `bin/ambient release [--dry-run]`; the one-time first-open line (`FirstOpen.swift`, `FirstOpenLine.swift`).
+- **F-A1:** the `.sharedEnvironment` test trait (the process-wide environment raced across suites).
+
+**Her rulings, by id:** D1 (the download on her site) · D2 (1.0) · D3 (one line on the very first open) · D4 (strangers get Ambient's own folder) · S2-1 … S2-8 (R stays, the README corrected; the hour rides along; a new place in the same season; VX-531 closed; the Settings caption stays; the caption unfolds on a click; the chip line's words hers; the first-open line as built). The architect's: R-A1 … R-A9, R-E1 … R-E4, the dispositions of both ladder rounds.
+
+**Evidence that matters:** 914 of 914 (`swift test -c release`, quiet machine, no warning); the speed work byte-identical (21,600 frames by the unit, 864 more by the architect); the release's dry run end to end; five live looks green; the ladder 0 BLOCKER and 0 MAJOR in both rounds.
+
+**Open:** her words (the handoff's list); THE MERGE, held for them; VX-1213 (the release, the upload, the page, the installs — nothing has been sent to Apple yet); the site's draft PR (stargazing-tech #20, held for her description); VX-1224 (the valley's summer and autumn rebuild cost).
+
+Everything below this section is the effort's working record, verbatim.
 
 ## Her ask (2026-12-02, verbatim, from the umbrella ticket)
 
@@ -308,10 +324,10 @@ The architect's rules for the edges:
 | 11b | The fourth live look | DONE 2026-12-04 04:44–04:45 (its section below): the caption unfolds, scrolls, right-clicks and drags as built; one finding, L4-1 (a caption click selects its row), for round 2's fix session |
 | 11c | The fifth live look | DONE 2026-12-04 05:45–05:46 (its section below): L4-1 fixed on the screen; R2-2 and R2-3(a) hollow on the screen too |
 | 12 | The ladder | CLOSED at round 2 (round 1: 0 · 0 · 4 MINOR · 5 NIT, fixed; round 2: 0 · 0 · 3 MINOR · 4 NIT, to the last fix session, the orchestrator's line-by-line check and a fifth look) |
-| 13 | The attended tail: the release run, the upload, the installs, the site deploy | HELD for her word |
+| 13 | The attended tail: the release run, the upload, the installs, the site deploy | HELD for her word — VX-1213 carries it; the handoff has the kickoff |
 | 14 | Held for her next sitting: VX-531's disposition · what R means for a seasonal scene, and where a clip of one begins (R-A5) · the hour riding along with the season (R-A3, PROVISIONAL) · the Settings caption "A new pixel size starts the scene afresh.", which now says less than the truth (the place is drawn anew; the season and the hour are kept) — her words | SITTING 2 (2026-12-04) RULED the first three and VX-1127 (below); the caption and the other wordings are still hers |
-| 15 | To mint at closeout (Low, Improvement, Performance): the valley's build costs about twice as much in its autumn as in its other seasons (Unit A's closing record, R-A7's tables) | OWED at closeout |
-| 16 | Watch: `ClipHelperRunTests.thePanelsRoadSavesAClip` lost once under load in a full run (Unit C's verification); mint a Low ticket at closeout if it recurs | WATCH |
+| 15 | The valley's build cost by season | MINTED as VX-1224 (Low), its quiet figures in a comment; seated under the reopened residual umbrella VX-1143 |
+| 16 | Watch: `ClipHelperRunTests.thePanelsRoadSavesAClip` lost once under load in a full run | DID NOT RECUR in the run's later full runs — no ticket |
 
 ## Appendix — the binding principles (the 13b constitution, carried per the /architect-phase skill; its worked examples are Variorum's — the rules bind here where they apply, and P-5 and P-7 are the live ones for this effort)
 
@@ -2029,4 +2045,12 @@ The worktree's own bundle (build 1136, ad-hoc, from `654f816`'s sources) opened 
 | A press in an open row's handle column lifts it (R2-2) | **HOLDS** (hollow, as its pin said). With Bonsai's caption open, a press near the top of its handle column: `LIFT    bonsai lifted` (the row's own caption folded on the lift, as ruled); a raw Esc with the button down: `LIFT    key 53 down during the press`, `LIFT    bonsai put back (esc)`; the release landed nothing; the scratch config still `{}`. |
 
 **Afterwards:** `bin/ambient off`, the stage released; `ambient status` OFF, no Ambient process, no state file, the terminal in front; her `~/Library/Application Support/Ambient/` unchanged. That closes the screen work of this run.
+
+## THE CLOSEOUT (2026-12-04, morning, before her return)
+
+- The record's status line and FOR A LATER READER section written; the handoff `notes/vx-1152-handoff.md` (her checklist first, the VX-1213 kickoff, the tickets filed).
+- The PR into `main` opened as a DRAFT and NOT merged: her words gate it (the handoff's checklist), and the README's download link goes live with it.
+- The board: the members and the umbrella moved to In Review (Done rides the merge); VX-531 closed at her word; VX-1213 and VX-1224 filed and triaged; VX-1143 reopened as the Ambient residual umbrella holding VX-1224.
+- Not applied here: Variorum's own comment-trimming rule (that repo's CLAUDE.md); this repo keeps its own comment style, and both ladder rounds checked for comments the diff falsified.
+- Kept until the merge (her closeout rule deletes run evidence only once the PR has merged): the gitignored stills folders under `notes/`, the session's scratch instruments, this worktree and its branch.
 

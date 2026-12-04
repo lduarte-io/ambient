@@ -50,10 +50,11 @@ own build, `.build/Ambient.app`, built first. The first `on` in a fresh clone th
 package, which takes a few minutes; `bin/ambient build` does that ahead of time. The show is launched
 through LaunchServices, so it outlives the shell that started it.
 
-One known gap: macOS decides whether an app may come to the front. When `on` runs from a terminal that is
-itself in front, the show comes up; from a background shell (ssh, a detached tmux session) the system may
-decline, and `on` then refuses with `activation was declined` (exit 1). It is recorded, not yet
-reproduced: `notes/vx-531-activation.md`.
+macOS decides whether an app may come to the front. Should the system decline, `on` refuses with
+`activation was declined` (exit 1), and the show's log has a `DECLINE` line with the system's own verdict.
+It was feared from a background shell (ssh, a detached tmux session); run live five ways, a new detached
+tmux session among them, it did not happen on the present app, and VX-531 is closed as not reproducing
+(`notes/vx-531-activation.md`; the first live look in `notes/vx-1152-plan.md`).
 
 ## Claims: sharing the screen
 

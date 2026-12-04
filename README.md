@@ -649,10 +649,15 @@ vendored `Tools/stage`, and the host's pure rules (keys, focus, pointer, setting
 ## VX-531: "activation was declined" from a background shell
 
 Under macOS 14+ cooperative activation the show's request to become active is honoured when the launch is
-hers (the icon) or comes from a terminal that is in front; from a background shell (ssh, a detached tmux)
-nothing active stands behind it and nothing yields, so it may be declined and the show refuses (rail 7).
-Traced by reading, not yet reproduced; the host now logs the system's own verdict on a second,
-cooperative request. The record and the live repro's arms: `notes/vx-531-activation.md`.
+hers (the icon) or comes from a terminal that is in front; read from the rules, a launch from a background
+shell (ssh, a detached tmux) has nothing active behind it, so it might be declined, and the show would
+then refuse (rail 7). Run live at VX-1152's first live look (2026-12-03), it did not reproduce: five arms —
+the terminal in front, another app in front with the command from the same shell, from a new detached tmux
+session, with the regular activation policy, and the icon door — each brought the show up, and VX-531 is
+closed as not reproducing on the present app (a login with no GUI lineage at all, ssh outside tmux, was
+the one road not run). The host still logs the system's own verdict on a second, cooperative request (a
+`DECLINE` line), so a recurrence names its reason. The records: `notes/vx-531-activation.md` and the first
+live look in `notes/vx-1152-plan.md`.
 
 ## Measured
 

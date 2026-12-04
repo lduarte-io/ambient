@@ -1472,3 +1472,168 @@ Read against the list she was answering:
 
 Evidence: `swift test -c release`, the count line, no existing test edited; the stills; the caption's own walk owed to the orchestrator if a screen window is cheap, else the headless stills stand. Record: a `UNIT C2 — LIVE STATUS` section and a closing record. Commits end "Part of VX-1043" (the caption) or "Part of VX-1152" (the README); push after each; no trailer; headless only.
 
+## LADDER ROUND 1 (cold review, 2026-12-04)
+
+A fresh `opus-reviewer`, Variorum's `notes/REVIEW_PROMPT.md` run verbatim (PHASE = VX-1152) over `git diff b95ffe2...76a6f2e`, read in a frozen detached worktree, with no summary of the work given. It ran during another session's quiet window, so it ran no test or build: every mechanism below is traced by reading. Its findings file, verbatim:
+
+# VX-1152 round 1 — cold review findings
+
+Checkout: ~/dev/ambient-wt/vx-1152-review-r1 (76a6f2e, detached); diff b95ffe2...76a6f2e.
+Scope note: Ambient repo — no Variorum editor seam, custody/keychain code or `Sources/VariorumCore/Sync/`; an
+`opus-reviewer` round is the right class. No tests or builds were run (the machine was held quiet for another
+session's gate and no QUIET OFF arrived); every mechanism below is traced by reading, with file:line.
+
+## Findings (severity-ranked)
+
+### [MINOR] F1 · Sources/AmbientKit/Web/WebShow.swift:159-167 (remake; `turningTo` at :163) with :275-280 (yearPhase) and :285-295 (seekYear) · a remake while the turned year dissolves in, with a newer season asked, drops the newer ask
+
+- What: `remake` computes `turningTo` from `yearPhase()`, which returns `seek.target` BEFORE `pendingSeek`.
+  A season pressed while the turned year is still dissolving in (`seek == .landing(A)`, director dissolving)
+  is parked in `pendingSeek = B` (seekYear :288-291) and `seek` stays `.landing(A)`. A resize in that window
+  remakes at A, with nothing pending: the press for B is lost. Without the resize the old show would have
+  gone on to B (step :193-196 starts the pending seek once the landing ends).
+- Reachable from the page: `page.ts:332-342` calls `show.seekYear(target)` on every glyph click, seeking or
+  not; the dissolve is 3 s by default (`WebShow.config`), and `stage.ts` refit (debounced) remakes the live
+  show. Sequence: autumn glyph -> (turn lands, autumn dissolving in) -> winter glyph -> resize/rotate within the
+  dissolve -> the remade show stands in autumn, not seeking; `sync` then clears winter's `is-seeking`.
+- Contract not honoured: ambient-engine.d.ts `remake` says "A turn of the year under way (`seeking`) is finished by
+  it: the new show stands at the phase being turned to" — the turn under way's final destination is B.
+- Pin (red today): WebRemakeTests — city (fresh road, lands in one step) at seed k: `seekYear(0.6)`, `step` (now
+  `.landing`, dissolving), `seekYear(0.82)` (pending), `remake(...)` -> expect `apart(r.yearPhase()!, 0.82) <= 1e-9`.
+  Today it reads 0.6. (Also the page twin through the stand-in, which already reads `seekTo ?? year`.)
+- Fix: in `remake`, take the latest ask — `let phase = pendingSeek ?? seek?.target ?? nil` when seeking — rather
+  than `yearPhase()`'s precedence. (Flipping `yearPhase()`'s own precedence would also change what the page's
+  glyph lights mid-landing: a product-visible change, so not proposed here.)
+
+### [MINOR] F2 · Tests/AmbientKitTests/HandleTrackingTests.swift:17-55 (the stand-in), :63-110 and :173-183 vs Sources/Ambient/RowHandle.swift:85-87 · VX-1042's automated pins do not pin the app's key routing
+
+- What: the app hands EVERY key-down of the press on unconditionally (`case .keyDown: if case let .key(code) =
+  press.keyDown(next.keyCode) { model.keyDownDuringPress(code) }; NSApp.sendEvent(next)`); `HandleTracking.Act.key`
+  decides only the log line. The test's `ModelStandIn.apply` instead routes `.key` to `BrowserRules.panelKey`. So:
+  (a) revert R1 (`keyDown` -> `.none`) turns `escapeWithTheButtonHeldPutsTheRowBackAndTheReleaseLandsNothing` red in
+  the stand-in, while in the app R1 only drops the `LIFT key 53` line — the Esc still reaches `Panel.handled` and puts
+  the row back. The record's description of R1 as "the looks' failure: the key never reached the rule" is true of the
+  stand-in, not of the product. (b) The source guard `theHandleReadsItsOwnPressKeysIncluded` matches lazily to the
+  FIRST `NSApp.sendEvent(` after `nextEvent(matching:[…keyDown…])` — the one in the panel-gone guard (RowHandle.swift:
+  64) — so deleting the `.keyDown` case's `NSApp.sendEvent(next)` (keys read but never handed on: the "key came,
+  nothing happened" failure the record's step 5 names) leaves every automated pin green.
+- Evidence: the regex at HandleTrackingTests.swift:180; RowHandle.swift:56-90 order of `NSApp.sendEvent` calls.
+- Pin: a behavioural revert that removes `NSApp.sendEvent(next)` from the `.keyDown` case; today both suites stay green
+  under it (the gap). The tightened guard (the `.keyDown` case itself must hand the event on) goes red under it.
+- Fix: either let the pure value decide the routing (the view switches on the Act: `.key` -> `NSApp.sendEvent`), so
+  the stand-in and the app share one decision, or tighten the source guard to the `.keyDown` case's body; and reword
+  R1's line in the record to what it proves (the stand-in and the log line). The live walk (second live look) remains
+  the product's proof and is solid.
+
+### [MINOR] F3 · Tests/AmbientKitTests/CommandRoadVersionTests.swift:46 (`#expect(word == "1.0")`) and README.md:340 · a second home of the version word, which a version bump will trip inside `release`
+
+- What: D2 / Unit E piece 1 say the version word lives in ONE place, `VERSION`. The test pins it to "1.0" and the
+  README names `Ambient-1.0.dmg`. At the next version (1.1 in `VERSION` only), `bin/ambient release` step 2 runs
+  `swift test -c release`, this test fails, and the release refuses with exit 4 "the tests failed" until a test is
+  edited. Not a bug at 1.0; a trap at the first bump.
+- Pin: set `VERSION` to `1.1` in a scratch copy -> `theBundleCarriesTheVersionWordAndABuildNumberThatNeverGoesBackwards`
+  red at :46 though the road is right.
+- Fix: drop the `== "1.0"` line (the plist-equals-VERSION and the format checks already pin the rule); have README name
+  the image by `Ambient-<version>.dmg` or point at the page.
+
+### [MINOR] F4 · Sources/AmbientKit/Host/RowLift.swift:99-106 (`HandlePress.gestureGone`) · a doc the diff falsifies
+
+- What: "The gesture is over and its release never reached us (the system cancelled it)". After this diff no SwiftUI
+  gesture exists in the app (pinned by `theHandleReadsItsOwnPressKeysIncluded`); the only caller is
+  `PanelModel.handlePressLost` (PanelReorder.swift:99-107), reached when the panel closes or the Scenes tab goes under
+  a press (RowHandle.swift:58-67). The HandlePress doc above it (:43-49) and RowLift's header (:3, "the gesture's whole
+  state") carry the same retired vocabulary.
+- Fix: doc only (no rule change, so the brief's "no rule is rewritten" holds): "The press ended without its release
+  reaching the handle (the panel closed, or its Scenes tab went, under it): the row goes back…". A rename
+  (`pressLost`) is optional.
+
+### [NIT] F5 · Sources/AmbientKit/Scenes/Murmuration/Murmuration.swift:536-551 (`birdNoise`) · the cache ignores its own `seed` parameter
+
+- What: the cached lattice values are keyed by `slot` and lattice cell only; `seed` is used only on a miss. Correct
+  today because each slot is always called with the same seed (`seedWander` is a `let`, Murmuration.swift:85; the four
+  call sites pin slot -> seed), but a future call that reuses a slot with another seed silently returns the other
+  seed's noise. No pin is possible today (green both sides) — a hazard, not a bug.
+- Fix: drop the parameter and derive the seed from the slot (slot & 3 -> seedWander, +1, +2), or say in the doc that a
+  slot is bound to one seed for the flock's life.
+
+### [NIT] F6 · README.md:317 · the first-open mark's folder under `--user-config`
+
+- "the mark `first-open` in that same folder" follows "her own files in `~/Library/Application Support/Ambient/` (or the
+  folder `--user-config` names)". The mark is always `FirstOpen.markURL(home:)` = Ambient's own folder
+  (FirstOpen.swift:19-21); `--user-config` never moves it. Name the folder outright.
+- Same class, FirstOpen.swift:25-26: `Disk.hasRun`'s doc says "or Ambient's own folder there at all" — "there" reads as
+  `~/.variorum`; the code (:61) checks `~/Library/Application Support/Ambient`.
+
+### [NIT] F7 · README.md:448-449 (rail 2) and Sources/AmbientKit/Host/StateFile.swift:7-8 · "a Mac with that tool has `~/.variorum` and so it is Ambient's home" holds only for a show launched after the folder existed
+
+- A show that came up before the first `Tools/stage claim` on a Mac (the folder made by that claim) keeps its state
+  file in Ambient's own folder (decided at launch, main.swift:48); the hook reads `~/.variorum/ambient.state`, finds
+  none, and cannot stop it synchronously — the poll still ends it within ~0.3 s. Narrow (the first claim ever, with a
+  show up); a qualifier ("once the folder exists when the show starts") makes the sentence true.
+
+### [NIT] F8 · AGENTS.md:23-24 · "so does a usage error (exit 2)" — one line — is not true of an unknown verb, which prints its line and the whole usage (bin/ambient:945; README says so correctly).
+
+### [NIT] F9 · Web/test/engine.test.mjs (the "untouched … refused … destroyed" test) · `a.remake({ width: 160, height: 104 }).keepClear` makes a show that is never destroyed (left to the FinalizationRegistry); the other tests destroy what they make.
+
+## Tracked elsewhere, not new findings
+- README.md:47, R's "a seasonal scene from the start of its year": untrue (Unit A reading 1); S2-1 rules the correction,
+  owed to Unit C2 piece 2 (not in this diff).
+- "Choose All to change the order." (ScenesTab.swift:87): S2-7, her wording pending; the expandable caption: S2-6 / Unit C2.
+- W3's quiet-machine valley figure (PENDING) and ledger rows 15/16.
+
+## Clean bill (checked and solid)
+- `Director.rebuilt` (Scene.swift:304-349): every branch traced — at rest, by `go`, mid-R (fresh copy carries its own
+  point), a queued copy (back to the queue, lands on the scene on screen), current turned off, start nil (nothing
+  carried); `placed` applies the carry only to the start scene. On the web the config never changes, so the landing is
+  always `sceneName` and `turningTo` lands on the scene whose year it was read from.
+- The six `SeasonalScene` conformances: each plain init IS the placing init asked for nothing, every draw made whether
+  or not placed (valley y0/d0, bonsai `drawn`, wildflowers `drawnDay`); the city's `.fresh` build goes through the same
+  initialiser call as before (byte-identical by construction).
+- `WebShow.remake`: `ShowClock` is a struct (a value copy, the two shows' clocks independent); the old show untouched;
+  size refusals at glue and loader; `Web/js` and `Web/dist` loaders identical; `ambient.wasm` hashes to `47cba092…` and no
+  web-compiled source changed after it (`build.sh:57` excludes `Host/`, where Units B/C/E's later Swift lives).
+- `stage.ts` `build()`: its two callers (construct, refit); remake only on refit; a refusal keeps the old show.
+- `Flock.buildGrid`'s partial sort: written range `lo-gw-1 … hi+gw+2` (≤ cells, inside the `cells+1` buffer) is exactly
+  what `steer`'s 3×3 walk reads; index order within a cell kept; `near` bounded by count-1. `birdNoise` equals
+  `Noise.smooth`; `DuskSky.update` is a pure function of time and the sim reads only `landTop` (a `let`).
+- Shore: `measureEdges`' loop swap keeps each column's wave order; `wetCovered`'s UInt16 rows (≤ 4096) and `.max`
+  sentinel; the three byte passes equal their scalar rules (and are pinned over every byte).
+- Sand garden deferred shading: `owedAmp`/`owedShadow` captured at refresh; every field write (rake stamps, bake,
+  unbake, init) is followed by a `shadeRect` covering the written pixels, so a settle's stale fields are always
+  repainted; `shade` is read only in `draw`, after `settleAll`. The leaf's skip bound is sound (`hw ≤ widest`).
+- D4: the Swift and bash rules agree over the six shapes; `Options.home` is decided before `FirstOpen` writes; no
+  hard-coded `.variorum` path is left but the lock; the road reads both homes, writes a request beside the found state
+  file, and never makes `~/.variorum`.
+- D3: the decision table, the write-first order in `main`, the `||` short-circuit that keeps the aid from reading or
+  writing a mark, the spend at `fullyIn` guarded by `finished`; the layer sits above `imageLayer` and `rebuildPicture`
+  never reorders layers.
+- VX-1042's tracking loop: the frame clock, the stage poll, auto-scroll and the main queue all run in `.common` modes,
+  so nothing freezes in `.eventTracking`; nothing taps, monitors or posts (rail 4).
+- `bin/ambient release`: test-then-build (E2b) so the release products are assembled; secure timestamp on the helper,
+  the app and the image; the `signed_for_distribution` checks; the image moved out only after every check; the EXIT
+  trap's cleanup; the nested release tests build their own environment, so her `AMBIENT_NOTARY_PROFILE` cannot leak
+  into them during her attended run.
+- F-A1's door: FIFO continuation hand-off, never blocks a pool thread; the race pin is deterministic both ways.
+- Counts and greps: 904 `@Test` (the record's 904); no `.help(` left in `Sources/`; the only edited existing tests are
+  F-A1's five one-attribute changes.
+
+## ROUND 1 DISPOSITIONS (the orchestrator, 2026-12-04 — same-model ladder, nothing disputed; every finding gets a fix in one session)
+
+No BLOCKER or MAJOR, so by the ladder's rule this round earns no round 2 for its own fixes. A round 2 runs all the same, because the same fix session also builds Unit C2 (new behaviour the ladder has not seen); round 2 reviews that session's whole diff.
+
+| # | Severity | Disposition |
+|---|---|---|
+| F1 | MINOR | CONFIRMED — a season pressed while the last turn is landing is lost by a remake. Fix: `remake` carries `pendingSeek ?? seek?.target`; `yearPhase()` itself unchanged (the page's lit glyph mid-landing). The reviewer's pin, red on old. |
+| F2 | MINOR | CONFIRMED — the automated pins do not reach the app's own key routing (`NSApp.sendEvent(next)` in the `.keyDown` case), and the source guard's regex stops at the panel-gone guard's `sendEvent`. Fix: the guard narrowed to the `.keyDown` case's body, red under the deletion the reviewer names; R1's sentence in Unit C's record corrected in place to say what it proves (the stand-in's routing, not the product's). The second live look remains the product's proof. |
+| F3 | MINOR | CONFIRMED — the version word has second homes. Fix: the test drops its `"1.0"` literal (it checks the plist against whatever `VERSION` says); the README speaks of `Ambient-<version>.dmg` where it names the pattern. Pin: the reviewer's scratch `VERSION` of 1.1, red on old. |
+| F4 | MINOR | CONFIRMED — comments in `RowLift.swift` still describe a SwiftUI gesture. Fix: the docs only; the rule untouched. |
+| F5 | NIT | CONFIRMED — document that each `birdNoise` slot is bound to one seed (no code change; byte identity is the bar). |
+| F6 | NIT | CONFIRMED — README:317 and `FirstOpen.swift:25`: where the mark lives, said exactly. |
+| F7 | NIT | CONFIRMED — rail 2 and `StateFile.swift`: the qualifier for a show started before `~/.variorum` existed. |
+| F8 | NIT | CONFIRMED — AGENTS.md: an unknown verb prints the usage. |
+| F9 | NIT | CONFIRMED — the engine test destroys the show it made. |
+
+## THE FIX SESSION'S BRIEF (round 1's fixes + Unit C2, one implementer)
+
+Build, in one session, in this order: the nine dispositions above (F1–F9), each bug-class fix with its red-on-old pin by behavioural revert (F1, F2's guard, F3); then Unit C2 exactly as its brief above (the caption that expands on a click; the README's R line; the chip line only if her words have landed in this file). If any F-fix touches `Web/` sources compiled into the module (F1 does: `WebShow.swift`), rebuild `Web/dist` the shipping way (`Web/build.sh --opt --thumbs`) as the session's last piece and re-run both node suites. Record: a `ROUND 1 FIXES + UNIT C2 — LIVE STATUS` section and a closing record.
+

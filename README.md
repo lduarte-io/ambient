@@ -125,7 +125,7 @@ caption first.
   and the footer's Up next follows. The group chips — **All · Seasons · Water · Places · Black & white** —
   filter the list, and re-ordering is offered only under All (a filtered list cannot say where a row
   lands among the rows it hides): no handle, no menu, no keys under a chip, and a quiet line beside the
-  chips says to choose All to change the order. **Reset order** returns to the default, grouped order.
+  chips says so: "To change the order, go back to All." (PROVISIONAL, hers). **Reset order** returns to the default, grouped order.
 - The last scene left on cannot be turned off; turning off the scene on screen moves on at once, and one
   turned off while it is dissolving in never lands (another is picked in its place).
 - The footer says what is true now, live while the show runs behind: **Now**, **Up next** (what Space

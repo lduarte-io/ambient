@@ -91,7 +91,7 @@ struct ScenesTab: View {
             ForEach(SceneGroup.allCases, id: \.self) { group in chip(group.title, group) }
             // Under a chip the handles and menus are gone (a filtered list cannot say where a row lands).
             if model.filter != nil {
-                Text("Choose All to change the order.")
+                Text("To change the order, go back to All.")
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     .padding(.leading, 4)
             }
@@ -114,7 +114,7 @@ struct ScenesTab: View {
             .controlSize(.small)
             .tint(chosen ? .accentColor : nil)
             .foregroundStyle(chosen ? Color.primary : Color.secondary)
-            .accessibilityHint(group == nil ? "Every scene. Drag a row by its handle, or use its … menu, to change the order." : "Only \(title). Choose All to change the order.")
+            .accessibilityHint(group == nil ? "Every scene. Drag a row by its handle, or use its … menu, to change the order." : "Only \(title). To change the order, go back to All.")
     }
 
     // MARK: Footer

@@ -301,7 +301,7 @@ The architect's rules for the edges:
 | 7 | Unit C — the panel | BUILT and VERIFIED 2026-12-03 (`721d57f` … `05fb8dc`); VX-1042's walk HELD on the real screen at the second live look. Open: her wording of the three visible lines and her choice on the row caption's length (V1). For the ladder |
 | 7a | F-A1 — `WebRemakeTests` races other suites on the process-wide environment (found by the architect's run; the section below) | FIXED and ORCHESTRATOR-VERIFIED 2026-12-03 (`4ede3b9` … `a3d950a`): test-side only, nothing under `Sources/`; the pin red on old three of three; the architect's own full run 873 of 873. For the ladder |
 | 8 | Unit D — the heavy scenes | BUILT and ORCHESTRATOR-VERIFIED 2026-12-03 (`c4d9ce9` … `4516c8f`), byte-identity re-proved independently by the architect. Open: a quiet-machine figure (every after figure but one round was taken under load). For the ladder |
-| 9 | Unit E — the download | BRIEFED 2026-12-03 |
+| 9 | Unit E — the download | BUILT and ORCHESTRATOR-VERIFIED 2026-12-03 (`4c9e333` … `a3ce650`); dry run only — nothing sent to Apple. Open: the third live look (the line on the real screen, the image's window); her words for the line; her attended release run |
 | 10 | Unit F — the site | NOT STARTED |
 | 11 | The second live look | DONE 2026-12-03 17:07–17:08, GREEN (its section below): VX-1042, the season at a new pixel size, `--stage-dir` end to end. The first open and the image's window move to a third look, after Unit E |
 | 12 | The ladder | NOT STARTED |
@@ -1424,3 +1424,11 @@ The stills were read by eye (`g-proposed-valley.png` and its crop, `e-legibility
    `Next: the upload, by the site's own runbook, under exactly this name; this command uploads nothing.`
 5. **If it refuses:** one line, `AMBIENT RELEASE REFUSED — …`, its exit code naming the step (3 preflight, 4 test or build, 5 signing, 6 the app's notarization, 7 the image, 8 the verification) and the file with the tool's output; on an Apple refusal, Apple's log in that run's folder and its issues on stderr. A refusal leaves no image, so it is safe to run again once the cause is fixed.
 6. **Then, in the same sitting:** the upload of `Ambient-1.0.dmg` under exactly that name (the site's runbook, Unit F), the page's deploy (the README's link goes live), and — her call — `bin/ambient install` or the download on her Macs (the installed app's build moves from 627 to the release's).
+
+## UNIT E — THE ARCHITECT'S VERIFICATION (2026-12-03)
+
+- The tree clean and pushed at `a3ce650`; `git diff --diff-filter=M d9f6771 -- Tests/` lists nothing; `VERSION` reads `1.0`. `swift test -c release` re-run by the orchestrator: **904 tests in 89 suites passed** (load 3.8).
+- **E2b read in the code:** `bin/ambient release` now runs `swift test -c release` first, then `swift build -c release`, then assembles from the build's products (the comment at the step says why). The bug it closes was the session's own catch: the first dry run's image carried the test build (13.5 MB, 57,245 exported symbols) because the test run rebuilt the products after the build. A real release would have shipped it. Pinned red on the pre-fix order.
+- **The built line looked at** (`built-starlings-crop.png`, drawn by the committed `FirstOpenLine.swift`): the ruled look, legible over the starlings' dusk; "Esc" over the bright cloud is its faintest stretch. The outline's weight is one constant (`FirstOpenLine.outlineAlpha`, 45% as ruled) — listed for her with the words.
+- **Dispositions:** the release refusal paths at the notary step being read and not pinned (no stand-in reaches past the preflight into a submission) — ACCEPTED, her attended run is their proof; the quarantine mark's source on the copied-out app — not needed, the verification only needs it present; the README's correction that macOS still asks its one question the first time for any app from the internet — ACCEPTED.
+

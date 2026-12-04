@@ -298,12 +298,12 @@ The architect's rules for the edges:
 | 4 | Unit 0 — the first live look (VX-531) | DONE 2026-12-03 — did not reproduce on the present app, five arms; the record is its own section below; its disposition is hers |
 | 5 | Unit A — the season survives a rebuild | BUILT and ORCHESTRATOR-VERIFIED 2026-12-03 (`41763e6` … `6d3539b`; the verification is the file's last section). Open: the pixel-size change seen on the real screen (the second live look) and one quiet-machine measurement (PENDING, instruments ready). For the ladder |
 | 6 | Unit B — the command road and the files' home | BUILT and ORCHESTRATOR-VERIFIED 2026-12-03 (`6fc3a30` … `439aaa7`). Open: `--stage-dir` and the app's home seen end to end only on a screen (the second live look covers `--stage-dir`; the home without `~/.variorum` cannot be seen on her Macs). For the ladder |
-| 7 | Unit C — the panel | BUILT and ORCHESTRATOR-VERIFIED headless 2026-12-03 (`721d57f` … `05fb8dc`). Open: VX-1042's walk on the real screen (the unit closes only on it — the second live look); her wording of the three visible lines and her choice on the row caption's length (V1) |
+| 7 | Unit C — the panel | BUILT and VERIFIED 2026-12-03 (`721d57f` … `05fb8dc`); VX-1042's walk HELD on the real screen at the second live look. Open: her wording of the three visible lines and her choice on the row caption's length (V1). For the ladder |
 | 7a | F-A1 — `WebRemakeTests` races other suites on the process-wide environment (found by the architect's run; the section below) | FIXED and ORCHESTRATOR-VERIFIED 2026-12-03 (`4ede3b9` … `a3d950a`): test-side only, nothing under `Sources/`; the pin red on old three of three; the architect's own full run 873 of 873. For the ladder |
-| 8 | Unit D — the heavy scenes | BRIEFED 2026-12-03 |
+| 8 | Unit D — the heavy scenes | BUILT and ORCHESTRATOR-VERIFIED 2026-12-03 (`c4d9ce9` … `4516c8f`), byte-identity re-proved independently by the architect. Open: a quiet-machine figure (every after figure but one round was taken under load). For the ladder |
 | 9 | Unit E — the download | BRIEFED 2026-12-03 |
 | 10 | Unit F — the site | NOT STARTED |
-| 11 | The second live look (the season at a new pixel size, VX-1042's walk, the panel's visible text, the first open, the image's window) | NOT STARTED |
+| 11 | The second live look | DONE 2026-12-03 17:07–17:08, GREEN (its section below): VX-1042, the season at a new pixel size, `--stage-dir` end to end. The first open and the image's window move to a third look, after Unit E |
 | 12 | The ladder | NOT STARTED |
 | 13 | The attended tail: the release run, the upload, the installs, the site deploy | HELD for her word |
 | 14 | Held for her next sitting: VX-531's disposition · what R means for a seasonal scene, and where a clip of one begins (R-A5) · the hour riding along with the season (R-A3, PROVISIONAL) · the Settings caption "A new pixel size starts the scene afresh.", which now says less than the truth (the place is drawn anew; the season and the hour are kept) — her words | HELD |
@@ -1242,3 +1242,36 @@ An update call alone (the bench's second figure, the quiet round): starlings 0.2
 4. **Not touched, and heavy at 1×:** the Director's 1-bit dither (`Canvas.dither`) is about a tenth of the sand garden's 1× frame — shared by every 1-bit scene, outside this unit.
 5. **`Web/README.md`'s timing tables** (Node, per step at 1×, and per new show) were not taken again; starlings and the sand garden are cheaper on the page than they say (by these figures, a little at 1×).
 6. **`Starlings.stepFlock`** is now `sim.update(dt:)` — the same calls, since the murmuration's update no longer repaints its sky.
+
+## THE SECOND LIVE LOOK (2026-12-03 17:07:38–17:08:50, the Pro, the coordinator's GO, claim `vx-1152`)
+
+Two shows. The first: the worktree's own bundle (`.build/Ambient.app`, build 56, ad-hoc), opened by the icon door with `--allow-claimant vx-1152 --user-config <scratch>/config.json` (`{}` at the start) and `--scene valley --stay`, so her config and her `last.json` were never read or written by it. The second: the worktree's road `bin/ambient on --stage-dir <scratch>/lock`, which runs her installed app (build 627) with her own config, as the first live look did. Pointer and keys by `cliclick` (`dd`/`dm`/`du`, `c`) and a raw Esc (a CGEvent, key code 53, posted at the HID tap by a scratch tool). The stills are local, in the session's scratchpad.
+
+**VX-1042 — Esc while a row is lifted: HOLDS on the real screen** (the handoff's six steps, on row 2, "Seasons in the high country"):
+
+| Step | What was done | What the log and the screen said |
+|---|---|---|
+| 1 | Press row 2's handle, move 60 points down in 10-point steps | `LIFT    high-country lifted`; the still shows the row lifted and outlined, below Bonsai, which had slid up to open the gap |
+| 2 | Raw Esc, the button still held | `LIFT    key 53 down during the press`, then `LIFT    high-country put back (esc)` one millisecond later; the still shows the row back in its own place, the panel open |
+| 3–4 | Move 30 points further, release | No further `LIFT` line, no `ORDER` line; the scratch config still `{}` |
+| 5 | A fresh press on the same handle, 60 points down, release | `LIFT    high-country lifted`, then `ORDER   hers (panel)`; the scratch config holds the new order (valley, bonsai, high-country, …) |
+
+So the key-down IS delivered during a press handled by AppKit's own tracking loop, and the same pure rules act on it. VX-1042 is fixed.
+
+**The panel's three new visible lines, in the real window:** the group and the summary under each title, cut at two lines; the footer's "Double-click a picture to play its scene and close this panel."; the Settings tab's caption still reads "A new pixel size starts the scene afresh." (hers, held). The chip note was not looked at live (it is in the headless stills).
+
+**VX-1155 on the Mac — a new pixel size keeps the season and the hour: HOLDS.** The valley at 3 points a pixel stood in summer on a rainy night: full green tree, rain, a dark sky. One click on the stepper's up arrow (to 4 points): the log said `PICTURE 4 points a pixel, 432x280, scene=valley afresh`; the picture was chunkier, a different valley (the tree in another place, other clouds — the fresh seed), and still a full green summer tree on a rainy night.
+
+**VX-1145 — `--stage-dir` end to end: HOLDS.** `bin/ambient on --stage-dir <scratch>/lock --allow-claimant vx-1152 --min-idle 0` with no lock there: `AMBIENT ON`, exit 0, the log's line `stage=free`, and the running show's own arguments carry the same absolute `--stage-dir`. A non-HOLD claim written into the scratch lock with the AGENTS.md convention (`printf 'WHO=%q\nREASON=%q\n'`): the show was gone 0.53 s later, its log line `OFF     stage claim who=probe reason=vx-1152 stage-dir arm`. With that claim still standing, `on --stage-dir` refused: `AMBIENT REFUSED — stage held by 'probe': vx-1152 stage-dir arm`, exit 1. The real lock (`~/.variorum/stage.d`, which held the orchestrator's own claim) played no part in either.
+
+**Afterwards:** `ambient status` OFF, no Ambient process, no state file, the terminal in front, the stage released. The second show used her config: it opened on her remembered scene (tea-garden) and ended on it, so her `last.json` reads as it did.
+
+**Not looked at:** VoiceOver's reading of the hints moved to accessibility (no Accessibility read was taken in the window); a click under a chip, edge-scrolling during a lift and letting go outside the panel (the closing record's extras); the first-open line and the disk image (Unit E, not built yet — a third look).
+
+## UNIT D — THE ARCHITECT'S VERIFICATION (2026-12-03)
+
+- The tree clean and pushed at `4516c8f`; `git diff --diff-filter=M 20ca622 -- Tests/` lists nothing. `swift test -c release` re-run by the orchestrator: **884 tests in 88 suites passed** (load 5.9).
+- **Rule 1, re-proved independently.** The tree before the unit (`20ca622`) was built in a scratch worktree (removed afterwards) and its `AmbientRender` compared with the final tree's, frame by frame (SHA-256 of every PNG), at a combination the unit's own matrix did not use: seed 5, 735 × 478 (the Air's pixel-size-2 picture), the clock at 21:30 (night), the wandering pointer, at 1× from the start, 8× after 300 s and 32× after 60 s of skip, 72 frames each. **12 runs of 12 byte-identical, 864 frames**, for starlings, murmuration, the sand garden and the shore.
+- The before/after table is the closing record's; one interleaved round ran at a load of 4.5 to 7, the rest under 12 to 90, each figure carrying its load. The improvement is real but modest for the flock (about a fifth at speed; the remaining cost is fixed by the order the pushes are summed in, which rule 1 forbids changing) and larger for the shore and the sand garden (about 40 to 45% at 32×).
+- **Dispositions:** flag 1, the sand garden's extra 1.1 MB for its deferred shading buffers at 576 × 373 — ACCEPTED (a fixed size, allocated once); flag 2, the bench's per-update figure no longer includes the sand garden's shading — ACCEPTED, noted in its record; flag 3, the SIMD trap caught by the after-profile — a lesson, recorded; flag 4, the shared 1-bit dither at about a tenth of the sand garden's 1× frame — left alone, out of the unit's three scenes; flag 5, `Web/README.md`'s timing tables not re-taken — ACCEPTED, they describe the module's measurements and still read as dated; the creep's finding (malloc's free space, not live bytes; the system takes it back under pressure) — ACCEPTED as the answer to rule 5, nothing to fix.
+

@@ -535,7 +535,11 @@ public final class Murmuration: AmbientScene {
 
     /// `Noise.smooth(x, seed:)` for one of a bird's own noises (`slot`: four a bird), the same value: the
     /// lattice's two hashed values are kept from the last call and hashed again only when `x` has moved
-    /// into another lattice cell (each of these drifts slowly, so that is seldom).
+    /// into another lattice cell (each of these drifts slowly, so that is seldom). The cache is keyed by the
+    /// slot and the cell alone, so a slot is bound to one seed for the flock's life: each call site passes
+    /// the same seed for its slots every time (`seedWander` or an offset of it, a `let`), slots 4i and
+    /// 4i+1 here and 4i+2 and 4i+3 in Flight.swift. A call that reused a slot with another seed would read
+    /// the first seed's values.
     @inline(__always)
     func birdNoise(_ x: Double, seed: UInt64, _ slot: Int) -> Double {
         let f = flock

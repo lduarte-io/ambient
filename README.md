@@ -44,7 +44,7 @@ While the show is up:
 | **1** | back to 1×. |
 | **Tab** or **G** | opens the panel on its Scenes tab (below). |
 | **⌘,** or **S** | opens the panel on its Settings tab. |
-| **R** | begins the scene on screen afresh, from a new seed (a seasonal scene from the start of its year). |
+| **R** | begins the scene on screen afresh, from a new seed: a new place, and a seasonal scene anywhere in its year (a clip, made from a fresh seed, likewise). |
 | any other key | swallowed silently: no beep, no hint, nothing lands in an app hidden behind it. A held key never acts twice, but for ↑ and ↓. |
 | brightness, volume, media keys | keep working — the system handles them before any app, and Ambient installs no event tap. (With "Use F1, F2, etc. keys as standard function keys" on, a bare F1 is an ordinary key and is swallowed; fn-F1 is still brightness.) |
 | the mouse | plays with the scene (moves, drags and clicks reach it in scene pixels; a pointer still for four seconds has left). It never ends the show. The system cursor stays hidden; a scene that reacts to the pointer draws its own small stand-in. |

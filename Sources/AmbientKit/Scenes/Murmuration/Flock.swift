@@ -52,9 +52,12 @@ final class Flock {
     let cellStart: UnsafeMutablePointer<Int32>
     let order: UnsafeMutablePointer<Int32>
     let cellOf: UnsafeMutablePointer<Int32>
-    /// The steering pass's scratch: one bird's near neighbours (offset and squared distance), in the
-    /// order the grid walk meets them. Room for the whole flock and one more.
-    let nearX, nearY, nearZ, nearD2: UnsafeMutablePointer<Double>
+    /// The birds aloft's positions in `order`'s order (`gridX[q]` is `px[order[q]]`), so the steering
+    /// pass's walk over a run of cells reads them one after another.
+    let gridX, gridY, gridZ: UnsafeMutablePointer<Double>
+    /// The steering pass's scratch: one bird's near neighbours (their places in `order`), in the order
+    /// the grid walk meets them. Room for the whole flock and one more.
+    let near: UnsafeMutablePointer<Int32>
     /// Each bird's four noises (`Murmuration.birdNoise`): the lattice cell each was last asked in, and
     /// its two hashed values there.
     let noiseAt: UnsafeMutablePointer<Int64>
@@ -92,12 +95,13 @@ final class Flock {
         cellStart = .allocate(capacity: gw * gh + 1); cellStart.initialize(repeating: 0, count: gw * gh + 1)
         order = .allocate(capacity: count); order.initialize(repeating: 0, count: count)
         cellOf = .allocate(capacity: count); cellOf.initialize(repeating: -1, count: count)
-        func near() -> UnsafeMutablePointer<Double> {
-            let p = UnsafeMutablePointer<Double>.allocate(capacity: count + 1)
-            p.initialize(repeating: 0, count: count + 1)
+        func doubles() -> UnsafeMutablePointer<Double> {
+            let p = UnsafeMutablePointer<Double>.allocate(capacity: count)
+            p.initialize(repeating: 0, count: count)
             return p
         }
-        nearX = near(); nearY = near(); nearZ = near(); nearD2 = near()
+        gridX = doubles(); gridY = doubles(); gridZ = doubles()
+        near = .allocate(capacity: count + 1); near.initialize(repeating: 0, count: count + 1)
         noiseAt = .allocate(capacity: 4 * count); noiseAt.initialize(repeating: .min, count: 4 * count)
         noiseLo = .allocate(capacity: 4 * count); noiseLo.initialize(repeating: 0, count: 4 * count)
         noiseHi = .allocate(capacity: 4 * count); noiseHi.initialize(repeating: 0, count: 4 * count)
@@ -107,7 +111,7 @@ final class Flock {
         block.deallocate()
         state.deallocate(); wire.deallocate(); facing.deallocate(); group.deallocate()
         cellStart.deallocate(); order.deallocate(); cellOf.deallocate()
-        nearX.deallocate(); nearY.deallocate(); nearZ.deallocate(); nearD2.deallocate()
+        gridX.deallocate(); gridY.deallocate(); gridZ.deallocate(); near.deallocate()
         noiseAt.deallocate(); noiseLo.deallocate(); noiseHi.deallocate()
     }
 
@@ -156,6 +160,10 @@ final class Flock {
                 order[Int(cellStart[c])] = Int32(i)
             }
             i -= 1
+        }
+        for q in 0..<Int(total) {
+            let j = Int(order[q])
+            gridX[q] = px[j]; gridY[q] = py[j]; gridZ[q] = pz[j]
         }
     }
 }

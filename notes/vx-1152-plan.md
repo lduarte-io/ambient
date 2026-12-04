@@ -307,7 +307,7 @@ The architect's rules for the edges:
 | 11a | The third live look | DONE 2026-12-03 22:52–22:53 (its section below): the first-open line on the real screen; the image's window |
 | 12 | The ladder | NOT STARTED |
 | 13 | The attended tail: the release run, the upload, the installs, the site deploy | HELD for her word |
-| 14 | Held for her next sitting: VX-531's disposition · what R means for a seasonal scene, and where a clip of one begins (R-A5) · the hour riding along with the season (R-A3, PROVISIONAL) · the Settings caption "A new pixel size starts the scene afresh.", which now says less than the truth (the place is drawn anew; the season and the hour are kept) — her words | HELD |
+| 14 | Held for her next sitting: VX-531's disposition · what R means for a seasonal scene, and where a clip of one begins (R-A5) · the hour riding along with the season (R-A3, PROVISIONAL) · the Settings caption "A new pixel size starts the scene afresh.", which now says less than the truth (the place is drawn anew; the season and the hour are kept) — her words | SITTING 2 (2026-12-04) RULED the first three and VX-1127 (below); the caption and the other wordings are still hers |
 | 15 | To mint at closeout (Low, Improvement, Performance): the valley's build costs about twice as much in its autumn as in its other seasons (Unit A's closing record, R-A7's tables) | OWED at closeout |
 | 16 | Watch: `ClipHelperRunTests.thePanelsRoadSavesAClip` lost once under load in a full run (Unit C's verification); mint a Low ticket at closeout if it recurs | WATCH |
 
@@ -1440,4 +1440,13 @@ The stills were read by eye (`g-proposed-valley.png` and its crop, `e-legibility
 **The disk image's window: AS BUILT.** The newest dry run's `Ambient-1.0.dmg` (5,845,477 bytes, unnotarized, a local copy) opened once by `open`: it mounted as `/Volumes/Ambient`, and Finder showed one window titled "Ambient" holding the app (the koi icon) and an `Applications` link, nothing else. The window opens wide with the two icons at its top left — the plain shape the brief chose (no Finder scripting, no background picture); a sized window with the two side by side is a taste item listed for her, not owed. Detached with `hdiutil`; nothing was dragged; `/Applications/Ambient.app` was not touched.
 
 **Afterwards:** `ambient status` OFF, no Ambient process, no state file, no image attached, the terminal in front, the stage released.
+
+## SITTING 2 — HER RULINGS (2026-12-04, just after midnight, through the question dialog; each the recommended option, no notes)
+
+- **S2-1 — R in a seasonal scene: keep it; fix the README.** The option as she chose it: "R stays as it has always behaved: a new place, anywhere in its year. The README's sentence is corrected. Clips unchanged." So R-A5 closes: nothing about R or clips is built; the README's R line (and any README sentence saying a clip of a seasonal scene starts at the top of its year) is corrected to what is true. The dated records (`notes/vx-1035-plan.md`) stay as written. Owed to the ladder's first fix session (a documentation correction; no code).
+- **S2-2 — the hour: keep it too.** "As built: a resize keeps both the season and the time of day in the scenes that have their own day." R-A3 is no longer PROVISIONAL.
+- **S2-3 — after a resize: a new place, the same season.** "As built on both the Mac and the web. VX-1127 closes with this run's season fix." VX-1127 is marked done when Unit F2 lands the fix on the site.
+- **S2-4 — VX-531: close it.** "Close as not reproducing on the present app; the app's diagnostic log line stays, so a recurrence would name the reason." Closed on the board the same hour, pointing at the first live look's record.
+
+Still hers, in plain words rather than the dialog (they are wordings): the Settings caption; the panel's three visible lines and the row caption's length; the first-open line's words and the outline's weight; on the site, the playground row on `/ambient`, the doors, the handheld line, and her description.
 

@@ -51,6 +51,9 @@ public final class Murmuration: AmbientScene {
     var time = 0.0
 
     let sky: DuskSky
+    /// The scene time the sky was last worked out for. Its state is a pure function of the time and only
+    /// drawing reads it, so it is worked out when a frame is drawn, not at every step.
+    var skyAt = 0.0
     var wires: Wires
     let flock: Flock
     var hawk = Hawk()
@@ -213,7 +216,6 @@ public final class Murmuration: AmbientScene {
         guard dt > 0, dt.isFinite else { return }
         time += dt
         moodTime += dt
-        sky.update(time: time)
         wires.update(dt: dt, time: time)
         updateMood(dt)
         flyGuide(dt, at: time)

@@ -38,6 +38,7 @@ extension Murmuration {
         let bubble = 0.8 * fearRadius
         let vcx = 0.5 * w, vcy = 0.5 * h, foc = focal
         let gw = f.gw, gh = f.gh, cellStart = f.cellStart, order = f.order
+        let nearX = f.nearX, nearY = f.nearY, nearZ = f.nearZ, nearD2 = f.nearD2
         let bankBlend = approach(sdt, 0.16)
 
         var sumX = 0.0, sumY = 0.0, aloft = 0
@@ -142,12 +143,15 @@ extension Murmuration {
             ay += ((place.y - y) * kPlace + (place.vy - uy) * kMatch) * calm
             az += ((place.z - z) * kPlace + (place.vz - uz) * kMatch) * calm
 
-            // Elbow room, from the grid: three runs of cells, one per row.
+            // Elbow room, from the grid: three runs of cells, one per row. The birds near enough are
+            // gathered first, in the order the walk meets them (every bird of the runs is written to the
+            // scratch and kept only if near, so no branch guesses at it), then their pushes are summed
+            // in that same order.
             let c = Int(f.cellOf[i])
             if c >= 0 {
                 let cx = c % gw, cy = c / gw
                 let x0 = max(0, cx - 1), x1 = min(gw - 1, cx + 1)
-                var sxp = 0.0, syp = 0.0, szp = 0.0
+                var kept = 0
                 var yy = max(0, cy - 1)
                 let yEnd = min(gh - 1, cy + 1)
                 while yy <= yEnd {
@@ -158,13 +162,16 @@ extension Murmuration {
                         q += 1
                         let dx = x - px[j], dy = y - py[j], dz = z - pz[j]
                         let d2 = dx * dx + dy * dy + dz * dz
-                        if d2 < rSep2, d2 > 1e-9 {
-                            let d = d2.squareRoot()
-                            let s = (1 - d / rSep) / d
-                            sxp += dx * s; syp += dy * s; szp += dz * s
-                        }
+                        nearX[kept] = dx; nearY[kept] = dy; nearZ[kept] = dz; nearD2[kept] = d2
+                        kept &+= d2 < rSep2 && d2 > 1e-9 ? 1 : 0
                     }
                     yy += 1
+                }
+                var sxp = 0.0, syp = 0.0, szp = 0.0
+                for k in 0..<kept {
+                    let d = nearD2[k].squareRoot()
+                    let s = (1 - d / rSep) / d
+                    sxp += nearX[k] * s; syp += nearY[k] * s; szp += nearZ[k] * s
                 }
                 ax += sxp * kSep; ay += syp * kSep; az += szp * kSep
             }

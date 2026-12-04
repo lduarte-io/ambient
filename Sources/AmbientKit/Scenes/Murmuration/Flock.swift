@@ -4,7 +4,8 @@ import Foundation
 // the steering pass reads. Nothing here allocates after `init`.
 //
 // The grid (cells one separation-radius wide) is a counting sort of the birds aloft, so "who is close
-// enough to bump into" is a walk over three short runs of neighbours, never over the whole flock.
+// enough to bump into" is a walk over three short runs of neighbours, never over the whole flock. Each
+// sort writes only the stretch of the grid a bird aloft can look at, not the whole canvas's cells.
 
 final class Flock {
     static let aloft: UInt8 = 0
@@ -49,9 +50,11 @@ final class Flock {
     let cell: Double
     let gw: Int, gh: Int
     let cellStart: UnsafeMutablePointer<Int32>
-    private let cursor: UnsafeMutablePointer<Int32>
     let order: UnsafeMutablePointer<Int32>
     let cellOf: UnsafeMutablePointer<Int32>
+    /// The steering pass's scratch: one bird's near neighbours (offset and squared distance), in the
+    /// order the grid walk meets them. Room for the whole flock and one more.
+    let nearX, nearY, nearZ, nearD2: UnsafeMutablePointer<Double>
 
     init(count: Int, width: Double, height: Double, cell: Double) {
         self.count = count
@@ -83,41 +86,68 @@ final class Flock {
         gw = Int((1.5 * width / cell).rounded(.up)) + 1
         gh = Int((1.5 * height / cell).rounded(.up)) + 1
         cellStart = .allocate(capacity: gw * gh + 1); cellStart.initialize(repeating: 0, count: gw * gh + 1)
-        cursor = .allocate(capacity: gw * gh); cursor.initialize(repeating: 0, count: gw * gh)
         order = .allocate(capacity: count); order.initialize(repeating: 0, count: count)
         cellOf = .allocate(capacity: count); cellOf.initialize(repeating: -1, count: count)
-
+        func near() -> UnsafeMutablePointer<Double> {
+            let p = UnsafeMutablePointer<Double>.allocate(capacity: count + 1)
+            p.initialize(repeating: 0, count: count + 1)
+            return p
+        }
+        nearX = near(); nearY = near(); nearZ = near(); nearD2 = near()
     }
 
     deinit {
         block.deallocate()
         state.deallocate(); wire.deallocate(); facing.deallocate(); group.deallocate()
-        cellStart.deallocate(); cursor.deallocate(); order.deallocate(); cellOf.deallocate()
+        cellStart.deallocate(); order.deallocate(); cellOf.deallocate()
+        nearX.deallocate(); nearY.deallocate(); nearZ.deallocate(); nearD2.deallocate()
     }
 
     /// Counting-sorts the birds aloft into the grid: afterwards the birds of cell `c` are
-    /// `order[cellStart[c] ..< cellStart[c + 1]]`, and a row of cells is one contiguous run.
+    /// `order[cellStart[c] ..< cellStart[c + 1]]`, in index order, and a row of cells is one contiguous
+    /// run. Only the entries a bird aloft can read are written — from one row and one cell before the
+    /// first occupied cell to one row and two cells past the last (`steer` reads the 3 × 3 cells round a
+    /// bird) — each holding what a sort of the whole grid would: the number of birds in the cells before
+    /// it. Entries outside that stretch keep an older sort's values and are never read.
     func buildGrid() {
         let cells = gw * gh
-        cellStart.update(repeating: 0, count: cells + 1)
         let inv = 1 / cell
+        var lo = cells, hi = -1
+        var total: Int32 = 0
         for i in 0..<count {
             guard state[i] == Flock.aloft else { cellOf[i] = -1; continue }
             let cx = min(gw - 1, max(0, Int((px[i] - originX) * inv)))
             let cy = min(gh - 1, max(0, Int((py[i] - originY) * inv)))
             let c = cy * gw + cx
             cellOf[i] = Int32(c)
-            cellStart[c + 1] += 1
+            if c < lo { lo = c }
+            if c > hi { hi = c }
+            total += 1
         }
-        for c in 0..<cells {
-            cursor[c] = cellStart[c]
-            cellStart[c + 1] += cellStart[c]
-        }
+        guard hi >= 0 else { return }
+        let from = max(0, lo - gw - 1), to = min(cells, hi + gw + 2)
+        // Each occupied cell's count, then the running total through it (none before the first)…
+        (cellStart + from).update(repeating: 0, count: hi + 1 - from)
         for i in 0..<count {
             let c = Int(cellOf[i])
-            guard c >= 0 else { continue }
-            order[Int(cursor[c])] = Int32(i)
-            cursor[c] += 1
+            if c >= 0 { cellStart[c] += 1 }
+        }
+        var run: Int32 = 0
+        for c in lo...hi {
+            run += cellStart[c]
+            cellStart[c] = run
+        }
+        if to > hi { (cellStart + hi + 1).update(repeating: total, count: to - hi) }
+        // …then each bird placed from the end of its cell backward, the last bird first: a cell's birds
+        // lie in index order, and its entry ends on its first bird — the number before it.
+        var i = count - 1
+        while i >= 0 {
+            let c = Int(cellOf[i])
+            if c >= 0 {
+                cellStart[c] -= 1
+                order[Int(cellStart[c])] = Int32(i)
+            }
+            i -= 1
         }
     }
 }

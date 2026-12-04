@@ -314,7 +314,8 @@ dismissed`, `ALERT closed by itself`); the ON line says `opened=last|asked|order
 her own files in `~/Library/Application Support/Ambient/` (or the folder `--user-config` names) —
 `config.json` when she changes a setting, `weather.json` when she changes the weather,
 `weather-reading.json` when it asks for the weather she turned on (above), and `last.json`, the scene on
-screen when the show last ended cleanly (below); the mark `first-open` in that same folder, only on a Mac
+screen when the show last ended cleanly (below); the mark `first-open` in
+`~/Library/Application Support/Ambient/` itself (never the folder `--user-config` names), only on a Mac
 Ambient has never run on, until the first-open line has been shown (rail 5); `ambient.state` in Ambient's home (pid, scene, since, window
 number, and the speed while it is not 1×; removed on exit only by the process its `PID=` line names — so
 a second Ambient refusing "already running" leaves the running show's file alone — and never by

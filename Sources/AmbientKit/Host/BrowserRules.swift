@@ -181,13 +181,15 @@ public enum BrowserRules {
         return y.isFinite ? min(max(0, y), most) : 0
     }
 
-    /// The scroll that brings the row at `index` wholly into view, or nil when it already is (a row moved
-    /// by the menu or the keys stays where she can see it).
-    public static func scrollToShow(row index: Int, rowHeight: Double, scroll: Double, viewport: Double, content: Double) -> Double? {
+    /// The scroll that brings the row at `index` wholly into view, or nil when it already is, in the list
+    /// read at its pitch alone (no caption open): the form the pins in `BrowserRuleTests` read. The app
+    /// reads the list as drawn (the form below).
+    static func scrollToShow(row index: Int, rowHeight: Double, scroll: Double, viewport: Double, content: Double) -> Double? {
         scrollToShow(row: index, pitch: ListPitch(rowHeight: rowHeight), scroll: scroll, viewport: viewport, content: content)
     }
 
-    /// The same, in the list as it is drawn (an open caption's row taller: `ListPitch`).
+    /// The same, in the list as it is drawn (an open caption's row taller: `ListPitch`): a row moved by the
+    /// menu or the keys stays where she can see it.
     public static func scrollToShow(row index: Int, pitch: ListPitch, scroll: Double, viewport: Double, content: Double) -> Double? {
         guard index >= 0, pitch.rowHeight > 0, viewport > 0 else { return nil }
         let top = pitch.top(ofRow: index), bottom = top + pitch.height(ofRow: index)
@@ -197,9 +199,11 @@ public enum BrowserRules {
         return y == scroll ? nil : y
     }
 
-    /// The row under a point `y` points below the list's top edge, the list scrolled `scroll` points (a
-    /// right-click opens that row's menu); nil past the last row.
-    public static func rowIndex(atY y: Double, scroll: Double, rowHeight: Double, count: Int) -> Int? {
+    /// The row under a point `y` points below the list's top edge, the list scrolled `scroll` points, nil
+    /// past the last row, in the list read at its pitch alone (no caption open): the form the pins in
+    /// `BrowserRuleTests` read. A right-click's row is read in the list as drawn (`ListPitch.row`, through
+    /// `panelClick`'s pitch form).
+    static func rowIndex(atY y: Double, scroll: Double, rowHeight: Double, count: Int) -> Int? {
         ListPitch(rowHeight: rowHeight).row(atY: y, scroll: scroll, count: count)
     }
 
@@ -211,8 +215,10 @@ public enum BrowserRules {
     /// 101, beneath the show. `point` and `listFrame` are in the panel's top-left coordinates.
     public enum PanelClick: Equatable, Sendable { case pass, openRowMenu(Int), swallow }
 
-    public static func panelClick(rightButton: Bool, at point: CGPoint, onScenesTab: Bool, group: SceneGroup?,
-                                  listFrame: CGRect, scroll: Double, rowHeight: Double, count: Int) -> PanelClick {
+    /// A mouse-down in the list read at its pitch alone (no caption open): the form the pins in
+    /// `BrowserRuleTests` read. The app reads the list as drawn (the form below).
+    static func panelClick(rightButton: Bool, at point: CGPoint, onScenesTab: Bool, group: SceneGroup?,
+                           listFrame: CGRect, scroll: Double, rowHeight: Double, count: Int) -> PanelClick {
         panelClick(rightButton: rightButton, at: point, onScenesTab: onScenesTab, group: group, listFrame: listFrame,
                    scroll: scroll, pitch: ListPitch(rowHeight: rowHeight), count: count)
     }

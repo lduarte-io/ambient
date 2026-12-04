@@ -1988,3 +1988,30 @@ The table above, row by row, in its order. Each bug-class fix with its pin red o
 2. The L4-1 pin is a guard over the source; nothing headless reaches what the window does with a press. The fifth look is the only behavioural proof.
 3. `Sources/Ambient/Host.swift`'s VX-531 comment still explains the decline as read from the rules ("from a background shell … it can be declined"); R2-6 named README and AGENTS.md, which now say what the live look found. Left as it is.
 4. `swift build -c release --build-tests` cannot compile this test target (its `@testable import AmbientKit` needs testable imports, which `swift test` turns on), hence the `--list-tests` road for the clean compile.
+
+## ROUND 2 FIXES — THE ARCHITECT'S LINE-BY-LINE CHECK (2026-12-04; the final round's fixes, which no later round reads)
+
+Read against each finding, in the diff `b687d09...654f816` (ten files, 89 in and 49 out):
+
+- **L4-1 + R2-3(b)** — `Sources/Ambient/CaptionClick.swift`: `mouseDown` now follows the whole press, reading `.leftMouseDragged` and `.leftMouseUp` from the application's queue in `.eventTracking` and dequeuing them, and makes the click only on a release over the caption with the panel visible; `mouseDragged` and `mouseUp` are empty. That is the handle's shape and it closes the road R2-3(b) traced (the release left to the window). Keys are not taken (`.keyDown` is not in the mask), so a key pressed mid-press waits, as the header says. The changed existing test (`theCaptionsClickReachesNothingElse`) is inverted exactly where the mechanism moved — `mouseUp` must now be empty where `mouseDown` was — and refuses nothing it refused before; the new guard `theCaptionFollowsItsOwnPressToItsRelease` requires the queue read, the dequeue, no key mask and the click inside the bounds check. A source guard only, as the session says: the screen is its proof (the fifth look).
+- **R2-1** — the comments in `ScenesTab.swift`, `ThumbnailPlan.swift`, `BrowserRules.swift` and the README's Scenes paragraph now say which reads use the list as drawn and that a lift reads the pitch alone; the three readings are marked "(PROVISIONAL, hers)". Matches the disposition.
+- **R2-2 and R2-3(a)** — HOLLOW by their pins, which were green on the old code: the handle spans the open row's content (6.5 to 62.5 points of a 69-point row), and with a menu open the menu's catcher takes the press before any caption. Not fixed, rightly. The leftover the session found — the open row's own 6-point padding at top and bottom selects instead of lifting — is ACCEPTED as is (its option (a)); it is the same behaviour a folded row's padding has never had only because a folded row's handle is framed to the pitch. Listed, not owed.
+- **R2-4** — the three `rowHeight:` forms are `internal` with docs naming them the pins' pitch-alone forms; `BrowserRuleTests` (with `@testable import`) unchanged.
+- **R2-5, R2-6** — comments and the README/AGENTS.md VX-531 lines read; true. The session's flag 3 (`Host.swift`'s VX-531 comment describes the decline as read from the rules) — ACCEPTED as is: the comment describes the mechanism, which still stands; the ticket's closure is the README's to say.
+- **R2-7** — `let p = plain`; the suite now compiles with no warning.
+
+**The architect's own run:** `swift test -c release`: **914 tests in 92 suites passed**, no warning (load 2). `Web/dist` unchanged (`94e39a40…`).
+
+## THE QUIET-MACHINE FIGURE (2026-12-04, load 1.7–3.5 — the one owed since Unit A's W3)
+
+`AMBIENT_REBUILD_BENCH=1 swift test -c release --filter rebuildBench`, the Mac's own rebuild of the valley (a new Director standing at the season plus its first frame), median (max) in ms:
+
+| season | 576 × 373 | 864 × 559 |
+|---|---|---|
+| spring | 9.8 (10.7) | 20.4 (21.8) |
+| summer | 22.0 (22.9) | 27.4 (49.0) |
+| autumn | 22.8 (34.7) | 48.4 (74.8) |
+| winter | 9.0 (9.5) | 17.8 (18.3) |
+
+Summer and autumn both cost about twice spring and winter; the worst, autumn at 2 points a pixel, stays inside one frame at 12 fps (83 ms). VX-1224 carries it. The module's own quiet figure was not taken (its scratch instrument is not in the repo); the earlier under-load table stands for the web, and VX-1224 is the place for a quiet one.
+

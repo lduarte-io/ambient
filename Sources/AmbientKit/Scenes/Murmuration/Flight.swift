@@ -183,8 +183,8 @@ extension Murmuration {
 
             // Each bird's own restlessness.
             let ph = Double(i) * 3.71
-            ax += (Noise.smooth(t * 0.8 + ph, seed: seedWander) - 0.5) * 30 * unit
-            ay += (Noise.smooth(t * 0.8 + ph + 400, seed: seedWander) - 0.5) * 30 * unit
+            ax += (birdNoise(t * 0.8 + ph, seed: seedWander, 4 * i + 2) - 0.5) * 30 * unit
+            ay += (birdNoise(t * 0.8 + ph + 400, seed: seedWander, 4 * i + 3) - 0.5) * 30 * unit
 
             // Split into along-track (pace) and across-track (turning), and cap each.
             let along = ax * ix + ay * iy + az * iz

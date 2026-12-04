@@ -55,6 +55,10 @@ final class Flock {
     /// The steering pass's scratch: one bird's near neighbours (offset and squared distance), in the
     /// order the grid walk meets them. Room for the whole flock and one more.
     let nearX, nearY, nearZ, nearD2: UnsafeMutablePointer<Double>
+    /// Each bird's four noises (`Murmuration.birdNoise`): the lattice cell each was last asked in, and
+    /// its two hashed values there.
+    let noiseAt: UnsafeMutablePointer<Int64>
+    let noiseLo, noiseHi: UnsafeMutablePointer<Double>
 
     init(count: Int, width: Double, height: Double, cell: Double) {
         self.count = count
@@ -94,6 +98,9 @@ final class Flock {
             return p
         }
         nearX = near(); nearY = near(); nearZ = near(); nearD2 = near()
+        noiseAt = .allocate(capacity: 4 * count); noiseAt.initialize(repeating: .min, count: 4 * count)
+        noiseLo = .allocate(capacity: 4 * count); noiseLo.initialize(repeating: 0, count: 4 * count)
+        noiseHi = .allocate(capacity: 4 * count); noiseHi.initialize(repeating: 0, count: 4 * count)
     }
 
     deinit {
@@ -101,6 +108,7 @@ final class Flock {
         state.deallocate(); wire.deallocate(); facing.deallocate(); group.deallocate()
         cellStart.deallocate(); order.deallocate(); cellOf.deallocate()
         nearX.deallocate(); nearY.deallocate(); nearZ.deallocate(); nearD2.deallocate()
+        noiseAt.deallocate(); noiseLo.deallocate(); noiseHi.deallocate()
     }
 
     /// Counting-sorts the birds aloft into the grid: afterwards the birds of cell `c` are

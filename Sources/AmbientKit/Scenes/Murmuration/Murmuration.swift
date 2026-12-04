@@ -533,14 +533,31 @@ public final class Murmuration: AmbientScene {
                          splitLag: split * (1.2 + 0.4 * length))
     }
 
+    /// `Noise.smooth(x, seed:)` for one of a bird's own noises (`slot`: four a bird), the same value: the
+    /// lattice's two hashed values are kept from the last call and hashed again only when `x` has moved
+    /// into another lattice cell (each of these drifts slowly, so that is seldom).
+    @inline(__always)
+    func birdNoise(_ x: Double, seed: UInt64, _ slot: Int) -> Double {
+        let f = flock
+        let xf = x.rounded(.down)
+        let i = Int64(xf)
+        if f.noiseAt[slot] != i {
+            f.noiseAt[slot] = i
+            f.noiseLo[slot] = Noise.hash(i, 0, seed)
+            f.noiseHi[slot] = Noise.hash(i + 1, 0, seed)
+        }
+        let a = f.noiseLo[slot], b = f.noiseHi[slot]
+        return a + (b - a) * Noise.fade(x - xf)
+    }
+
     /// Bird `i`'s place in the body, and how fast the body is moving there.
     @inline(__always)
     func target(for i: Int, shape: BodyShape) -> (x: Double, y: Double, z: Double, vx: Double, vy: Double, vz: Double) {
         let f = flock
         // Birds drift slowly up and down the body and across it, so the flock is always re-shuffling.
         let ph = Double(i) * 1.618
-        let lam = clamp(f.lag[i] + 0.16 * (Noise.smooth(time * 0.09 + ph, seed: seedWander &+ 1) - 0.5), 0, 1)
-        let u = f.across[i] + 0.5 * (Noise.smooth(time * 0.13 + ph + 300, seed: seedWander &+ 2) - 0.5)
+        let lam = clamp(f.lag[i] + 0.16 * (birdNoise(time * 0.09 + ph, seed: seedWander &+ 1, 4 * i) - 0.5), 0, 1)
+        let u = f.across[i] + 0.5 * (birdNoise(time * 0.13 + ph + 300, seed: seedWander &+ 2, 4 * i + 1) - 0.5)
         // A blunt head, a full middle, a tail that tapers.
         let profile = pow(sin(.pi * (0.1 + 0.86 * pow(lam, 0.8))), 0.6)
         let s = guide.sample(lag: lam * shape.length + (f.group[i] == 1 ? shape.splitLag : 0))

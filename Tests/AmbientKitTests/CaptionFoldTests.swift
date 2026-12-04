@@ -135,11 +135,14 @@ import Testing
     }
 }
 
-/// The caption's click does nothing else a click on the row does: the app's `CaptionClickView` takes the press
-/// itself — its mouse-down and drags reach nothing beneath (the row's tap that selects it) — and its release
-/// calls `captionClicked` alone, which changes the caption alone. A guard over the sources (the app target is
-/// outside this test target); what the window server does with the press only the screen can show. RED ON OLD
-/// (behavioural revert R7: the view's mouse-down handed on to the row): the press reaches the row.
+/// The caption's click does nothing else a click on the row does: the app's `CaptionClickView` takes the whole
+/// press itself, as the handle does — its mouse-down, then its drags and its release read from the app's own
+/// queue and dequeued, so none of them passes through the window to the row's tap that selects it — and the
+/// release calls `captionClicked` alone, which changes the caption alone. A guard over the sources (the app
+/// target is outside this test target, and AppKit hands no made-up press to a panel that is not on screen:
+/// notes/vx-1152-plan.md, round 2's fixes); what the window server does with the press only the screen can
+/// show. RED ON OLD (behavioural reverts R7: the view's mouse-down handed on to the row; and R8: the release
+/// left to the window, as at the fourth live look's L4-1).
 @Suite struct CaptionClickTests {
     static let app = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -162,14 +165,27 @@ import Testing
         return nil
     }
 
+    /// L4-1: the press is followed to its release inside the mouse-down — the drags and the release read from
+    /// the app's own queue and dequeued (keys left in it, so none is lost), the click made there, on a release
+    /// over the caption. RED ON OLD (R8): the mouse-down reads nothing, and the release goes through the window.
+    @Test func theCaptionFollowsItsOwnPressToItsRelease() throws {
+        let view = try String(contentsOf: Self.app.appendingPathComponent("CaptionClick.swift"), encoding: .utf8)
+        let down = try #require(Self.body(of: "override func mouseDown(with event: NSEvent)", in: view))
+        #expect(down.contains("NSApp.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]"), "the drags and the release: \(down)")
+        #expect(down.contains("inMode: .eventTracking, dequeue: true"), "read and taken off the queue: \(down)")
+        #expect(!down.contains(".keyDown"), "a key waits in the queue for the release, never taken by the caption")
+        #expect(down.contains("next.type == .leftMouseUp") && down.contains("model.captionClicked(name)"),
+                "the release is the click: \(down)")
+        #expect(down.contains("bounds.contains(convert(next.locationInWindow, from: nil))"), "only let go over the caption")
+    }
+
     @Test func theCaptionsClickReachesNothingElse() throws {
         let view = try String(contentsOf: Self.app.appendingPathComponent("CaptionClick.swift"), encoding: .utf8)
         let down = try #require(Self.body(of: "override func mouseDown(with event: NSEvent)", in: view))
         let dragged = try #require(Self.body(of: "override func mouseDragged(with event: NSEvent)", in: view))
         let up = try #require(Self.body(of: "override func mouseUp(with event: NSEvent)", in: view))
-        #expect(down.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "the press is the caption's: \(down)")
-        #expect(dragged.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "its drags too: \(dragged)")
-        #expect(up.contains("model.captionClicked(name)"))
+        #expect(dragged.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "a drag that reaches it stops: \(dragged)")
+        #expect(up.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "a release that reaches it stops: \(up)")
         let elsewhere = ["super.", "nextResponder", "select(", "onPlay", "toggleMenu", "openMenu", "onNext", "handle",
                          "press", "sendEvent"]
         for door in elsewhere {

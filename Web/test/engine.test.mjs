@@ -421,6 +421,32 @@ test('a remake mid-turn stands where the turn was going; mid-dissolve, on the sc
     }
 });
 
+// Round 1's F1: a season asked while the last turn still dissolves in waits behind it, and a remake in that window
+// stands at the newer ask, where the old show would have gone on to. A module from before the fix remade at the
+// landing turn, so on it this fails at its "remade at" line.
+test('a remake with a season asked while a turn lands stands at the newer ask (VX-1155)', () => {
+    engine.seekBudgetMs = 1e9;
+    for (const name of YEAR_SCENES) {
+        const s = engine.createShow({ scene: name, width: 576, height: 373, seed: 7, fps: 12, dissolveSeconds: 3 });
+        s.step(1 / 12);
+        const first = ((Math.floor(s.yearPhase() * 4) + 2.5) / 4) % 1;
+        const newer = (first + 0.25) % 1;
+        s.seekYear(first);
+        s.step(1 / 12);
+        assert.equal(s.dissolving, true, `${name}: the turned year dissolving in`);
+        s.seekYear(newer);
+        assert.equal(s.seeking, true, `${name}: the newer ask waits behind the landing`);
+        const r = remakeOf(s, { width: 293, height: 633, seed: 15 });
+        const p = r.yearPhase();
+        assert.ok(p !== null && apart(p, newer) <= 1e-6, `${name}: remade at ${p}; the newer ask ${newer}, the landing turn ${first}`);
+        assert.equal(r.seeking, false, `${name}: nothing left turning`);
+        assert.equal(r.dissolving, false);
+        r.destroy();
+        s.destroy();
+    }
+    engine.seekBudgetMs = 6;
+});
+
 // R-A6: the scenes' clock, run ahead at 8×, survives a remake — the hour the koi pond's light follows (it keeps no
 // year, so its picture differs by the hour alone). The remade show is held against a show made fresh at the hour its
 // clock should read (the true clock set there), and against one made at the true hour: like the first, unlike the

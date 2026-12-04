@@ -340,7 +340,7 @@ import Testing
             for size in SoakLength.some([PixelSize(width: 160, height: 104), Self.atThree]) {
                 for seed: UInt64 in SoakLength.some([1, 2, 3]) {
                     let plain = type.init(size: size, seed: seed)
-                    guard let p = plain as? any SeasonalScene else { continue }
+                    let p = plain
                     let placed = type.init(size: size, seed: seed, year: p.sceneYear, day: p.sceneDay)
                     let a = ColorCanvas(size: size), b = ColorCanvas(size: size)
                     for t in 0..<3 {

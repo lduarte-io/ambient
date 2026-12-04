@@ -1644,8 +1644,8 @@ Build, in one session, in this order: the nine dispositions above (F1–F9), eac
 | Piece | Status |
 |---|---|
 | F1 — a remake carries the last season asked (`WebShow.remake`: `pendingSeek ?? seek?.target`, `yearPhase()` unchanged); the pin `WebRemakeTests.aRemakeWithASeasonAskedWhileATurnLandsStandsAtTheNewerAsk` over the five year scenes; the contract's sentence in `ambient-engine.d.ts` (both copies, identical) and `Web/README.md` | DONE (`452b90a`) — the pin's run and its red on old by behavioural revert PENDING (QUIET OFF) |
-| F2 — the source guard narrowed to the `.keyDown` case's own body (`HandleFollowsItsOwnPressTests.handsItsKeysOn`); the stand-in's and the suite's docs say what each pins; R1's sentence in Unit C's record corrected in place | DONE (this commit) — the guard's run and its red on old PENDING (QUIET OFF) |
-| F3 — the version word's second homes: the test's `"1.0"` literal, README's `Ambient-1.0.dmg` | NOT-STARTED |
+| F2 — the source guard narrowed to the `.keyDown` case's own body (`HandleFollowsItsOwnPressTests.handsItsKeysOn`); the stand-in's and the suite's docs say what each pins; R1's sentence in Unit C's record corrected in place | DONE (`e5e20d9`) — the guard's run and its red on old PENDING (QUIET OFF) |
+| F3 — the version word's second homes: `theBundleCarriesTheVersionWordAndABuildNumberThatNeverGoesBackwards` drops its `#expect(word == "1.0")` (the plist is still checked against whatever `VERSION` says); README's `Ambient-1.0.dmg` becomes `Ambient-<version>.dmg` | DONE (this commit) — the red on old (a scratch `VERSION` of 1.1) PENDING (QUIET OFF) |
 | F4 — `RowLift.swift`'s docs (no gesture left) | NOT-STARTED |
 | F5 — `birdNoise`: a slot is bound to one seed, said in its doc (comment only; byte identity) | NOT-STARTED |
 | F6 — where the first-open mark lives (README, `FirstOpen.swift`) | NOT-STARTED |

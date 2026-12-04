@@ -37,13 +37,13 @@ extension CommandRoadTests {
         return try #require(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
     }
 
-    /// The bundle `install` makes carries the `VERSION` file's word (D2: 1.0) and the build number 1000 +
-    /// the commit count, and says that build in its line. RED ON OLD: the old road wrote the commit count
-    /// alone (2 on the public `main` the repo began as) — below the 627 her Macs already run — and the repo
-    /// had no `VERSION` file.
+    /// The bundle `install` makes carries the `VERSION` file's word, whatever it says, and the build number
+    /// 1000 + the commit count, and says that build in its line. The word is never typed here: `VERSION` is
+    /// its one home, so a version bump needs no edit to a test (round 1's F3). RED ON OLD: the old road wrote
+    /// the commit count alone (2 on the public `main` the repo began as) — below the 627 her Macs already
+    /// run — and the repo had no `VERSION` file.
     @Test func theBundleCarriesTheVersionWordAndABuildNumberThatNeverGoesBackwards() throws {
         let word = try Self.versionWord()
-        #expect(word == "1.0")
         let box = try Sandbox()
         defer { box.cleanup() }
         try FileManager.default.createDirectory(at: box.home.appendingPathComponent("Desktop"), withIntermediateDirectories: true)

@@ -337,7 +337,8 @@ Variorum's `Tools/stage` hook stops either door's show, and the coordinator's ch
 
 ## Installing, on this Mac or a second one
 
-**The download** (a Mac with Apple silicon, macOS 26 or later): `Ambient-1.0.dmg`, from Ambient's page,
+**The download** (a Mac with Apple silicon, macOS 26 or later): `Ambient-<version>.dmg` (the version word
+is the repo's `VERSION` file's — below, "The release"), from Ambient's page,
 [stargazing.tech/ambient](https://stargazing.tech/ambient). It is signed with a Developer ID and notarized by
 Apple, so macOS has no warning for it — only its usual question, the first time, for an app from the
 internet: open the image, drag Ambient to Applications, and open it from there.

@@ -468,7 +468,8 @@ test('the show a remake is asked of is untouched; a refused size leaves it stand
     const box = { x: 4, y: 5, width: 60, height: 20 };
     const r = a.remake({ width: 160, height: 104, keepClear: box, seed: 2 });
     assert.deepEqual(r.keepClear, box);
-    assert.equal(a.remake({ width: 160, height: 104 }).keepClear, null, 'none unless given');
+    const bare = a.remake({ width: 160, height: 104 });
+    assert.equal(bare.keepClear, null, 'none unless given');
     assert.throws(() => a.remake({ width: 63, height: 200 }), RangeError);
     assert.throws(() => a.remake({ width: 200, height: 4097 }), RangeError);
     for (let i = 0; i < 24; i++) {
@@ -478,7 +479,7 @@ test('the show a remake is asked of is untouched; a refused size leaves it stand
     }
     a.destroy();
     assert.throws(() => a.remake({ width: 160, height: 104 }), Error);
-    for (const s of [b, r]) s.destroy();
+    for (const s of [b, r, bare]) s.destroy();
 });
 
 // Guards, green before and after: `createShow` gains nothing (R-A2). An option it does not know — `yearPhase`, which

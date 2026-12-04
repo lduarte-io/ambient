@@ -306,7 +306,7 @@ The architect's rules for the edges:
 | 11 | The second live look | DONE 2026-12-03 17:07–17:08, GREEN (its section below): VX-1042, the season at a new pixel size, `--stage-dir` end to end |
 | 11a | The third live look | DONE 2026-12-03 22:52–22:53 (its section below): the first-open line on the real screen; the image's window |
 | 11b | The fourth live look | DONE 2026-12-04 04:44–04:45 (its section below): the caption unfolds, scrolls, right-clicks and drags as built; one finding, L4-1 (a caption click selects its row), for round 2's fix session |
-| 12 | The ladder | ROUND 1 DONE (0 BLOCKER · 0 MAJOR · 4 MINOR · 5 NIT, all fixed); ROUND 2 over the fix session's diff next |
+| 12 | The ladder | CLOSED at round 2 (round 1: 0 · 0 · 4 MINOR · 5 NIT, fixed; round 2: 0 · 0 · 3 MINOR · 4 NIT, to the last fix session, the orchestrator's line-by-line check and a fifth look) |
 | 13 | The attended tail: the release run, the upload, the installs, the site deploy | HELD for her word |
 | 14 | Held for her next sitting: VX-531's disposition · what R means for a seasonal scene, and where a clip of one begins (R-A5) · the hour riding along with the season (R-A3, PROVISIONAL) · the Settings caption "A new pixel size starts the scene afresh.", which now says less than the truth (the place is drawn anew; the season and the hour are kept) — her words | SITTING 2 (2026-12-04) RULED the first three and VX-1127 (below); the caption and the other wordings are still hers |
 | 15 | To mint at closeout (Low, Improvement, Performance): the valley's build costs about twice as much in its autumn as in its other seasons (Unit A's closing record, R-A7's tables) | OWED at closeout |
@@ -1751,3 +1751,184 @@ The worktree's own bundle (build 1123, ad-hoc, rebuilt from `6180fd3`) opened by
 **L4-1 (MINOR) — a click on a caption selects its row.** The brief (Unit C2, piece 1): "The click must not do anything else a click on the row does today (select it, play it, open its menu, lift it)." Selecting is the one that leaked; the outline and ⌥↑/⌥↓ then act on that row. Mechanism not yet traced (the likeliest reading: the panel's own mouse-down handling — `Panel.sendEvent` or the row's tap — runs before or beside the caption's AppKit view and selects the row under the pointer). It goes to round 2's fix session with a pin red on the old code if the selection can be reached headless, and the screen as its proof otherwise.
 
 **Afterwards:** `bin/ambient off`, the stage released; `ambient status` OFF, no Ambient process, no state file, the terminal in front; her `~/Library/Application Support/Ambient/` unchanged (`config.json` and `last.json` with their earlier stamps).
+
+## LADDER ROUND 2 (cold review, 2026-12-04)
+
+A fresh `opus-reviewer`, the same prompt verbatim (PHASE = VX-1152), over `git diff 26655af...6180fd3` with the whole phase for context, in a frozen detached worktree, no summary of the work given. Its findings file, verbatim:
+
+# VX-1152 round 2 — cold review findings
+
+Checkout: ~/dev/ambient-wt/vx-1152-review-r2 (6180fd3, detached); diff 26655af...6180fd3 (the round-1 fix
+session + Unit C2), the whole phase b95ffe2...6180fd3 read for context.
+Scope note: Ambient repo — no Variorum editor seam, custody/keychain code or `Sources/VariorumCore/Sync/`;
+an `opus-reviewer` round is the right class.
+
+Runs made by this reviewer: `node --test Web/test/` 32/32 (F1's engine twin `ok 29` against the committed
+module); `node --test Web/playground/test/` 85 pass, 1 skipped (esbuild not installed in this checkout — the
+build-check test skips itself; environment, not a finding); `swift test -c release --filter` over the
+round's suites — result below in the clean bill.
+
+## Findings (severity-ranked)
+
+### [MINOR] R2-1 · Sources/Ambient/ScenesTab.swift:9, Sources/AmbientKit/Host/ThumbnailPlan.swift:36-37, Sources/AmbientKit/Host/BrowserRules.swift:200-201, Sources/Ambient/ScenesTab.swift:40-41 and README.md:89-90 · comments and contract lines the C2 diff falsifies
+
+- ScenesTab.swift:9: "The list is a plain scroll view of rows one pitch tall" — since C2 the open caption's
+  row is taller (ScenesTab.swift:43-44, `frame(height: nil)` + `frame(minHeight:)`).
+- ThumbnailPlan.swift:36-37: "Every row is this tall, so where a lifted row lands is a matter of arithmetic"
+  — the same; and the lift's arithmetic is now right only because `RowLift` ignores the open row (reading 1).
+- BrowserRules.swift:200-201, `rowIndex(atY:scroll:rowHeight:count:)`: "(a right-click opens that row's
+  menu)" — the right-click now reads `pitch.row(atY:…)` (BrowserRules.swift:226, via
+  PanelReorder.swift:190); `rowIndex` has no caller left in `Sources/` (grep), only BrowserRuleTests.
+- ScenesTab.swift:40-41 ("its height as drawn is what the list's arithmetic reads") and README.md:89-90
+  ("The list's arithmetic reads the rows as drawn, the open one taller"): not the lift's — `RowLift`
+  (RowLift.swift:31-36) reads the pitch alone, and with another row's caption open the dragged row is drawn
+  up to `extra` off its gap (the closing record's reading 1, ACCEPTED PROVISIONAL by the architect). The
+  README, which is the contract and marks other provisional lines PROVISIONAL (README.md:79, :128, :185),
+  states neither that exception nor that the three readings are provisional.
+- Fix: reword in place — ScenesTab:9 "rows one pitch tall, but an open caption's row (CaptionFold)";
+  ThumbnailPlan:36-37 "every folded row is this tall; a lift's arithmetic reads it alone (RowLift)";
+  rowIndex's doc names itself the pitch-alone form (see R2-4); README and ScenesTab:41 say which arithmetic
+  reads the drawn list (a right-click's row, the menu's place, a moved row's scroll) and that a lift reads
+  the pitch, with reading 1 stated and marked PROVISIONAL.
+
+### [MINOR] R2-2 · Sources/Ambient/SceneRow.swift:91 and :103-107 with Sources/Ambient/ScenesTab.swift:43-44 · in the open row the handle's hit area shrinks to the glyph — SPECULATIVE (traced by SwiftUI's layout rules, not seen)
+
+- Mechanism: a folded row gets `.frame(height: rowHeight)` (ScenesTab:43), so SceneRow's
+  `.frame(maxHeight: .infinity)` (SceneRow:91) and, through the HStack, the handle's
+  `.frame(maxHeight: .infinity)` (SceneRow:106) are proposed the pitch and the handle — and the `RowHandle`
+  overlay over it (SceneRow:107) — is the row's full height. The open row gets `frame(height: nil)` +
+  `frame(minHeight:)` inside the ScrollView's VStack, whose height proposal is unspecified; a flexible
+  frame with only a max passes an unspecified proposal through and takes its child's size, and an HStack
+  never re-proposes its stack height to its children, so the handle becomes the ≡ glyph's own ideal height
+  (on the order of 12 points) while the row is 69. `RowHandleView` (RowHandle.swift:42-47) then takes
+  presses — and draws its open-hand cursor rect — over that glyph only; a press above or below it in the
+  handle column falls to the row's tap (select) and nothing lifts. The brief for C2 says "the handle [is]
+  unchanged"; the closing record's screen list does not name it.
+- Pin: the stills instrument already hosts `PanelView` in an `NSHostingView`; `hitTest` at the handle
+  column 20 points above the open row's centre returns a `RowHandleView` on a folded row and not on the
+  open row today (red), and does after the fix (green). Or the fourth look: press there and drag.
+- Fix: give the handle a floor, `.frame(minHeight: model.rowHeight, maxHeight: .infinity)` (SceneRow:106),
+  or propose the open row a concrete height from `captions.extra` once measured.
+
+### [MINOR] R2-3 · Sources/Ambient/CaptionClick.swift:29-41, Sources/Ambient/ScenesTab.swift:69-84 · two screen checks the fourth look's list lacks, and the precedent claimed for the caption's click covers less than it says — SPECULATIVE
+
+- (a) A caption clicked while a row's menu is open. The menu's catcher (ScenesTab:73-75) is SwiftUI content
+  over the list; `CaptionClickView` is an AppKit view inside it. If AppKit's hit test reaches the caption
+  under the catcher, the click unfolds the caption and the menu stays open (`captionClicked` changes the
+  caption alone — pinned so by `CaptionClickTests`), against README.md:116-118 ("a choice, Esc, a click
+  elsewhere in the list, scrolling or leaving the tab closes it"). The repo's own hint that SwiftUI's
+  hit-testing does not govern a representable's AppKit hit test: `RowHandleView` overrides `hitTest` to
+  step aside under a chip (RowHandle.swift:42) on top of SwiftUI's `.allowsHitTesting` (SceneRow.swift:109).
+- (b) The closing record says the caption view takes the click before the row's tap because "the handle's
+  precedent says it does". The precedent differs in mechanism: `RowHandleView.mouseDown` dequeues the
+  whole press itself (`NSApp.nextEvent(… dequeue: true)`, RowHandle.swift:56-57), so the release never
+  passes through `NSWindow.sendEvent`; `CaptionClickView` returns from `mouseDown` and lets the mouse-up go
+  through `Panel.sendEvent` → `super.sendEvent` (Panel.swift:134-140) like any event, where whatever
+  machinery SwiftUI drives its `TapGesture` with on the hosting view sees it. The handle's live result does
+  not carry over.
+- Pin: the fourth look — (a) open a row's menu, click another row's caption: the menu closes (and the
+  caption does not unfold, if the catcher wins); (b) is already listed (no outline after a caption click).
+- Fix if (a) or (b) fails: (a) `captionClicked` closes an open menu and does nothing else, as the catcher
+  does (and `CaptionClickTests`' "changes the caption alone" check widened to that); (b) the caption takes
+  the handle's road — follow the press in `mouseDown` (dequeue the drags and the release) so nothing else
+  in the window ever sees it.
+
+### [NIT] R2-4 · Sources/AmbientKit/Host/BrowserRules.swift:184-218 · the `rowHeight:` forms of `scrollToShow`, `rowIndex` and `panelClick` are now test-only
+
+- The app calls only the pitch forms (PanelReorder.swift:174, :190); the old forms remain public, delegate,
+  and are reached only from BrowserRuleTests (kept so no existing pin is edited). Two public spellings of
+  one rule, one of them with no product caller and a doc naming the product's act (R2-1).
+- Fix: say in each old form's doc that it is the pitch-alone form the pins read (or make them `internal`
+  — the tests use `@testable import`).
+
+### [NIT] R2-5 · small doc residues of round 1's fixes
+
+- Sources/AmbientKit/Host/FirstOpen.swift:25-26: "or Ambient's own folder (`~/Library/Application
+  Support/Ambient`) there at all" — F6 inserted the path but kept "there", the word F6 flagged.
+- Sources/AmbientKit/Host/StateFile.swift:9: F7's insertion left one comment line of 168 columns in a block
+  wrapped near 110.
+- Sources/AmbientKit/Host/RowLift.swift:101-103 (`gestureGone`) and Sources/Ambient/PanelReorder.swift:97-99
+  (`handlePressLost`): "the panel closed, or its Scenes tab went" — a third road reaches it, a release whose
+  point cannot be placed (RowHandle.swift:75-77).
+
+### [NIT] R2-6 · README.md:644-650 and AGENTS.md:53-56 · VX-531 is still told as pending
+
+- "Traced by reading, not yet reproduced … The record and the live repro's arms" / "It is recorded, not yet
+  reproduced": the live repro ran (Unit 0, five arms, none reproduced) and her S2-4 closed VX-531 as not
+  reproducing on the present app, the log line kept. (Whole-phase context; not in this round's diff.)
+- Fix: one sentence each: run live, five arms, not reproduced on the present app; the host's verdict line
+  stays so a recurrence names its reason.
+
+### [NIT] R2-7 · Tests/AmbientKitTests/SeasonRebuildTests.swift:343 · the test target builds with a warning
+
+- `guard let p = plain as? any SeasonalScene else { continue }`: `type` is already `any SeasonalScene.Type`
+  (:336), so the cast always succeeds and the compiler says so ("conditional cast from 'any SeasonalScene'
+  to 'any SeasonalScene' always succeeds", in this reviewer's `swift test -c release` build); the
+  `continue` is dead. Unit A's, not this round's diff; the fix session's "no warning" was `swift build`,
+  which does not compile the tests.
+- Fix: `let p = plain`.
+
+## Round 1's findings, re-checked (each as disposed)
+
+| # | Disposition | Re-checked |
+|---|---|---|
+| F1 | `remake` carries `pendingSeek ?? seek?.target` | FIXED. WebShow.swift:159-170 (the read at :166). Equivalent to the old `seeking`/`yearPhase()` read in every state but one: `pendingSeek` sits beside a live `seek` only while it is `.landing` (`go` and `restart` clear both, :238-251; `seekYear` parks only while `isDissolving`, :291-294), and there the newer ask now wins. `yearPhase()` untouched (:278-283). Pin `aRemakeWithASeasonAskedWhileATurnLandsStandsAtTheNewerAsk` (budget 1e9 engine, so each run-on lands in one step) red on old by reading; the engine twin green against the committed module (my run). The d.ts copies identical; `Web/js` and `Web/dist` loaders identical; `ambient.wasm` hashes 94e39a40…, as recorded, and no web-compiled source changed after `04d2332`. The stand-in already reads the last ask (`seekTo ?? year`, standin.ts:278) and the page lights `yearPhase()` (page.ts:246), so nothing on the page contradicts the new contract. |
+| F2 | guard narrowed to the `.keyDown` case's body | FIXED. `handsItsKeysOn` (HandleTrackingTests.swift:192-199) is strictly stronger than the old regex (anything it accepts carries a `NSApp.sendEvent(next)` after the loop's read, which the old lazy match accepted); under the reviewer's deletion the case body (RowHandle.swift:86) holds no `sendEvent` → `readers == []`, red. R1's sentence in Unit C's record corrected in place. |
+| F3 | the literal dropped, README `Ambient-<version>.dmg` | FIXED. The plist is still checked against `VERSION`; the road validates the format itself (`version_word`, bin/ambient:290-293); no other version literal in `Tests/`. |
+| F4 | RowLift docs | FIXED (one residue: R2-5's third road). `panelKey`'s "mid-press" too. |
+| F5 | `birdNoise` doc | FIXED. The four call sites (Murmuration.swift:563-564, Flight.swift:187-188) match the doc's slots and seeds. |
+| F6 | README and `hasRun` doc | FIXED in README (:323-324, and :481); `hasRun`'s doc names the path, with R2-5's residue. |
+| F7 | rail 2 and StateFile qualifier | FIXED (R2-5's line length). |
+| F8 | AGENTS.md unknown command | FIXED; matches bin/ambient:945. |
+| F9 | the bare remake destroyed | FIXED (engine.test.mjs, `bare` in the destroy loop). |
+
+## Clean bill (checked and solid)
+
+- Scope: nothing under an editor seam, custody/keychain code or Sync; the round's diff is Ambient's panel,
+  web glue, tests and docs.
+- Tests: `swift test -c release --filter 'CaptionFoldTests|ListPitchTests|CaptionClickTests|WebRemakeTests|
+  HandleFollowsItsOwnPressTests|HandleTrackingTests|BrowserRuleTests|PanelHintTests'` →
+  "Test run with 51 tests in 10 suites passed after 2.008 seconds" (load ~3–10). `node --test Web/test/`
+  32/32; `node --test Web/playground/test/` 85 + 1 skipped (esbuild absent here). 913 `@Test` in the tree,
+  the record's count; 904 + 9 new.
+- `CaptionFold`: one open at a time; a second click or another caption folds; `extra` reset on every click
+  and only the open row's measurement counts; NaN refused; `lifted` folds only its own row.
+- `ListPitch`: `top`, `height` and `row(atY:)` traced — a point anywhere on the open row (k·h … k·h+h+extra)
+  maps to k, below it shifts back by `extra`, past the last row nil; `extra` clamped finite and ≥ 0.
+  With nothing open every old form (`rowIndex`, `scrollToShow`, `panelClick`) reduces to its old arithmetic
+  exactly; `BrowserRuleTests.swift` has no diff over the whole phase.
+- The measurement loop: `captionMeasured` publishes only on a change; no layout input reads `extra`, so no
+  feedback; `onGeometryChange` sits before `.offset`, so a lift's travel never reads as a height; the toggle
+  is unanimated, so no intermediate height is measured. `PanelModel` is made per panel open
+  (HostPanel.swift:20), so "never saved, lasts as long as the panel" is true.
+- `CaptionClickView`: the mouse-up acts only inside its bounds; a press that began elsewhere never sends it
+  a mouse-up; the right button never reaches it (`Panel.handled`, Panel.swift:68-77); `CaptionClickTests`
+  pins its bodies and `captionClicked`'s.
+- The menu's place (`menuTop` with the pitch's top and height), the right-click's row and a moved row's
+  scroll all read the same `pitch` (PanelModel.swift:141-143).
+- The chip line: no test pinned the old words; face and accessibility hint say the same; README quotes it,
+  PROVISIONAL.
+- README's R line: true of R and of clips (README.md:159, "a fresh copy of the scene, from a fresh seed");
+  no other sentence in README, AGENTS.md, the Web READMEs, `Sources/` or `bin/` says a seasonal scene
+  starts at the top of its year.
+- The stills folder is ignored (`.gitignore` `notes/*-screens/`).
+
+## ROUND 2 DISPOSITIONS (the orchestrator, 2026-12-04)
+
+No BLOCKER or MAJOR: **the ladder closes with this round.** Its fixes, with the fourth look's L4-1, go to one last fix session; as the final round's fixes they get the orchestrator's line-by-line check against each finding, and the screen items a fifth, short live look.
+
+| # | Severity | Disposition |
+|---|---|---|
+| L4-1 (the fourth look) + R2-3(b) | MINOR, CONFIRMED on the screen | A click on a caption selects its row. R2-3(b) traced the likeliest road: the caption's mouse-up goes through `Panel.sendEvent` like any event, where the handle takes its whole press itself. Fix: the caption follows its own press in `mouseDown`, as the handle does, so nothing of the row hears it. Pin: the selection after a caption's press, red on old if reachable headless; the fifth look is its proof either way. |
+| R2-1 | MINOR | CONFIRMED — the comments and README lines the C2 diff made untrue; reword in place, state reading 1 (a lift reads the pitch alone) and mark the three readings PROVISIONAL as the README marks its other provisional lines. |
+| R2-2 | MINOR, SPECULATIVE | Pin FIRST as the confirm (the reviewer's `hitTest` in the handle column of an open row, through the stills instrument's hosting view). Red → the fix (the handle's minimum height = the row's pitch). Green → recorded as hollow, no fix. |
+| R2-3(a) | MINOR, SPECULATIVE | Pin first if the hit test can be reached headless; otherwise the fifth look: with a row's menu open, a click on another row's caption must close the menu. If it does not, the fix: `captionClicked` closes an open menu and does nothing else, the source guard widened to allow exactly that. |
+| R2-4 | NIT | CONFIRMED — the `rowHeight:` forms become `internal` (the tests use `@testable import`), their docs saying they are the pitch-alone forms the pins read. |
+| R2-5 | NIT | CONFIRMED — "there at all"; the 168-column line rewrapped; the third way in named. |
+| R2-6 | NIT | CONFIRMED — README and AGENTS.md say what is true of VX-531 now: five arms run at the first live look, none reproduced, closed; the `DECLINE` line kept. |
+| R2-7 | NIT | CONFIRMED — the always-succeeding cast becomes `let p = plain`, so the test target builds without the warning. |
+
+## THE LAST FIX SESSION'S BRIEF (round 2's fixes + L4-1, one implementer)
+
+The table above, row by row, in its order. Each bug-class fix with its pin red on old by behavioural revert; each SPECULATIVE row pin-first. No existing assertion weakened. Evidence: `swift test -c release` and, from a clean build, no warning in the test target. Record: a `ROUND 2 FIXES — LIVE STATUS` section and closing record. Then the fifth live look (the orchestrator's): a caption click leaves no outline; with a menu open, a caption click closes it; the handle presses anywhere in an open row's handle column.
+
